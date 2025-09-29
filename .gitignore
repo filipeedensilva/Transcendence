@@ -1,1 +1,3 @@
-/pongTS/node_modules/
+pongTS/node_modules/
+pongTS/.parcel-cache/
+pongTS/dist/

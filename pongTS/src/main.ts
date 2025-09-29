@@ -3,7 +3,7 @@
 import * as BABYLON from '@babylonjs/core'
 
 const ballSpeed = 0.2;
-const paddlesSpeed = 0.5;
+const paddlesSpeed = 0.3;
 
 /*******************************
 Object Classes
@@ -17,23 +17,50 @@ class Paddle{
   }
 
   moveUp(){
-    this.mesh.moveWithCollisions(new BABYLON.Vector3(0, paddlesSpeed, 0));
+    this.mesh.position.y += paddlesSpeed;
+    if(this.mesh.intersectsMesh(ceiling, false)){
+      this.mesh.position.y -= paddlesSpeed;
+    }
   }
 
   moveDown(){
-    this.mesh.moveWithCollisions(new BABYLON.Vector3(0, -paddlesSpeed, 0));
-  }
+    this.mesh.position.y -= paddlesSpeed;
+    if(this.mesh.intersectsMesh(ground, false)){
+      this.mesh.position.y += paddlesSpeed;
+    }  }
 }
 
 class Ball{
-  movingDirection: number;
+  movingDirectionY: number;
+  movingDirectionX: number;
   mesh: BABYLON.Mesh;
 
   constructor(position: BABYLON.Vector3, diameter: number, material: BABYLON.Material){
     this.mesh = BABYLON.MeshBuilder.CreateSphere('pongBall', {diameter: diameter});
     this.mesh.position = position;
     this.mesh.material = material;
-    this.movingDirection = 1;
+    this.movingDirectionY = 1;
+    this.movingDirectionX = 1;
+  }
+
+  moveLeft(){
+    this.mesh.position.x -=ballSpeed;
+  }
+
+  moveRight(){
+    this.mesh.position.x +=ballSpeed;
+  }
+
+  moveLeftAndRight(){
+    if(this.mesh.intersectsMesh(leftPaddle.mesh, false))
+      this.movingDirectionX = 1;
+    else if (this.mesh.intersectsMesh(rightPaddle.mesh, false))
+      this.movingDirectionX = -1;
+
+    if (this.movingDirectionX == 1)
+      this.moveRight();
+    else
+      this.moveLeft();
   }
 
   moveUp(){
@@ -45,7 +72,12 @@ class Ball{
   }
 
   moveUpAndDown(){
-    if (this.movingDirection === 1){
+    if(pongBall.mesh.intersectsMesh(ground, false)){
+      this.movingDirectionY = 1;
+    } else if(pongBall.mesh.intersectsMesh(ceiling, false)){
+      this.movingDirectionY = -1;
+    }
+    if (this.movingDirectionY === 1){
       this.moveUp();
     } else{
       this.moveDown();
@@ -174,10 +206,10 @@ ceiling.position = new BABYLON.Vector3(0,gameMiddleHeight * 2);
  Render game
  ********************************/
 
-ceiling.checkCollisions = true;
-leftPaddle.mesh.checkCollisions = true;
-ground.checkCollisions = true;
-pongBall.mesh.checkCollisions = true;
+//ceiling.checkCollisions = true;
+//leftPaddle.mesh.checkCollisions = true;
+//ground.checkCollisions = true;
+//pongBall.mesh.checkCollisions = true;
 
 scene.onBeforeRenderObservable.add(() => {
   if (inputMap["w"]) {
@@ -196,12 +228,8 @@ scene.onBeforeRenderObservable.add(() => {
     console.log("Right Paddle Down");
     rightPaddle.moveDown();
   }
-  if(pongBall.mesh.intersectsMesh(ground, false)){
-    pongBall.movingDirection = 1;
-  } else if(pongBall.mesh.intersectsMesh(ceiling, false)){
-    pongBall.movingDirection = -1;
-  }
   pongBall.moveUpAndDown();
+  pongBall.moveLeftAndRight();
 });
 
 function gameLoop(){
