@@ -2,7 +2,7 @@ import * as BABYLON from '@babylonjs/core'
 import * as game from './init.js'
 
 
-const ballSpeed = 0.5;
+const ballSpeed = 0.35;
 const paddlesSpeed = 0.3;
 
 /*******************************
@@ -12,24 +12,48 @@ Object Classes
 export class Paddle{
   mesh: BABYLON.Mesh;
   height: number;
+  width: number;
   constructor(name: string, position: BABYLON.Vector3, width: number, height: number, depth:number){
     this.mesh = BABYLON.MeshBuilder.CreateBox(name, {width: width, height: height, depth: depth});
     this.mesh.position = position;
     this.height = height;
+    this.width = width;
 }
 
   calculateAngleLeftPaddle(hit: BABYLON.PickingInfo): number{
-        let distanceFromGround = this.mesh.position.y - this.height/2;
-        let placeHit = hit.pickedPoint!.y - distanceFromGround;
-        let angleProportion = 1.56 * placeHit / this.height;
-        return -0.78 + angleProportion;
+    let tolerance = 0.1;
+    if(hit.pickedPoint!.x - this.mesh.position.x + this.width/2 < tolerance || hit.pickedPoint!.x - (this.mesh.position.x - this.width/2) < tolerance){
+      let distanceFromGround = this.mesh.position.y - this.height/2;
+      let placeHit = hit.pickedPoint!.y - distanceFromGround;
+      let angleProportion = Math.PI/2 * placeHit / this.height;
+      if (Math.round(hit.pickedPoint!.x) - (this.mesh.position.x + this.width/2) < tolerance){
+        return -Math.PI/4 + angleProportion;
+      }
+      else if(hit.pickedPoint!.x - (this.mesh.position.x - this.width/2) < tolerance){
+        return - 3 * Math.PI/4 - angleProportion;      
+      }
     }
+    else {
+       let distanceFromSide = this.mesh.position.x - this.width/2;
+       let placeHit = hit.pickedPoint!.x - distanceFromSide;
+       let angleProportion = Math.PI/2 * placeHit /this.width;
+       if (hit.pickedPoint!.y - (this.mesh.position.y + this.height/2) < tolerance){
+        return 3 * Math.PI / 4 - angleProportion;
+      }
+      else if (hit.pickedPoint!.y - (this.mesh.position.y - this.height/2) < tolerance){
+        return - 3 * Math.PI/4 + angleProportion;      
+      }
+
+    }
+    
+    return 0;
+  }
 
   calculateAngleRightPaddle(hit: BABYLON.PickingInfo): number{
         let distanceFromGround = this.mesh.position.y - this.height/2;
         let placeHit = hit.pickedPoint!.y - distanceFromGround;
-        let angleProportion = 1.56 * placeHit / this.height;
-        return Math.PI - (-0.78 + angleProportion);
+        let angleProportion = Math.PI/2 * placeHit / this.height;
+        return Math.PI - (-Math.PI/4 + angleProportion);
     }
 
   moveUp(){
@@ -55,8 +79,8 @@ export class Ball{
     this.mesh = BABYLON.MeshBuilder.CreateSphere('pongBall', {diameter: diameter});
     this.mesh.position = position;
     this.mesh.material = material;
-    this.vectorX = 0.5;
-    this.vectorY = 0.5;
+    this.vectorX = 1 * ballSpeed;
+    this.vectorY = 1 * ballSpeed;
   }
 
   moveLeftAndRight(){
