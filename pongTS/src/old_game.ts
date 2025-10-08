@@ -150,7 +150,6 @@ requestAnimationFrame(gameLoop);
 
 // Listen for up arrow press
 document.addEventListener("keydown", function(event: KeyboardEvent) {
-  console.log("Key pressed:", event.key);
   if (event.key == "ArrowDown")
     arrowDown_pressed = true;
   else if (event.key == "ArrowUp")
@@ -163,7 +162,6 @@ document.addEventListener("keydown", function(event: KeyboardEvent) {
 
 // Listen for up arrow release
 document.addEventListener("keyup", function(event: KeyboardEvent) {
-  console.log("Key released:", event.key);
   if (event.key == "ArrowDown")
     arrowDown_pressed = false;
   else if (event.key == "ArrowUp")

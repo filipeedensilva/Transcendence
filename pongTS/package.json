@@ -14,7 +14,8 @@
     "@babylonjs/core": "^8.26.1",
     "@babylonjs/inspector": "^8.26.1",
     "@types/earcut": "^3.0.0",
-    "parcel": "^2.15.4"
+    "parcel": "^2.15.4",
+    "typedoc": "^0.28.13"
   },
   "dependencies": {
     "cannon": "^0.6.2",

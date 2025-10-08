@@ -41,6 +41,23 @@ export let info = {
   groundColor: new BABYLON.Color3(0.1,0.1,0.1),
   lightDirection: new BABYLON.Vector3(0, -1, 0.5).normalize(),
   lightPosition: new BABYLON.Vector3(0, 10, -5),
-  //cameraControlsActivated: true,
   cameraTarget: new BABYLON.Vector3(0,middleHeight,0)
 }
+
+/*******************************
+ Setup game space
+********************************/
+//Light Settings
+const light = new BABYLON.PointLight("mainLight", info.lightPosition);
+
+//Shadow Settings
+export const shadowGenerator = new BABYLON.ShadowGenerator(4096, light);
+shadowGenerator.useBlurExponentialShadowMap = true;
+shadowGenerator.blurKernel = 32;
+
+//Camera Settings
+const camera = new BABYLON.UniversalCamera('FPSCamera', info.cameraPosition, scene);
+camera.setTarget(info.cameraTarget);
+
+//Collision Settings
+scene.collisionsEnabled = true;
