@@ -1,11 +1,12 @@
 services:
   reverse-proxy:
-    image: nginx:alpine
+    image: nginx:stable-alpine
     container_name: transcendence-nginx
     ports:
+      - "80:80"
       - "443:443"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./nginx/certs:/etc/nginx/certs:ro
       - frontend-build:/usr/share/nginx/html:ro
     depends_on:
@@ -14,29 +15,33 @@ services:
     restart: unless-stopped
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
     container_name: transcendence-frontend
     env_file:
       - .env
     volumes:
-      - ./frontend:/app
-      - frontend-build:/app/dist
+      - ./frontend:/app           # live-edit code on your host
+      - /app/node_modules         # keep deps inside the container
+      - frontend-build:/app/dist  # share build output with nginx
     expose:
-      - "5173"
+      - "5173"                    # visible to nginx, not the host
     command: npm run dev -- --host 0.0.0.0
     restart: unless-stopped
 
   backend:
-    image: php:8.3-fpm-alpine
-    container_name: transcendence-backend-php
-    working_dir: /usr/share/nginx/html
+    build: ./backend
+    container_name: transcendence-backend
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
     volumes:
-      - ./backend:/usr/share/nginx/html
-      - sqlite-data:/data
+      - ./data/sqlite:/app/data/sqlite
+      - ./backend/sql:/app/sql:ro
     expose:
-      - "9000"
+      - "3000"
     restart: unless-stopped
 
 volumes:
   frontend-build:
-  sqlite-data:
