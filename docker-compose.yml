@@ -3,8 +3,8 @@ services:
     image: nginx:stable-alpine
     container_name: transcendence-nginx
     ports:
-      - "80:80"
-      - "443:443"
+      - "8080:${NGINX_HTTP_PORT}"
+      - "${NGINX_HTTPS_PORT}:${NGINX_HTTPS_PORT}"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./nginx/certs:/etc/nginx/certs:ro
@@ -25,7 +25,7 @@ services:
       - /app/node_modules         # keep deps inside the container
       - frontend-build:/app/dist  # share build output with nginx
     expose:
-      - "5173"                    # visible to nginx, not the host
+      - "${FRONTEND_PORT}"        # visible to nginx, not the host
     command: npm run dev -- --host 0.0.0.0
     restart: unless-stopped
 
@@ -35,12 +35,14 @@ services:
     env_file:
       - .env
     environment:
-      NODE_ENV: production
+      NODE_ENV: development
     volumes:
-      - ./data/sqlite:/app/data/sqlite
-      - ./backend/sql:/app/sql:ro
+      - ./data/sqlite:/app/data/sqlite   # persist database
+      - ./backend/pong-app/sql:/app/sql:ro # migrations & schema ro=READONLY
+      - ./backend/pong-app/src:/app/src # optional live-editing backend
+      - /app/node_modules                # keep backend deps in container
     expose:
-      - "3000"
+      - "${BACKEND_PORT}"
     restart: unless-stopped
 
 volumes:
