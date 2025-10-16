@@ -42,7 +42,6 @@ services:
       - /app/node_modules                         # keep deps in container
     expose:
       - "${BACKEND_PORT}"
-    # command: tail -f /dev/null
     restart: unless-stopped
 
 volumes:
