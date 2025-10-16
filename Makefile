@@ -105,6 +105,8 @@ help:
 	@echo "  nginx-reload  Reload nginx after config change"
 	@echo "  certs         Create dev self-signed TLS certs"
 	@echo "  clean         Down & remove built images (keeps volumes)"
+	@echo "  fclean        Clean & remove SQLite Directory"
+	@echo "  re            Clean & Up"
 	@echo ""
 	@echo "Variables:"
 	@echo "  DOCKER_COMPOSE=$(DOCKER_COMPOSE)"
