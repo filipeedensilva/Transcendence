@@ -1,7 +1,7 @@
 services:
   reverse-proxy:
     image: nginx:stable-alpine
-    container_name: transcendence-nginx
+    container_name: nginx
     ports:
       - "8080:${NGINX_HTTP_PORT}"
       - "${NGINX_HTTPS_PORT}:${NGINX_HTTPS_PORT}"
@@ -17,7 +17,7 @@ services:
   frontend:
     build:
       context: ./frontend
-    container_name: transcendence-frontend
+    container_name: frontend
     env_file:
       - .env
     volumes:
@@ -31,18 +31,18 @@ services:
 
   backend:
     build: ./backend
-    container_name: transcendence-backend
+    container_name: backend
     env_file:
       - .env
     environment:
       NODE_ENV: development
     volumes:
-      - ./data/sqlite:/app/data/sqlite   # persist database
-      - ./backend/pong-app/sql:/app/sql:ro # migrations & schema ro=READONLY
-      - ./backend/pong-app/src:/app/src # optional live-editing backend
-      # - /app/node_modules                # keep backend deps in container
+      - ./backend/pong-app/src:/app/src           # live-edit TypeScript
+      - ./backend/pong-app/sqlite:/app/sqlite     # persistent DB
+      - /app/node_modules                         # keep deps in container
     expose:
       - "${BACKEND_PORT}"
+    # command: tail -f /dev/null
     restart: unless-stopped
 
 volumes:
