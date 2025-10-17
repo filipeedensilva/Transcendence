@@ -3,7 +3,7 @@ import { indexRoutes } from '../routes/index';
 import { tournamentRoutes } from '../routes/tournament';
 
 // // For production, no logging
-// const app = fastify()
+// const app = Fastify()
 
 // For development stage logging info
 const app = Fastify({ logger: true });

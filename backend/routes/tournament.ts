@@ -1,17 +1,8 @@
 import { FastifyInstance, RouteShorthandOptions } from 'fastify';
+import { testInfo } from './constants';
 
 // This routes are for testing only
 // TODO apply correct routes
-
-//  Test Response
-const testInfo = {
-	type: 'object',
-	properties: {
-		status: { type: 'string' },
-		message: { type: 'string' },
-	},
-	additionalProperties: false,
-}
 
 // Options for get tournament info
 const getTournamentOpts: RouteShorthandOptions = {
