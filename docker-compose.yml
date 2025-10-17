@@ -37,9 +37,8 @@ services:
     environment:
       NODE_ENV: development
     volumes:
-      - ./backend/pong-app/src:/app/src           # live-edit TypeScript
-      - ./backend/pong-app/sqlite:/app/sqlite     # persistent DB
-      - /app/node_modules                         # keep deps in container
+      - ./backend:/app                # full code live-mounted
+      - /app/node_modules                      # node_modules stays internal
     expose:
       - "${BACKEND_PORT}"
     restart: unless-stopped

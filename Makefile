@@ -3,7 +3,7 @@
 # -----------------------------
 DOCKER_COMPOSE	:= docker-compose.yml
 PROJECT_NAME	:= transcendence
-SQLITE_DIR		:= ./backend/pong-app/sqlite
+SQLITE_DIR		:= ./backend/sqlite
 
 COMPOSE := docker compose -p $(PROJECT_NAME) -f $(DOCKER_COMPOSE)
 

@@ -1,3 +1,5 @@
+<!-- TODO CHANGE README -->
+
 # Transcendence – Backend (Fastify + TypeScript + SQLite)
 
 This document explains the backend stack, how it’s wired in Docker with Nginx, the project structure, how to run it, and how to extend it safely.
@@ -149,13 +151,13 @@ curl -s -X POST https://localhost/api/users   -H 'Content-Type: application/json
 
 ## 🔌 API Endpoints (initial set)
 
-- `GET /health`  
+- `GET /health`
   Container liveness (no DB touch).
-- `GET /api/health`  
+- `GET /api/health`
   App + DB connectivity check.
-- `GET /api/users`  
+- `GET /api/users`
   List users.
-- `POST /api/users` (`{ "username": "alice" }`)  
+- `POST /api/users` (`{ "username": "alice" }`)
   Create user; returns `201` on success, `409` if username exists.
 
 Fastify uses JSON Schema validation to reject invalid payloads automatically.
@@ -204,15 +206,15 @@ Keep each feature small and self‑contained.
 
 ## 🩺 Troubleshooting
 
-- **502 / Bad Gateway** from Nginx  
+- **502 / Bad Gateway** from Nginx
   - Check backend logs: `docker compose logs -f backend`
   - Confirm `/api/` proxy block targets `http://backend:3000/` (service name).
-- **DB file not created**  
+- **DB file not created**
   - Ensure host dir exists: `mkdir -p ./data/sqlite`
   - Check container can write to `/app/data/sqlite` (bind mount ok).
-- **Duplicate username returns 500**  
+- **Duplicate username returns 500**
   - Should be 409. Ensure you’re running the TS version in this repo; old JS code handled it differently.
-- **Migrations didn’t apply**  
+- **Migrations didn’t apply**
   - Ensure new file name sorts after the last (e.g., `002_*.sql`), and the SQL is valid.
 
 ---

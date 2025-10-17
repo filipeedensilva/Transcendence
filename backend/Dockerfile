@@ -10,16 +10,15 @@ WORKDIR /app
 
 # Copy package.json & package-lock.json first for caching
 COPY package*.json ./
-COPY package-lock.json ./
 COPY tsconfig.json ./
 RUN npm install
 
-# Copy backend code
-COPY pong-app/src ./src
-COPY pong-app/sqlite ./sqlite
+# # Copy backend code (only needed for production)
+# COPY src ./src
+# COPY sqlite ./sqlite
 
 # Expose app port
 EXPOSE 3000
 
 # Default command for dev: use ts-node or nodemon
-CMD ["npx", "ts-node", "src/index.ts"]
+CMD ["npm", "run", "dev"]
