@@ -1,5 +1,5 @@
 import { FastifyInstance, RouteShorthandOptions } from 'fastify';
-import { testInfo } from './constants';
+import { testInfo } from './utils';
 
 // This routes are for testing only
 // TODO apply correct routes
