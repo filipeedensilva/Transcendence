@@ -1,0 +1,30 @@
+pongTS/node_modules/
+pongTS/.parcel-cache/
+pongTS/dist/
+frontend/README-frontend.md
+nginx/README.md
+
+# --- OS cruft ---
+.DS_Store
+
+# --- Node/Vite outputs (if someone runs npm locally) ---
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Env files (commit an example instead) ---
+.env
+
+# --- Dev TLS certs (we generate them via `make certs`) ---
+nginx/certs/*.key
+nginx/certs/*.crt
+
+# --- Editors ---
+.vscode/
+
