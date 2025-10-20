@@ -41,6 +41,7 @@ db.exec(`
 		score_p2 INTEGER,
 		round INTEGER,
 		is_bye INTEGER DEFAULT 0,
+		created_at TEXT DEFAULT CURRENT_TIMESTAMP,
 		FOREIGN KEY (tournament_id) REFERENCES tournaments(tournament_id) ON DELETE CASCADE,
 		FOREIGN KEY (player1_id) REFERENCES users(user_id) ON DELETE CASCADE,
 		FOREIGN KEY (player2_id) REFERENCES users(user_id) ON DELETE CASCADE,

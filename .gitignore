@@ -22,8 +22,7 @@ pnpm-debug.log*
 .env
 
 # --- Dev TLS certs (we generate them via `make certs`) ---
-nginx/certs/*.key
-nginx/certs/*.crt
+nginx/certs/
 
 # --- Editors ---
 .vscode/

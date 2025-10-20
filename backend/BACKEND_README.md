@@ -136,6 +136,12 @@ Next rebuild (`make` or `docker compose up --build`) will include them permanent
    * [https://localhost/api/tournament](https://localhost/api/tournament)
    * [https://localhost/api/tournament/1](https://localhost/api/tournament/1)
 
+4. Test Database setters and Getters:
+   Uncomment testDatabase() from src/index.ts
+   ```bash
+   docker logs backend
+   ```
+
 ---
 
 ## 🩺 Troubleshooting
