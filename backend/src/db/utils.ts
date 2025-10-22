@@ -71,7 +71,7 @@ export const getAllUsers = () => {
 	return result;
 }
 
-export const testDatabase = () {
+export const testDatabase = () => {
 	console.log("=== DB TESTS ===");
 
 	console.log("db: ", db);
@@ -86,7 +86,7 @@ export const testDatabase = () {
 		console.log("Tournament already exists:", err);
 	}
 
-	const tournament = getTournamentByName("championship");
+	const tournament = getTournamentByName("teste");
 	console.log("Tournament by name:", tournament);
 
 	const tournament1 = getTournamentByID(1);
@@ -98,7 +98,7 @@ export const testDatabase = () {
 	const allTournaments = getAllTournaments();
 	console.log("All tournaments:", allTournaments);
 
-	const user = getUserByUsername("alice");
+	const user = getUserByUsername("alice300");
 	console.log("User by username:", user);
 
 	const user1 = getUserByID(10);
