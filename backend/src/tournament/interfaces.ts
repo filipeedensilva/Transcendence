@@ -11,7 +11,6 @@ export interface Tournament {
 export interface User {
 	user_id: number;
 	username: string;
-	email: string;
 	alias: string | null;
 	created_at: string;
 }
