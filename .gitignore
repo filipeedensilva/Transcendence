@@ -28,3 +28,5 @@ nginx/certs/*.crt
 # --- Editors ---
 .vscode/
 
+# --- Database (TODO REMOVE) ---
+*.db
