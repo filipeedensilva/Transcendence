@@ -30,3 +30,5 @@ nginx/certs/*.crt
 
 # --- Database (TODO REMOVE) ---
 *.db
+*.db-shm
+*.db-wal

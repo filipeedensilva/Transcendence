@@ -2,7 +2,9 @@ import Fastify from 'fastify';
 import db from './db/db';
 import { indexRoutes } from './routes/index';
 import { tournamentRoutes } from './routes/tournament';
+import { usersRoutes } from './routes/users';
 import { testDatabase } from './db/utils';
+import { allTournamentsResponse, tournamentSchema, userSchema, tournamentResponse, errorResponse, testInfoResponse, allUsersResponse, userResponse } from './routes/utils';
 
 // // For production, no logging
 // const app = Fastify()
@@ -12,8 +14,17 @@ const app = Fastify({ logger: true });
 
 const PORT = Number(process.env.BACKEND_PORT) || 3000;
 
-app.register(indexRoutes)
-app.register(tournamentRoutes)
+app.addSchema(userSchema);
+app.addSchema(tournamentSchema);
+app.addSchema(allTournamentsResponse);
+app.addSchema(tournamentResponse);
+app.addSchema(errorResponse);
+app.addSchema(testInfoResponse);
+app.addSchema(allUsersResponse);
+app.addSchema(userResponse);
+app.register(indexRoutes);
+app.register(tournamentRoutes);
+app.register(usersRoutes)
 
 const start = async () => {
 	try {

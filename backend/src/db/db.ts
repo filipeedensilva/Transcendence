@@ -25,8 +25,18 @@ db.exec(`
 	CREATE TABLE IF NOT EXISTS users (
 		user_id INTEGER PRIMARY KEY AUTOINCREMENT,
 		username TEXT NOT NULL UNIQUE,
-		alias TEXT,
+		email TEXT,
 		created_at TEXT DEFAULT CURRENT_TIMESTAMP
+	);
+`);
+
+db.exec(`
+	CREATE TABLE IF NOT EXISTS user_aliases (
+		alias_id INTEGER PRIMARY KEY AUTOINCREMENT,
+		user_id INTEGER NOT NULL,
+		alias TEXT,
+		created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+		FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 	);
 `);
 

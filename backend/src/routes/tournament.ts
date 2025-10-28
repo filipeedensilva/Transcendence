@@ -1,42 +1,74 @@
-import { FastifyInstance, RouteShorthandOptions } from 'fastify';
-import { testInfo } from './utils';
+import { FastifyInstance, RouteShorthandOptions, FastifyRequest, FastifyReply } from 'fastify';
+import { Tournament } from '../tournament/interfaces';
+import { getAllTournaments, getTournamentByID, getTournamentByName } from '../db/utils';
 
 // This routes are for testing only
 // TODO apply correct routes
 
 // Options for get tournament info
-const getTournamentOpts: RouteShorthandOptions = {
+const getAllTournamentsOpts: RouteShorthandOptions = {
 	schema: {
 		response: {
-			200: testInfo,
+			200: { $ref: 'AllTournamentsResponse#' },
+			404: { $ref: 'ErrorResponse#' },
 		},
 	},
-	handler: function (req, reply) {
-		reply.send({ status: 'ok', message: 'Waiting on players to play tournament' });
+	handler: function (_req: FastifyRequest, reply: FastifyReply) {
+		const tournaments: Tournament[] = getAllTournaments();
+		reply.send({ status: 'ok', data: tournaments });
 	},
 }
 
 // Options for get player info
-const getPlayerOpts: RouteShorthandOptions = {
+const getTournamentOpts: RouteShorthandOptions = {
 	schema: {
 		response: {
-			200: testInfo,
+			200: { $ref: 'TournamentResponse#' },
+			404: { $ref: 'ErrorResponse#' },
 		},
 	},
-	handler: function (req, reply) {
-		const { id } = req.params;
-		reply.send({ status: 'ok', message: `Player number ${id} ready to play` });
+	handler: function (req: FastifyRequest, reply: FastifyReply) {
+		const { id } = req.params as { id: string };
+		const tournament = getTournamentByID(Number(id));
+		if (!tournament) {
+			reply.code(404).send({ status: 'error', message: 'Tournament not found' });
+			return;
+		}
+		reply.send({ status: 'ok', data: tournament });
+	}
+}
+
+// Options for get tournament by name
+const getTournamentByNameOpts: RouteShorthandOptions = {
+	schema: {
+		response: {
+			200: { $ref: 'TournamentResponse#' },
+			404: { $ref: 'ErrorResponse#' },
+		},
+	},
+	handler: function (req: FastifyRequest, reply: FastifyReply) {
+		const { name } = req.params as { name: string };
+		const tournament = getTournamentByName(name);
+		if (!tournament) {
+			// console.log("no tournament");
+			reply.code(404).send({ status: 'error', message: 'Tournament not found' });
+			return;
+		}
+		reply.send({ status: 'ok', data: tournament });
 	}
 }
 
 // Just for testing
-export function tournamentRoutes (app: FastifyInstance, options: any, done: () => void) {
+export function tournamentRoutes (app: FastifyInstance, _options: any, done: () => void) {
 
 	// Get tournament main page
-	app.get('/tournament', getTournamentOpts);
+	app.get('/tournaments', getAllTournamentsOpts);
 
 	// Get tournament player info
-	app.get<{ Params: { id: string } }>('/tournament/:id', getPlayerOpts);
+	app.get<{ Params: { id: string } }>('/tournaments/:id', getTournamentOpts);
+
+	// Get tournament by name
+	app.get<{ Params: { name: string } }>('/tournaments/name/:name', getTournamentByNameOpts);
 
 	done();
 }

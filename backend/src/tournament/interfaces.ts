@@ -1,17 +1,27 @@
+import { TournamentStatus } from "./constants";
+
 export interface Tournament {
 	tournament_id: number;
 	name: string;
-	status: 'open' | 'in_progress' | 'closed';
+	status: TournamentStatus;
 	max_players: number;
 	rounds: number | null;
-	players: User[] | null;
+	players: User[];
 	created_at: string;
 }
 
 export interface User {
 	user_id: number;
 	username: string;
-	alias: string | null;
+	email: string | null;
+	alias: string[];
+	created_at: string;
+}
+
+export interface UserAlias {
+	alias_id: number;
+	user_id: number;
+	alias: string;
 	created_at: string;
 }
 
