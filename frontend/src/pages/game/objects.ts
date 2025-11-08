@@ -1,0 +1,264 @@
+import * as BABYLON from '@babylonjs/core'
+import * as game from './init'
+
+const ballSpeed = 0.15;
+const paddlesSpeed = 0.2;
+
+/**
+ * Tolerance used to avoid that an intersection is not seen because the two meshes didn't cross the same exact point
+ */
+const tolerance = 0;
+
+let framesTouching = 0;
+
+/*******************************
+Object Classes
+********************************/
+
+
+/**
+ * Object that represents a paddle in the pong game
+ */
+export class Paddle{
+  mesh: BABYLON.Mesh;
+  height: number;
+  width: number;
+  initialPosition: BABYLON.Vector3;
+  score: number;
+
+/**
+ * Creates an instance of the class.
+ * @param name - {string} Name of the mesh
+ * @param position - {BABYLON.Vector3} Position of the center of the paddle
+ * @param width - {number} Width of the paddle
+ * @param height - {number} Height of the paddle
+ * @param depth - {number} Depth of the paddle
+ */  
+  constructor(name: string, position: BABYLON.Vector3, width: number, height: number, depth:number){
+    this.mesh = BABYLON.MeshBuilder.CreateBox(name, {width: width, height: height, depth: depth}, game.scene);
+    this.mesh.position = position;
+    this.initialPosition = position.clone();
+    this.height = height;
+    this.width = width;
+    game.shadowGenerator.addShadowCaster(this.mesh);
+    const paddleMaterial = new BABYLON.StandardMaterial("paddleMat", game.scene);
+    paddleMaterial.diffuseColor = new BABYLON.Color3(1, 0.412, 0.706);
+    this.mesh.material = paddleMaterial;
+    this.score = 0;
+  }
+
+  reset(){
+    this.mesh.position = this.initialPosition.clone();
+  }
+
+/**
+ * Calculates the angle of the ball based on where in the paddle the ball hit
+ * @param hit - {BABYLON.PickingInfo} Information from the raycasting performed in move()
+ * @returns Angle that the ball should bounce in, in radians
+ */  
+  calculateAngle(hit: BABYLON.PickingInfo): number{
+
+    let left = this.mesh.position.x - this.width / 2;
+    let bottom = this.mesh.position.y - this.height / 2;
+
+    let distanceFromLeft = Math.abs(hit.pickedPoint!.x - left);
+    let distanceFromBottom = Math.abs(hit.pickedPoint!.y - bottom);
+
+    let angleTopLeft = (3 * Math.PI) / 4;
+    let angleBottomLeft = (5 * Math.PI) / 4;
+    let angleBottomRight = (7 * Math.PI) / 4;
+    let maxAngle = Math.PI / 2;
+
+    //Left and right faces angle
+    let angle = ((maxAngle) * distanceFromBottom) / this.height;
+
+    //Left Face
+    if (hit.getNormal(true)?.equalsWithEpsilon(new BABYLON.Vector3(-1,0,0), 0.01)){
+      return (angleBottomLeft - angle);
+    }
+
+    //Right Face
+    if (hit.getNormal(true)?.equalsWithEpsilon(new BABYLON.Vector3(1,0,0), 0.01)){
+      return (angleBottomRight + angle);
+    }
+
+    //Bottom and top faces angle
+    angle = ((maxAngle) * distanceFromLeft) / this.width;
+
+    //Bottom Face
+    if (hit.getNormal(true)?.equalsWithEpsilon(new BABYLON.Vector3(0,-1,0), 0.01)){
+      return (angleBottomLeft + angle);
+    }
+
+    //Top Face
+    return angleTopLeft - angle;
+  }
+
+/**
+ * Moves the paddle up if it is not intersecting the ceiling
+ */  
+  moveUp(){
+    if(!this.mesh.intersectsMesh(ceiling, false) && (!this.mesh.intersectsMesh(pongBall.mesh, false) || (framesTouching > 0 && !pongBall.touchingCeiling()))){
+      this.mesh.position.y += paddlesSpeed;
+    }
+  }
+
+/**
+ * Moves the paddle down if it is not intersecting the ground
+ */ 
+  moveDown(){
+    if(!this.mesh.intersectsMesh(ground, false) && (!this.mesh.intersectsMesh(pongBall.mesh, false) || (framesTouching > 0 && !pongBall.touchingGround()))){
+        this.mesh.position.y -= paddlesSpeed;
+    }  
+  }
+}
+
+/**
+ * Holds the information of the pong game ball
+ */
+export class Ball{
+  mesh: BABYLON.Mesh;
+  vectorX: number;
+  vectorY: number;
+  diameter: number;
+  initialPosition: BABYLON.Vector3;
+  lastValidX: number;
+  lastValidY: number;
+
+/**
+ * Creates an instance of the class.
+ * @param position - {BABYLON.Vector3}
+ * @param diameter - {number}
+ * @param material - {BABYLON.Material}
+ */  
+  constructor(position: BABYLON.Vector3, diameter: number, material: BABYLON.Material){
+    this.mesh = BABYLON.MeshBuilder.CreateSphere('pongBall', {diameter: diameter}, game.scene);
+    this.mesh.position = position;
+    this.initialPosition = position.clone();
+    this.mesh.material = material;
+    this.vectorX = 1 * ballSpeed;
+    this.vectorY = 1 * ballSpeed;
+    this.diameter = diameter;
+    this.lastValidX = this.initialPosition.x;
+    this.lastValidY = this.initialPosition.y;
+
+    game.shadowGenerator.addShadowCaster(this.mesh);
+  }
+
+  reset(){
+    this.mesh.position = this.initialPosition.clone();
+    this.vectorX = 1 * ballSpeed;
+    this.vectorY = 1 * ballSpeed;    
+  }
+
+  touchingCeiling(){return pongBall.mesh.intersectsMesh(ceiling, false)}
+  touchingGround(){return pongBall.mesh.intersectsMesh(ground, false)}
+
+/**
+ * Controls the movement of the ball, detecting intersections and calling calculateAngle() to define next movement of the ball
+ */  
+  move(){
+
+    if(this.mesh.intersectsMesh(leftPaddle.mesh, false)){
+      //Intersected left paddle
+      const direction = leftPaddle.mesh.position.subtract(this.mesh.position).normalize(); //Find the vector from the ball to the left paddle
+      const ray = new BABYLON.Ray(this.mesh.position, direction, 10); //Cast ray from ball to paddle
+      const hit = ray.intersectsMesh(leftPaddle.mesh); //Checks for the point where the ray hits the paddle
+      if (hit.hit){
+        //Paddle and ball are touching and ray hit paddle
+        this.mesh.position.x = this.lastValidX;
+        this.mesh.position.y = this.lastValidY;
+        let angle = leftPaddle.calculateAngle(hit)
+        this.vectorX = Math.cos(angle) * ballSpeed;
+        this.vectorY = Math.sin(angle) * ballSpeed;
+      } else {
+        this.vectorX = -this.vectorX;
+      }
+        framesTouching++;
+    }
+    else if (this.mesh.intersectsMesh(rightPaddle.mesh, false)){
+      const direction = rightPaddle.mesh.position.subtract(this.mesh.position).normalize(); //Find the vector from the ball to the left paddle
+      const ray = new BABYLON.Ray(this.mesh.position, direction, 10);  
+      const hit = ray.intersectsMesh(rightPaddle.mesh, false);
+      if (hit.hit){
+        this.mesh.position.x = this.lastValidX;
+        this.mesh.position.y = this.lastValidY;
+        let angle = rightPaddle.calculateAngle(hit);
+        this.vectorX = Math.cos(angle) * ballSpeed;
+        this.vectorY = Math.sin(angle) * ballSpeed;
+      } else {
+        this.vectorX = -this.vectorX;
+      }
+      framesTouching++;
+    } else {
+      framesTouching = 0;
+      this.lastValidX = this.mesh.position.x;
+      this.lastValidY = this.mesh.position.y;
+    }
+    
+    if(pongBall.touchingGround()){
+      this.vectorY = Math.abs(this.vectorY);
+    } else if(pongBall.touchingCeiling()){
+      this.vectorY = -Math.abs(this.vectorY);
+    }
+    this.mesh.position.y += this.vectorY;
+    this.mesh.position.x += this.vectorX;
+  }
+
+  outOfScreen(): [boolean,string]{
+    if (this.mesh.position.x < -16)
+      return [true, 'Left']
+    if (Math.abs(this.mesh.position.x) > 16)
+      return [true, 'Right'];
+    return [false, ''];
+  }
+}
+
+/*******************************
+Create materials
+********************************/
+
+export let tilesMaterial: BABYLON.StandardMaterial;
+export let leftPaddle: Paddle;
+export let rightPaddle: Paddle;
+export let pongBall: Ball;
+export let ceiling: BABYLON.Mesh;
+let ground: BABYLON.Mesh;
+//tilesMaterial.emissiveTexture = tilesTexture;
+
+
+export function reset(){
+  pongBall.reset();
+  rightPaddle.reset();
+  leftPaddle.reset();
+  
+}
+
+export function initObjects(){
+
+  let ballMaterial = new BABYLON.StandardMaterial('ballMaterial', game.scene);
+  ballMaterial.diffuseColor = new BABYLON.Color3(0.8,0.4,0.6);
+
+  tilesMaterial = new BABYLON.StandardMaterial('tilesMaterial', game.scene);
+  const tilesTexture = game.tiles;
+  tilesTexture.uScale = game.info.amountOfTiles
+  tilesTexture.vScale = game.info.amountOfTiles
+  tilesMaterial.diffuseTexture = tilesTexture;
+  
+  leftPaddle = new Paddle("leftPaddle", new BABYLON.Vector3(-14,1.5,0), 0.5, 3, 1)
+  rightPaddle = new Paddle("rightPaddle", new BABYLON.Vector3(14,1.5,0), 0.5, 3, 1)
+
+  pongBall = new Ball(new BABYLON.Vector3(0,game.middleHeight,0), 1, ballMaterial)
+
+  ground = BABYLON.MeshBuilder.CreateGround('Ground', {width: 100, height: 100}, game.scene)
+  ground.material = tilesMaterial;
+  ground.receiveShadows = true;
+
+  ceiling = BABYLON.MeshBuilder.CreateBox("ceiling", {width: 100, depth: 100, height: 2}, game.scene)
+  ceiling.position = new BABYLON.Vector3(0, game.middleHeight * 2, 0)
+  ceiling.material = tilesMaterial
+
+  const backWall = BABYLON.MeshBuilder.CreateBox("BackWall", {width: 100, depth: 1, height: 100}, game.scene);
+  backWall.position = new BABYLON.Vector3(0, game.middleHeight, 20);
+  backWall.material = tilesMaterial;
+}

@@ -2,12 +2,13 @@ import './index.css'
 import { LoginView, SignupView, GuestView, View as AuthView } from '@/pages/auth'
 import { DashboardView } from '@/pages/dashboard'
 import { UserPageView } from '@/pages/user'
+import { GamePageView } from '@/pages/game'
 
 
 const root = document.getElementById('app') as HTMLDivElement
 
 // ---------------- Router types ----------------
-type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'me'
+type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'me' | 'game'
 
 const routes: Record<AppView, string> = {
   login: '/login',
@@ -15,13 +16,32 @@ const routes: Record<AppView, string> = {
   guest: '/guest',
   dashboard: '/dashboard',
   me: '/me',
+  game: '/game'
 }
 
+/**
+ * Removes the '/' in the end of a string, if it has one.
+ * @param p - {string}
+ * @returns string p without the ending '/'.
+ */
 function normPath(p: string): string {
   if (p.length > 1 && p.endsWith('/')) return p.slice(0, -1)
   return p
 }
+
+
+/**
+ * Returns the path to a specific view of the app.
+ * @param v - {AppView}
+ * @returns string that holds the path to the view.
+ */
 function pathFor(v: AppView): string { return routes[v] }
+
+/**
+ * Finds the view corresponding to a specific path.
+ * @param pathname - {string}
+ * @returns AppView corresponding to the pathname string.
+ */
 function viewFromPathname(pathname: string): AppView | null {
   const p = normPath(pathname)
   const match = (Object.entries(routes) as [AppView, string][])
@@ -83,6 +103,9 @@ function render() {
       break
     case 'me':
       el = UserPageView({ username: 'PlayerOne' })
+      break
+    case 'game':
+      el = GamePageView()
       break
     default:
       el = LoginView((v: AuthView) => navigate(v))
