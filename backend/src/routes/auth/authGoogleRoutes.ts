@@ -21,13 +21,13 @@ const googleAuthOpts: RouteShorthandOptions = {
 			500: { $ref: 'ErrorResponse#' }
 		}
 	},
-	handler: (req: FastifyRequest, reply: FastifyReply) => {
+	handler: async (req: FastifyRequest, reply: FastifyReply) => {
 		const { code } = req.query as { code: string};
 		if (!code) {
 			return reply.status(400).send({ status: 'error', message: "Missing code" });
 		}
 		try {
-			const { tokens } = client.getToken(code);
+			const { tokens } = await client.getToken(code);
 			if (!tokens.id_token) {
 				return reply.status(400).send({ status: 'error', message: "Missing ID token" });
 			}
@@ -38,10 +38,10 @@ const googleAuthOpts: RouteShorthandOptions = {
 				idToken: tokens.id_token!,
 				audience: process.env.GOOGLE_CLIENT_ID,
 			});
-			const payload = ticket.getPayload();
-			if (!payload)
+			const payload = (await ticket).getPayload();
+			if (!payload || !payload?.email || !payload?.name) {
 				return reply.code(500).send({ status: 'error', message: 'Invalid Payload' });
-
+			}
 			let user_test: User | null = getUserByEmail(payload.email);
 			if (user_test) {
 				// TODO: Figure out what to do with token in backend
