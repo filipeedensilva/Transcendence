@@ -30,6 +30,8 @@ export function GamePageView(): HTMLElement {
 
   const canvas = document.createElement("canvas");
   canvas.className = "w-full max-w-[960px] aspect-video rounded-md border border-white/20";
+  canvas.style.minWidth = "320px"
+  canvas.style.minHeight = "180px"
   frame.appendChild(canvas);
 
   // --- HiDPI + responsive sizing ---

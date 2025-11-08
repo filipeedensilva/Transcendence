@@ -22,6 +22,7 @@ export let info = {
   amountOfTiles: 20
 }
 
+
 export function initGame(canvas: HTMLCanvasElement){
   /*******************************
    Initialize BABYLON Engine and Scene
