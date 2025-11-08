@@ -60,11 +60,25 @@ export function LoginView(onNavigate: (v: View)=>void): HTMLElement {
   emailLabel.textContent = 'Email Address'
   const email = input({ id: 'email', type: 'email', placeholder: 'you@example.com', autoComplete: 'email' })
 
+  // Inline notice under the email field
+  const emailNotice = document.createElement('div')
+  emailNotice.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
+  emailNotice.setAttribute('role','alert')
+  emailNotice.setAttribute('aria-live','polite')
+  email.appendChild(emailNotice)
+
   // Password
   const pwLabel = document.createElement('label')
   pwLabel.className = 'text-sm opacity-80'
   pwLabel.textContent = 'Password'
   const pw = input({ id: 'password', type: 'password', placeholder: '••••••••', autoComplete: 'current-password', withToggle: true })
+
+  // Inline notice under the password field
+  const pwNotice = document.createElement('div')
+  pwNotice.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
+  pwNotice.setAttribute('role','alert')
+  pwNotice.setAttribute('aria-live','polite')
+  pw.appendChild(pwNotice)
 
   const row = document.createElement('div')
   row.className = 'flex items-center justify-between'
@@ -83,8 +97,15 @@ export function LoginView(onNavigate: (v: View)=>void): HTMLElement {
 
   const signIn = button('Sign In', 'solid')
   signIn.addEventListener('click', () => {
+    const emailVal = (email.querySelector('input') as HTMLInputElement)?.value?.trim() ?? ''
+    const pass = (pw.querySelector('input') as HTMLInputElement)?.value ?? ''
+
+    // per-field validation -> flash under related input
+    if (!emailVal) { flash(emailNotice, 'Enter your email address'); return }
+    if (!pass) { flash(pwNotice, 'Enter your password'); return }
+
     // TODO: call API. For now, just simulate success and let main switch to dashboard later.
-    console.log('Sign in clicked')
+    console.log('Sign in clicked', { email: emailVal })
     alert('Pretend login — next: wire to backend')
   })
 
@@ -129,31 +150,71 @@ export function SignupView(onNavigate: (v: View)=>void): HTMLElement {
   const usernameWrap = input({ id: 'username', placeholder: 'your_username', autoComplete: 'username' })
   const usernameInput = usernameWrap.querySelector('input') as HTMLInputElement
 
-  // Inline notice under the field (kept hidden until needed)
+  // Inline notice under the username field
   const usernameNotice = document.createElement('div')
   usernameNotice.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
   usernameNotice.setAttribute('role','alert')
   usernameNotice.setAttribute('aria-live','polite')
   usernameWrap.appendChild(usernameNotice)
 
-  const usernameFilter = /[^a-z0-9._-]/g
-  let unameComposing = false
-  let unamePrev = usernameInput.value || ''
-  let unameTimer: number | null = null
-  const NOTICE_MS = 1500
+  // --- Email ---
+  const emailL = document.createElement('label')
+  emailL.className = 'text-sm opacity-80'
+  emailL.textContent = 'Email'
+  const email = input({ id: 'email2', type: 'email', placeholder: 'you@example.com', autoComplete: 'email' })
 
-  usernameInput.addEventListener('compositionstart', () => { unameComposing = true })
+  // Inline notice under the email field
+  const emailNotice = document.createElement('div')
+  emailNotice.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
+  emailNotice.setAttribute('role','alert')
+  emailNotice.setAttribute('aria-live','polite')
+  email.appendChild(emailNotice)
+
+  // --- Passwords ---
+  const pw1L = document.createElement('label')
+  pw1L.className = 'text-sm opacity-80'
+  pw1L.textContent = 'Password'
+  const pw1 = input({ id: 'pw1', type: 'password', placeholder: 'Create a password', autoComplete: 'new-password', withToggle: true })
+
+  // Inline notice under pw1
+  const pw1Notice = document.createElement('div')
+  pw1Notice.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
+  pw1Notice.setAttribute('role','alert')
+  pw1Notice.setAttribute('aria-live','polite')
+  pw1.appendChild(pw1Notice)
+
+  const pw2L = document.createElement('label')
+  pw2L.className = 'text-sm opacity-80'
+  pw2L.textContent = 'Re-type password'
+  const pw2 = input({ id: 'pw2', type: 'password', placeholder: 'Re-type password', autoComplete: 'new-password', withToggle: true })
+
+  // Inline notice under pw2
+  const pw2Notice = document.createElement('div')
+  pw2Notice.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
+  pw2Notice.setAttribute('role','alert')
+  pw2Notice.setAttribute('aria-live','polite')
+  pw2.appendChild(pw2Notice)
+
+  // --- Form-level notice (keeps used for success / global messages) ---
+  const formNotice = document.createElement('div')
+  formNotice.className = 'text-center text-sm text-red-500 hidden'
+  formNotice.setAttribute('role','alert')
+  formNotice.setAttribute('aria-live','polite')
+
+  const usernameFilter = /[^a-z0-9._-]/g
+
+  // username live normalization (keeps using usernameNotice)
+  usernameInput.addEventListener('compositionstart', () => { /* noop - composition handled implicitly */ })
   usernameInput.addEventListener('input', () => {
     const raw = usernameInput.value
     const lower = raw.toLowerCase()
     const hadInvalid = /[^a-z0-9._-]/.test(lower)
-    const filtered = lower.replace(/[^a-z0-9._-]/g, '')
+    const filtered = lower.replace(usernameFilter, '')
 
     if (hadInvalid || usernameInput.value !== filtered) {
-      // adjust caret only when we actually removed chars
       const start = usernameInput.selectionStart ?? raw.length
       const left = raw.slice(0, start).toLowerCase()
-      const newCaret = left.replace(/[^a-z0-9._-]/g, '').length
+      const newCaret = left.replace(usernameFilter, '').length
       usernameInput.value = filtered
       usernameInput.setSelectionRange(newCaret, newCaret)
     }
@@ -163,67 +224,47 @@ export function SignupView(onNavigate: (v: View)=>void): HTMLElement {
     } else {
       usernameNotice.classList.add('hidden')
     }
-
-    unamePrev = filtered
   })
 
   usernameInput.addEventListener('compositionend', () => {
     const raw = usernameInput.value
     const lower = raw.toLowerCase()
     const hadInvalid = /[^a-z0-9._-]/.test(lower)
-    const filtered = lower.replace(/[^a-z0-9._-]/g, '')
+    const filtered = lower.replace(usernameFilter, '')
 
     if (hadInvalid) {
       const start = usernameInput.selectionStart ?? lower.length
       const left = lower.slice(0, start)
-      const caret = left.replace(/[^a-z0-9._-]/g, '').length
+      const caret = left.replace(usernameFilter, '').length
       usernameInput.value = filtered
       usernameInput.setSelectionRange(caret, caret)
       flash(usernameNotice, 'Allowed: a–z, 0–9, dot, underscore, hyphen')
     } else {
       usernameNotice.classList.add('hidden')
     }
-
-    unamePrev = filtered
   })
 
-
-  // --- Email ---
-  const emailL = document.createElement('label')
-  emailL.className = 'text-sm opacity-80'
-  emailL.textContent = 'Email'
-  const email = input({ id: 'email2', type: 'email', placeholder: 'you@example.com', autoComplete: 'email' })
-
-  // --- Passwords ---
-  const pw1L = document.createElement('label')
-  pw1L.className = 'text-sm opacity-80'
-  pw1L.textContent = 'Password'
-  const pw1 = input({ id: 'pw1', type: 'password', placeholder: 'Create a password', autoComplete: 'new-password', withToggle: true })
-
-  const pw2L = document.createElement('label')
-  pw2L.className = 'text-sm opacity-80'
-  pw2L.textContent = 'Re-type password'
-  const pw2 = input({ id: 'pw2', type: 'password', placeholder: 'Re-type password', autoComplete: 'new-password', withToggle: true })
 
   // --- Submit ---
   const submit = button('Create account', 'solid')
   submit.addEventListener('click', () => {
     const name = (usernameWrap.querySelector('input') as HTMLInputElement).value.trim().toLowerCase()
-    const emailVal = (card.querySelector('#email2') as HTMLInputElement)?.value?.trim() ?? ''
-    const p1 = (card.querySelector('#pw1') as HTMLInputElement)?.value ?? ''
-    const p2 = (card.querySelector('#pw2') as HTMLInputElement)?.value ?? ''
+    const emailVal = (email.querySelector('input') as HTMLInputElement)?.value?.trim() ?? ''
+    const p1 = (pw1.querySelector('input') as HTMLInputElement)?.value ?? ''
+    const p2 = (pw2.querySelector('input') as HTMLInputElement)?.value ?? ''
 
-    if (!name) return alert('Choose a username')
-    if (usernameFilter.test(name)) return alert('Username contains invalid characters. Allowed: a–z 0–9 . _ -')
-    if (!emailVal) return alert('Enter an email address')
-    if (!p1) return alert('Enter a password')
-    if (p1 !== p2) return alert('Passwords do not match')
-    if (p1.length < 6) return alert('Password must be at least 6 characters')
+    // per-field validation -> flash under the related input
+    if (!name) { flash(usernameNotice, 'Choose a username'); return }
+    if (usernameFilter.test(name)) { flash(usernameNotice, 'Username contains invalid characters. Allowed: a–z 0–9 . _ -'); return }
+    if (!emailVal) { flash(emailNotice, 'Enter an email address'); return }
+    if (!p1) { flash(pw1Notice, 'Enter a password'); return }
+    if (p1 !== p2) { flash(pw2Notice, 'Passwords do not match'); return }
+    if (p1.length < 6) { flash(pw1Notice, 'Password must be at least 6 characters'); return }
 
     // TODO: send to backend
     const payload = { username: name, email: emailVal, password: p1 }
     console.log('Signup payload', payload)
-    alert(`Signing up as ${name} — next: send to backend`)
+    flash(formNotice, `Signing up as ${name}`, 2000)
   })
 
   // --- Back link ---
@@ -234,16 +275,16 @@ export function SignupView(onNavigate: (v: View)=>void): HTMLElement {
 
   // --- Assemble ---
   card.append(
-    usernameL, usernameWrap,           // notice is inside usernameWrap
-    emailL, email,
-    pw1L, pw1,
-    pw2L, pw2,
+    usernameL, usernameWrap, // usernameNotice is inside usernameWrap
+    formNotice,
+    emailL, email,           // emailNotice is inside email
+    pw1L, pw1,               // pw1Notice inside pw1
+    pw2L, pw2,               // pw2Notice inside pw2
     submit,
     back
   )
   return card
 }
-
 
 export function GuestView(onNavigate: (v: View)=>void): HTMLElement {
   const card = AuthCard('Play without account')
@@ -255,7 +296,7 @@ export function GuestView(onNavigate: (v: View)=>void): HTMLElement {
   const aliasWrap = input({ id: 'guest-alias', placeholder: 'Your alias' })
   const aliasInput = aliasWrap.querySelector('input') as HTMLInputElement
 
-  // Inline notice under the field
+  // Inline notice under the alias field
   const aliasNotice = document.createElement('div')
   aliasNotice.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
   aliasNotice.setAttribute('role','alert')
@@ -264,55 +305,34 @@ export function GuestView(onNavigate: (v: View)=>void): HTMLElement {
 
   const spaceRegex = / /g
   let composing = false
-  let prev = aliasInput.value || ''
-  let timer: number | null = null
 
   aliasInput.addEventListener('compositionstart', () => { composing = true })
+  aliasInput.addEventListener('compositionend', () => { composing = false })
+
   // no-IME simple case: spaces are forbidden
   aliasInput.addEventListener('input', () => {
+    if (composing) return
     const raw = aliasInput.value
     const hadInvalid = / /.test(raw)
-    const filtered = raw.replace(/ /g, '')
+    const filtered = raw.replace(spaceRegex, '')
 
-    // keep caret consistent if we removed chars
     if (hadInvalid) {
       const start = aliasInput.selectionStart ?? raw.length
       const left = raw.slice(0, start)
-      const newCaret = left.replace(/ /g, '').length
+      const newCaret = left.replace(spaceRegex, '').length
       aliasInput.value = filtered
       aliasInput.setSelectionRange(newCaret, newCaret)
       flash(aliasNotice, 'Spaces are not allowed')
     } else {
       aliasNotice.classList.add('hidden')
     }
-
-    prev = filtered
   })
-
-  // IME finalization path (if your users type with an IME)
-  aliasInput.addEventListener('compositionend', () => {
-    const raw = aliasInput.value
-    const hadInvalid = / /.test(raw)
-    const filtered = raw.replace(/ /g, '')
-    if (hadInvalid) {
-      const start = aliasInput.selectionStart ?? raw.length
-      const left = raw.slice(0, start)
-      const newCaret = left.replace(/ /g, '').length
-      aliasInput.value = filtered
-      aliasInput.setSelectionRange(newCaret, newCaret)
-      flash(aliasNotice, 'Spaces are not allowed')
-    } else {
-      aliasNotice.classList.add('hidden')
-    }
-    prev = filtered
-  })
-
 
   const start = button('Play', 'solid')
   start.addEventListener('click', () => {
     const val = aliasInput.value.trim()
-    if (!val) return alert('Pick an alias to play')
-    if (/\s/.test(val)) return alert('Alias cannot contain spaces')
+    if (!val) { flash(aliasNotice, 'Pick an alias to play'); return }
+    if (/\s/.test(val)) { flash(aliasNotice, 'Alias cannot contain spaces'); return }
     alert(`Guest: ${val} — next step: navigate to dashboard/game view (no URL change)`)
   })
 
@@ -324,3 +344,4 @@ export function GuestView(onNavigate: (v: View)=>void): HTMLElement {
   card.append(aliasL, aliasWrap, start, back)
   return card
 }
+
