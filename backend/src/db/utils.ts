@@ -1,4 +1,4 @@
-import { Tournament, User } from '../tournament/interfaces';
+import { Tournament, User, UserCreationError } from '../domain/interfaces';
 import db from './db';
 
 const MAX_PLAYERS: number = 10;
@@ -9,19 +9,56 @@ export const createTournament = (name: string) => {
 		VALUES (?, ?)
 	`);
 	const result = query.run(name, MAX_PLAYERS);
+	const tournamentPlayers: User[] = getTournamentUsers(result.tournament_id);
+	const tournament: Tournament = {
+		tournament_id: result.tournament_id,
+		name: result.name,
+		status: result.status,
+		max_players: result.max_players,
+		rounds: result.rounds ?? null,
+		players: tournamentPlayers,
+		created_at: result.created_at
+	}
 	// console.log("Query: ", query);
 	// console.log("Result: ", result);
-	return result;
+	return tournament;
 }
 
-export const createUser = (username: string) => {
-	const query = db.prepare(`
-		INSERT INTO users (username) VALUES (?)
+export const createUser = (username: string, email: string): User => {
+	const insertQuery = db.prepare(`
+		INSERT INTO users (username, email) VALUES (?, ?)
 	`);
-	const result = query.run(username);
-	// console.log("Query: ", query);
-	// console.log("Result: ", result);
-	return result;
+	try {
+		const result = insertQuery.run(username, email);
+		// Fetch the created user by ID
+		const selectQuery = db.prepare(`SELECT * FROM users WHERE user_id = ?`);
+		const createdUser = selectQuery.get(result.lastInsertRowid);
+		const user: User = {
+			user_id: createdUser.user_id,
+			username: createdUser.username,
+			email: createdUser.email,
+			alias: [],
+			created_at: createdUser.created_at
+		}
+
+		return user;
+	} catch (error: any) {
+		const errorCode: string = String(error?.code ?? '');
+		const errorMessage: string = String(error?.message ?? '');
+		// console.log("DEBUG");
+		// console.log(errorCode);
+		// console.log(errorMessage);
+		if (errorCode === 'SQLITE_CONSTRAINT_UNIQUE') {
+			if (errorMessage.includes("users.username")) {
+				throw new UserCreationError('username');
+			} else if (errorMessage.includes("users.email")) {
+				throw new UserCreationError('email');
+			} else {
+				throw new UserCreationError('unknown');
+			}
+		}
+		throw error;
+	}
 }
 
 export const addUserToTournament = (tournamentId: number, userId: number) => {
@@ -99,7 +136,7 @@ export const getAllTournaments = (): Tournament[] => {
 	return tournaments;
 }
 
-export const getUserByUsername = (username: string) => {
+export const getUserByUsername = (username: string): User | null => {
 	const query = db.prepare(`SELECT * FROM users WHERE username = ?`);
 	const result = query.get(username);
 
@@ -110,6 +147,25 @@ export const getUserByUsername = (username: string) => {
 		user_id: result.user_id,
 		username: result.username,
 		email: result.email ?? null,
+		alias: [],
+		created_at: result.created_at
+	}
+	// console.log("Query: ", query);
+	// console.log("Result: ", result);
+	return user;
+}
+
+export const getUserByEmail = (email: string): User | null => {
+	const query = db.prepare(`SELECT * FROM users WHERE email = ?`);
+	const result = query.get(email);
+
+	if (!result) {
+		return null;
+	}
+	const user: User =  {
+		user_id: result.user_id,
+		username: result.username,
+		email: result.email,
 		alias: [],
 		created_at: result.created_at
 	}
@@ -148,7 +204,6 @@ export const getAllUsers = (): User[] => {
 			alias: [],
 			created_at: row.created_at
 		}
-
 		return user;
 	})
 	// console.log("Query: ", query);
@@ -185,17 +240,21 @@ export const testDatabase = () => {
 
 	// Create tournament
 	try {
-		createTournament(tournamentName);
-		console.log("Created tournament: ", tournamentName);
+		const tournament = createTournament(tournamentName);
+		console.log("Created tournament: ", tournament);
 	} catch (err) {
 		console.log("Tournament already exists: ", tournamentName);
 	}
 
 	// Create users
+	let i = 0;
 	userNames.forEach(name => {
+		i++;
+		const email = 'email' + i + '@test.com';
 		try {
-			createUser(name);
-			console.log("Created user: ", name);
+
+			const user = createUser(name, email);
+			console.log("Created user: ", user);
 		} catch (err) {
 			console.log("User already exists: ", name);
 		}

@@ -1,4 +1,4 @@
-import { TournamentStatus } from "./constants";
+import { TournamentStatus, UserErrors } from "./constants";
 
 export interface Tournament {
 	tournament_id: number;
@@ -36,4 +36,30 @@ export interface Match {
 	round: number | null;
 	is_bye: number;
 	created_at: string;
+}
+
+export interface LoginRequest {
+	email: string;
+}
+
+export interface NewGoogleUserInfo {
+	id: string;
+	name: string;
+	email: string;
+//   oAuthData?: undefined // TODO
+}
+
+export interface UserCreationRequest {
+	usernameParam: string;
+	emailParam: string;
+//   oAuthData?: undefined // TODO
+}
+
+export class UserCreationError extends Error {
+	code: UserErrors;
+	constructor(code: UserErrors, message = 'already exists') {
+		super(message);
+		this.code = code;
+		this.name = 'UserCreationError';
+	}
 }

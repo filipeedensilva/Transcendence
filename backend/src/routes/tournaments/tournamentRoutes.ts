@@ -1,11 +1,8 @@
 import { FastifyInstance, RouteShorthandOptions, FastifyRequest, FastifyReply } from 'fastify';
-import { Tournament } from '../tournament/interfaces';
-import { getAllTournaments, getTournamentByID, getTournamentByName } from '../db/utils';
+import { Tournament } from '../../domain/interfaces';
+import { getAllTournaments, getTournamentByID, getTournamentByName } from '../../db/utils';
 
-// This routes are for testing only
-// TODO apply correct routes
-
-// Options for get tournament info
+// Options for get all tournaments info
 const getAllTournamentsOpts: RouteShorthandOptions = {
 	schema: {
 		response: {
@@ -19,8 +16,8 @@ const getAllTournamentsOpts: RouteShorthandOptions = {
 	},
 }
 
-// Options for get player info
-const getTournamentOpts: RouteShorthandOptions = {
+// Options for get single tournament info
+const getTournamentByIDOpts: RouteShorthandOptions = {
 	schema: {
 		response: {
 			200: { $ref: 'TournamentResponse#' },
@@ -65,7 +62,7 @@ export function tournamentRoutes (app: FastifyInstance, _options: any, done: () 
 	app.get('/tournaments', getAllTournamentsOpts);
 
 	// Get tournament player info
-	app.get<{ Params: { id: string } }>('/tournaments/:id', getTournamentOpts);
+	app.get<{ Params: { id: string } }>('/tournaments/id/:id', getTournamentByIDOpts);
 
 	// Get tournament by name
 	app.get<{ Params: { name: string } }>('/tournaments/name/:name', getTournamentByNameOpts);

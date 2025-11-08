@@ -9,6 +9,8 @@ services:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./nginx/certs:/etc/nginx/certs:ro
       - frontend-build:/usr/share/nginx/html:ro
+    networks:
+      - transcendence_net
     depends_on:
       - frontend
       - backend
@@ -24,6 +26,8 @@ services:
       - ./frontend:/app           # live-edit code on your host
       - /app/node_modules         # keep deps inside the container
       - frontend-build:/app/dist  # share build output with nginx
+    networks:
+      - transcendence_net
     expose:
       - "${FRONTEND_PORT}"        # visible to nginx, not the host
     command: npm run dev -- --host 0.0.0.0
@@ -39,9 +43,15 @@ services:
     volumes:
       - ./backend:/app             # full code live-mounted
       - /app/node_modules          # node_modules stays internal
+    networks:
+      - transcendence_net
     expose:
       - "${BACKEND_PORT}"
     restart: unless-stopped
+
+networks:
+  transcendence_net:
+    driver: bridge
 
 volumes:
   frontend-build:

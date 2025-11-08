@@ -1,12 +1,45 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Transcendence — Dev</title>
-  </head>
-  <body class="bg-slate-900 text-slate-100">
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+	<head>
+		<meta charset="UTF-8" />
+		<title>Login with Google</title>
+		<style>
+		body {
+			display: flex;
+			justify-content: center;
+			align-items: center;
+			height: 100vh;
+			background: #f2f2f2;
+			font-family: Arial, sans-serif;
+		}
+		button {
+			padding: 12px 24px;
+			background-color: #4285f4;
+			color: white;
+			border: none;
+			border-radius: 6px;
+			cursor: pointer;
+			font-size: 16px;
+		}
+		button:hover {
+			background-color: #3367d6;
+		}
+		</style>
+	</head>
+	<body>
+		<button onclick="window.location.href='/auth/google'">
+			Sign in with Google
+		</button>
+	</body>
+	<script>
+	const params = new URLSearchParams(location.search);
+	if (params.get('success') === 'true') {
+		const token = params.get('token');
+		const user = JSON.parse(params.get('user') || '{}');
+		document.body.innerHTML += `<p>✅ Logged in! Name: ${user.name} | Token: ${token?.slice(0,20)}...</p>`;
+		localStorage.setItem('token', token || '');  // Store for API calls
+	} else if (params.get('error')) {
+		document.body.innerHTML += `<p>❌ Error: ${params.get('error')}</p>`;
+	}
+	</script>
 </html>

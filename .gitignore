@@ -32,3 +32,5 @@ nginx/certs/*.crt
 *.db
 *.db-shm
 *.db-wal
+
+todo.txt
