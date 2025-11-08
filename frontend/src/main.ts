@@ -1,26 +1,136 @@
 import './index.css'
+import { LoginView, SignupView, GuestView, View as AuthView } from '@/pages/auth'
+import { DashboardView } from '@/pages/dashboard'
+import { UserPageView } from '@/pages/user'
 
-const app = document.getElementById('app') as HTMLDivElement
 
-app.innerHTML = `
-  <main class="min-h-screen grid place-items-center p-8">
-    <div class="text-center space-y-4">
-      <h1 class="text-3xl font-bold">Transcendence — Vanilla TS + Tailwind ✅</h1>
-      <p class="opacity-80">Served via Nginx (HTTPS), hot-reloading with Vite.</p>
-      <button id="btn" class="rounded-xl border border-slate-700 px-4 py-2 hover:bg-slate-800 transition">
-        Clicks: <span id="count">0</span>
-      </button>
-    </div>
-  </main>
-`
+const root = document.getElementById('app') as HTMLDivElement
 
-let n = 0
-document.getElementById('btn')!.addEventListener('click', () => {
-  n++
-  document.getElementById('count')!.textContent = String(n)
+// ---------------- Router types ----------------
+type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'me'
+
+const routes: Record<AppView, string> = {
+  login: '/login',
+  signup: '/signup',
+  guest: '/guest',
+  dashboard: '/dashboard',
+  me: '/me',
+}
+
+function normPath(p: string): string {
+  if (p.length > 1 && p.endsWith('/')) return p.slice(0, -1)
+  return p
+}
+function pathFor(v: AppView): string { return routes[v] }
+function viewFromPathname(pathname: string): AppView | null {
+  const p = normPath(pathname)
+  const match = (Object.entries(routes) as [AppView, string][])
+    .find(([, path]) => path === p)
+  return match?.[0] ?? null
+}
+
+// ---------------- “Remember last auth view” (auth-only) ----------------
+function isAuthView(v: AppView): v is AuthView {
+  return v === 'login' || v === 'signup' || v === 'guest'
+}
+function getRemember(): boolean {
+  return localStorage.getItem('remember') === '1'
+}
+function setLastAuthView(v: AppView | null) {
+  if (getRemember() && v && isAuthView(v)) localStorage.setItem('lastView', v)
+  else localStorage.removeItem('lastView')
+}
+function getLastAuthView(): AuthView | null {
+  const v = localStorage.getItem('lastView') as AuthView | null
+  return v && ['login','signup','guest'].includes(v) ? v : null
+}
+
+// ---------------- Initial view ----------------
+function initialView(): AppView {
+  const urlView = viewFromPathname(location.pathname)
+  if (urlView) return urlView
+
+  // If root or unknown path → prefer remembered auth view, else login
+  if (normPath(location.pathname) === '/' || !urlView) {
+    const remembered = getRemember() ? getLastAuthView() : null
+    return (remembered ?? 'login') as AppView
+  }
+}
+
+let current: AppView = initialView()
+
+// ---------------- App shell ----------------
+const container = document.createElement('div')
+container.className = 'min-h-screen grid place-items-center text-slate-100 font-sans'
+root.replaceChildren(container)
+
+// ---------------- Render ----------------
+function render() {
+  let el: HTMLElement
+
+  switch (current) {
+    case 'login':
+      el = LoginView((v: AuthView) => navigate(v)) // pass narrow handler
+      break
+    case 'signup':
+      el = SignupView((v: AuthView) => navigate(v))
+      break
+    case 'guest':
+      el = GuestView((v: AuthView) => navigate(v))
+      break
+    case 'dashboard':
+      el = DashboardView({ username: 'PlayerOne' })
+      break
+    case 'me':
+      el = UserPageView({ username: 'PlayerOne' })
+      break
+    default:
+      el = LoginView((v: AuthView) => navigate(v))
+  }
+
+  const wrap = document.createElement('div')
+  wrap.className = 'px-4 py-10 w-full'
+  wrap.appendChild(el)
+  container.replaceChildren(wrap)
+}
+
+// ---------------- Navigation helpers ----------------
+function navigate(to: AppView) {
+  if (to === current) return
+  current = to
+  setLastAuthView(to)
+  history.pushState({ view: to }, '', pathFor(to))
+  render()
+}
+
+// Seed initial history entry (normalize path to our route string)
+const want = pathFor(current)
+const here = normPath(location.pathname)
+history.replaceState({ view: current }, '', here !== want ? want : want)
+
+// Back/forward
+window.addEventListener('popstate', (e) => {
+  const v = (e.state?.view as AppView | undefined) ?? viewFromPathname(location.pathname) ?? 'login'
+  if (v !== current) {
+    current = v
+    render()
+  }
 })
 
-// Optional HMR accept (harmless if not used)
-if ((import.meta as any).hot) {
-  (import.meta as any).hot.accept(() => console.log('HMR update'))
-}
+// Intercept internal links: <a href="/dashboard">…
+document.addEventListener('click', (e) => {
+  const a = (e.target as Element | null)?.closest?.('a[href^="/"]') as HTMLAnchorElement | null
+  if (!a) return
+  const href = a.getAttribute('href')!
+  // Only intercept if it matches one of our routes
+  const v = viewFromPathname(href)
+  if (!v) return
+  e.preventDefault()
+  navigate(v)
+})
+
+// Prevent accidental form navigations (since we’re SPA)
+window.addEventListener('submit', (e) => e.preventDefault())
+
+// First paint
+render()
