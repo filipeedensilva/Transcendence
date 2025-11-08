@@ -25,7 +25,7 @@ db.exec(`
 	CREATE TABLE IF NOT EXISTS users (
 		user_id INTEGER PRIMARY KEY AUTOINCREMENT,
 		username TEXT NOT NULL UNIQUE,
-		email TEXT,
+		email TEXT NOT NULL UNIQUE,
 		created_at TEXT DEFAULT CURRENT_TIMESTAMP
 	);
 `);

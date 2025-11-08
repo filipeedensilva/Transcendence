@@ -1,0 +1,32 @@
+//  Test Response
+export const testInfoResponse = {
+	$id: 'TestInfoResponse',
+	type: 'object',
+	properties: {
+		status: { type: 'string' },
+		message: { type: 'string' },
+	},
+	additionalProperties: false,
+}
+
+export const errorResponse = {
+	$id: 'ErrorResponse',
+	type: 'object',
+	properties: {
+		status: { type: 'string' },
+		message: { type: 'string' },
+	},
+	required: ['status', 'message'],
+	additionalProperties: false
+}
+
+export const validationErrorResponse = {
+	$id: 'ValidationErrorResponse',
+	type: 'object',
+	properties: {
+		status: { type: 'string' },
+		message: { type: 'string' },
+	},
+	required: ['status', 'message'],
+	additionalProperties: false
+}
