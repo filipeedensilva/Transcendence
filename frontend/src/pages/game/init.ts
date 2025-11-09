@@ -22,13 +22,12 @@ export let info = {
   amountOfTiles: 20
 }
 
-
 export function initGame(canvas: HTMLCanvasElement){
   /*******************************
    Initialize BABYLON Engine and Scene
   ********************************/
 
-  engine = new BABYLON.Engine(canvas);
+  engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true });
   scene = new BABYLON.Scene(engine);
   // This loads a neutral black & white studio environment
   const hdrTexture = BABYLON.CubeTexture.CreateFromPrefilteredData(

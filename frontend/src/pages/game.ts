@@ -1,5 +1,3 @@
-// src/pages/game.ts
-// ⚠️ Adjust the import paths/names to match your actual game modules.
 import { initGame } from "@/pages/game/init";
 import { attachKeyboard } from "@/pages/game/keyboard_events";
 import { startMainLoop } from "@/pages/game/main";
@@ -42,8 +40,6 @@ export function GamePageView(): HTMLElement {
     const height = Math.max(180, Math.floor(rect.height));
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
-    const ctx = canvas.getContext("2d");
-    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   resizeCanvas();
   const onResize = () => resizeCanvas();
