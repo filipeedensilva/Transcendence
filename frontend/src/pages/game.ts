@@ -7,29 +7,30 @@ export function GamePageView(): HTMLElement {
   const page = document.createElement("div");
   page.className = "space-y-6";
 
-  // --- Header: same look/feel as other pages ---
+  // Storage Room Showdown on top center of page
   const top = document.createElement("div");
-  top.className = "flex items-center gap-3";
+  top.className = "flex items-center justify-center";
   top.innerHTML = `
-    <span class="font-logo brand-text text-2xl">Transcendance</span>
-    <span class="opacity-70">• Pong</span>
+    <span class="font-logo brand-text text-2xl">Storage Room Showdown</span>
   `;
   page.appendChild(top);
 
-  // --- Card wrapper (uses your global .card style) ---
+  // Section where the game will show up
   const card = document.createElement("div");
-  card.className = "card p-4";
+  card.className = "card";
   page.appendChild(card);
 
   // --- Centered black area with a responsive canvas ---
   const frame = document.createElement("div");
-  frame.className = "flex items-center justify-center bg-black rounded-xl p-2";
+  frame.className = "flex items-center justify-center bg-black rounded-xl";
   card.appendChild(frame);
 
   const canvas = document.createElement("canvas");
-  canvas.className = "w-full max-w-[960px] aspect-video rounded-md border border-white/20";
+  canvas.className = "w-full h-full aspect-video rounded-md border border-white/20";
   canvas.style.minWidth = "320px"
   canvas.style.minHeight = "180px"
+  canvas.style.maxWidth = "80vw"
+  canvas.style.maxHeight = "80vh"
   frame.appendChild(canvas);
 
   // --- HiDPI + responsive sizing ---

@@ -1,8 +1,8 @@
 import * as BABYLON from '@babylonjs/core'
 import * as game from './init'
 
-const ballSpeed = 0.7;
-const paddlesSpeed = 0.7;
+const ballSpeed = 0.5;
+const paddlesSpeed = 0.5;
 const leftFaceNormal = new BABYLON.Vector3(-1, 0, 0);
 const rightFaceNormal = new BABYLON.Vector3(1, 0, 0);
 const bottomFaceNormal = new BABYLON.Vector3(0, -1, 0);
