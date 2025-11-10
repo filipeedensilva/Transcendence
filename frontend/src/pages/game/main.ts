@@ -12,15 +12,14 @@ export function startMainLoop(){
   game.scene.onBeforeRenderObservable.add(() => {
     obj.pongBall.move();
     if (obj.pongBall.outOfScreen()[0]){
-      game.light.intensity -=0.02;
-      if (game.light.intensity <= 0){
+      if (game.dimLights(true)){
         if (obj.pongBall.outOfScreen()[1] == 'Left'){
           obj.rightPaddle.score++;
         } else{
           obj.leftPaddle.score++;
         }
         obj.reset();
-        game.light.intensity = 1;
+        game.dimLights(false);
         console.log("Scores:");
         console.log("Left player - ", obj.leftPaddle.score);
         console.log("Right player - ", obj.rightPaddle.score);

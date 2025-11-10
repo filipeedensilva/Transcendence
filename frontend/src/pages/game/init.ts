@@ -3,11 +3,13 @@ import * as BABYLON from '@babylonjs/core'
 export let engine: BABYLON.Engine;
 export let scene: BABYLON.Scene;
 export const middleHeight = 8;
-export let light: BABYLON.PointLight;
-export let leftLight: BABYLON.PointLight;
-export let rightLight: BABYLON.PointLight;
 export let shadowGenerator: BABYLON.ShadowGenerator;
 export let tiles: BABYLON.Texture;
+
+let ambientLight: BABYLON.HemisphericLight
+let centerPointLight: BABYLON.PointLight
+let leftPointLight: BABYLON.PointLight
+let rightPointLight: BABYLON.PointLight
 
 /*******************************
 Initialize game information
@@ -18,7 +20,7 @@ export let info = {
   lightPositionLeft: new BABYLON.Vector3(-10, middleHeight * 2 - 2, 0),
   lightPositionRight: new BABYLON.Vector3(10, middleHeight * 2 - 2, 0),
   cameraTarget: new BABYLON.Vector3(0,middleHeight,0),
-  tileURL: '../public/tile4.png',
+  tileURL: '../../../public/tile4.png',
   amountOfTiles: 20
 }
 
@@ -47,17 +49,21 @@ export function initGame(canvas: HTMLCanvasElement){
   Setup game space
   ********************************/
   //Light Settings
-  light = new BABYLON.PointLight("mainLight", info.lightPosition, scene);
-  light.range = 50;
-  leftLight = new BABYLON.PointLight("leftLight", info.lightPositionLeft, scene);
-  leftLight.range = 20;
-  rightLight = new BABYLON.PointLight("rightLight", info.lightPositionRight, scene);
-  rightLight.range = 20;
+
+  // This simulates ambient bounce light from the ceiling (skyColor) and floor (groundColor)
+  ambientLight = new BABYLON.HemisphericLight("hemi", new BABYLON.Vector3(0, 1, 0), scene);
+  ambientLight.intensity = 0.2; // Keep this LOW!
+  ambientLight.specular = BABYLON.Color3.Black(); // Warehouses are rarely shiny
+
+  centerPointLight = new BABYLON.PointLight("centerPointLight", info.lightPosition, scene);
+  centerPointLight.range = 50;
+  leftPointLight = new BABYLON.PointLight("leftPointLight", info.lightPositionLeft, scene);
+  leftPointLight.range = 20;
+  rightPointLight = new BABYLON.PointLight("rightPointLight", info.lightPositionRight, scene);
+  rightPointLight.range = 20;
 
   //Shadow Settings
-  shadowGenerator = new BABYLON.ShadowGenerator(1024, light);
-  shadowGenerator.usePoissonSampling = true;
-  shadowGenerator.blurKernel = 32;
+  shadowGenerator = new BABYLON.ShadowGenerator(1024, centerPointLight);
 
   //Camera Settings
   const camera = new BABYLON.UniversalCamera('FPSCamera', info.cameraPosition, scene);
@@ -70,4 +76,23 @@ export function initGame(canvas: HTMLCanvasElement){
   //Create the Glow Layer
   const glowLayer = new BABYLON.GlowLayer("glow", scene);
   glowLayer.intensity = 0.4;
+}
+
+export function dimLights(dim: boolean): boolean{
+  if (dim === true){
+    ambientLight.intensity -= 0.03;
+    centerPointLight.intensity -= 0.03;
+    leftPointLight.intensity -= 0.03;
+    rightPointLight.intensity -= 0.03;
+    if (centerPointLight.intensity <= 0)
+      return true;
+    return false;
+  }
+  else {
+    ambientLight.intensity = 0.2;
+    centerPointLight.intensity = 1;
+    leftPointLight.intensity = 1;
+    rightPointLight.intensity = 1;    
+  }
+  return true;
 }
