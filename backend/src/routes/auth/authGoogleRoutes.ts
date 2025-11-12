@@ -1,4 +1,4 @@
-import { FastifyInstance, RouteShorthandOptions, FastifyReply, FastifyRequest } from 'fastify';
+import { FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
 import { OAuth2Client } from 'google-auth-library';
 import dotenv from 'dotenv';
 import { getUserByEmail } from '../../db/utils';
@@ -12,7 +12,9 @@ const client = new OAuth2Client(
 	process.env.GOOGLE_REDIRECT_URI
 )
 
-const googleAuthOpts: RouteShorthandOptions = {
+const googleAuthOpts: RouteOptions = {
+	method: 'GET',
+	url: '/google/callback',
 	schema: {
 		response: {
 			200: { $ref: 'UserResponse#' },
@@ -65,7 +67,7 @@ const googleAuthOpts: RouteShorthandOptions = {
 }
 
 export function googleAuthRoutes(app: FastifyInstance) {
-	app.get('/google/callback', googleAuthOpts);
+	app.route(googleAuthOpts);
 	app.get('/google', async (_req: FastifyRequest, reply: FastifyReply) => {
 		const url = client.generateAuthUrl({
 			access_type: 'offline',
