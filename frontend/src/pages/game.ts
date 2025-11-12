@@ -2,66 +2,121 @@ import { initGame } from "@/pages/game/init";
 import { attachKeyboard } from "@/pages/game/keyboard_events";
 import { startMainLoop } from "@/pages/game/main";
 import { initObjects } from "@/pages/game/objects"
+import { BrandBox } from '@/ui/brand'
+
+// Optional: if you can tweak startMainLoop, have it return { stop, firstFrame: Promise<void> }
+// and resolve that promise after the first successful draw.
+
+let leftScore: HTMLElement;
+let rightScore: HTMLElement;
 
 export function GamePageView(): HTMLElement {
   const page = document.createElement("div");
-  page.className = "space-y-6";
+  page.className = "relative flex flex-col items-center justify-center";
 
-  // Storage Room Showdown on top center of page
-  const top = document.createElement("div");
-  top.className = "flex items-center justify-center";
-  top.innerHTML = `
-    <span class="font-logo brand-text text-2xl">Storage Room Showdown</span>
-  `;
-  page.appendChild(top);
+  const brand = BrandBox();
+  page.appendChild(brand);
 
-  // Section where the game will show up
-  const card = document.createElement("div");
-  card.className = "card";
-  page.appendChild(card);
+  const gameElements = document.createElement("div");
+  gameElements.className = "flex items-center justify-around"
 
-  // --- Centered black area with a responsive canvas ---
-  const frame = document.createElement("div");
-  frame.className = "flex items-center justify-center bg-black rounded-xl";
-  card.appendChild(frame);
-
+  // Left card
+  const leftCard = document.createElement('div')
+  leftCard.className = 'w-[10vw] h-[50vh] p-6 space-y-5 m-[5vh]'
+  const leftScore = document.createElement("div");
+  leftScore.className = "font-logo text-[10vh] flex justify-center"
+  leftScore.textContent = "0";
+  leftCard.appendChild(leftScore);
+  gameElements.appendChild(leftCard);
+  
+  // Canvas
   const canvas = document.createElement("canvas");
-  canvas.className = "w-full h-full aspect-video rounded-md border border-white/20";
-  canvas.style.minWidth = "320px"
-  canvas.style.minHeight = "180px"
-  canvas.style.maxWidth = "80vw"
-  canvas.style.maxHeight = "80vh"
-  frame.appendChild(canvas);
+  canvas.className = "h-full max-w-[50vw] max-h-[60vh] aspect-video rounded-xl m-[5vh]";
+  gameElements.appendChild(canvas);
+
+  // Right card
+  const rightCard = document.createElement('div')
+  rightCard.className = 'w-[10vw] h-[50vh] p-6 space-y-5 m-[5vh]'
+  const rightScore = document.createElement("div");
+  rightScore.className = "font-logo text-[10vh] flex justify-center"
+  rightScore.textContent = "0";
+  rightCard.appendChild(rightScore);
+  gameElements.appendChild(rightCard);
+
+  
+  page.appendChild(gameElements);
+  
+  //Chat card
+  const chatCard = document.createElement('div')
+  chatCard.className = 'card h-[20vh] w-[90vw]'
+  chatCard.textContent = ""
+  page.appendChild(chatCard);
+  
+
+  // Veil (covers everything until first frame)
+  const veil = document.createElement("div");
+  veil.className = "pointer-events-none absolute inset-0 bg-black/80 backdrop-blur-sm grid place-items-center opacity-100 transition-opacity duration-300";
+  veil.textContent = "Loading game";
+  page.appendChild(veil);
 
   // --- HiDPI + responsive sizing ---
   function resizeCanvas() {
     const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1)); // cap at 2 to save GPU
     const rect = canvas.getBoundingClientRect();
-    const width = Math.max(320, Math.floor(rect.width));
-    const height = Math.max(180, Math.floor(rect.height));
+    // If rects are 0 (not yet laid out), fall back to computed style
+    const width = rect.width || canvas.clientWidth || 800;
+    const height = rect.height || (width * 9) / 16; // keep aspect-video guess
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
   }
-  resizeCanvas();
-  const onResize = () => resizeCanvas();
-  window.addEventListener("resize", onResize);
 
-  // --- Initialize your game on THIS canvas ---
-  requestAnimationFrame(() => {
+  // Helper: wait for first frame (best if startMainLoop exposes a promise)
+  function waitForFirstFrame(firstFramePromise?: Promise<void>) {
+    if (firstFramePromise) return firstFramePromise;
+    // Fallback: two RAFs tends to align with first visible draw even with async init
+    return new Promise<void>(resolve => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    });
+  }
+
+  // --- Boot sequence ---
+  requestAnimationFrame(async () => {
+    resizeCanvas();
+
+    // Init game state
     const state = initGame(canvas);
-  
-    // --- Input ---
+
+    // Inputs
     const detachKeyboard = attachKeyboard();
-  
-    // --- Main loop ---
+
+    // Objects / assets (supports async)
     initObjects();
-    const stop = startMainLoop();
-  
-    // Store cleanup in page
+
+    // Main loop (prefer exposing { stop, firstFrame } from your loop)
+    const ret = startMainLoop(leftScore, rightScore);
+    const stop = typeof ret === "function" ? ret : ret?.stop;
+    const firstFrame = (ret as any)?.firstFrame as Promise<void> | undefined;
+
+    // Observe canvas resize
+    const observer = new ResizeObserver(() => resizeCanvas());
+    observer.observe(canvas);
+    // Also listen for DPR changes (zoom/monitor moves)
+    const mq = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    const dprListener = () => resizeCanvas();
+    mq.addEventListener?.("change", dprListener);
+
+    // Reveal only after the first frame lands
+    await waitForFirstFrame(firstFrame);
+    veil.style.opacity = "0";
+    // remove the veil after fade-out
+    setTimeout(() => veil.remove(), 320);
+
+    // Cleanup
     (page as any).__destroy = () => {
       try { stop?.(); } catch {}
       try { detachKeyboard?.(); } catch {}
-      window.removeEventListener("resize", onResize);
+      try { observer.disconnect(); } catch {}
+      try { mq.removeEventListener?.("change", dprListener); } catch {}
     };
   });
 

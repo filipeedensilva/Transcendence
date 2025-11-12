@@ -81,7 +81,7 @@ let current: AppView = initialView()
 
 // ---------------- App shell ----------------
 const container = document.createElement('div')
-container.className = 'min-h-screen grid place-items-center text-slate-100 font-sans'
+container.className = 'h-screen grid place-items-center text-slate-100 font-sans'
 root.replaceChildren(container)
 
 // ---------------- Render ----------------
@@ -112,7 +112,7 @@ function render() {
   }
 
   const wrap = document.createElement('div')
-  wrap.className = 'px-4 py-10 w-full'
+  wrap.className = 'w-full'
   wrap.appendChild(el)
   container.replaceChildren(wrap)
 }

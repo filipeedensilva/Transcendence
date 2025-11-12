@@ -1,8 +1,9 @@
 import * as BABYLON from '@babylonjs/core'
 import * as game from './init'
 
-const ballSpeed = 0.5;
+const ballSpeed = 0.3;
 const paddlesSpeed = 0.5;
+const paddlesHeight = 3.5;
 const leftFaceNormal = new BABYLON.Vector3(-1, 0, 0);
 const rightFaceNormal = new BABYLON.Vector3(1, 0, 0);
 const bottomFaceNormal = new BABYLON.Vector3(0, -1, 0);
@@ -135,6 +136,7 @@ export class Ball {
   lastValidX: number;
   lastValidY: number;
   ray: BABYLON.Ray;
+  playerStarting: number;
 
   /**
    * Creates an instance of the class.
@@ -153,13 +155,15 @@ export class Ball {
     this.lastValidX = this.initialPosition.x;
     this.lastValidY = this.initialPosition.y;
     this.ray = new BABYLON.Ray(this.mesh.position, rightFaceNormal, 10);
+    this.playerStarting = 1;
 
     game.shadowGenerator.addShadowCaster(this.mesh);
   }
 
   reset() {
     this.mesh.position = this.initialPosition.clone();
-    this.vectorX = 1 * ballSpeed;
+    this.playerStarting = -this.playerStarting;
+    this.vectorX = 1 * ballSpeed * this.playerStarting;
     this.vectorY = 1 * ballSpeed;
   }
 
@@ -255,8 +259,8 @@ export function initObjects() {
   tilesTexture.vScale = game.info.amountOfTiles
   tilesMaterial.diffuseTexture = tilesTexture;
 
-  leftPaddle = new Paddle("leftPaddle", new BABYLON.Vector3(-14, 1.5, 0), 0.5, 3, 1)
-  rightPaddle = new Paddle("rightPaddle", new BABYLON.Vector3(14, 1.5, 0), 0.5, 3, 1)
+  leftPaddle = new Paddle("leftPaddle", new BABYLON.Vector3(-14, game.middleHeight, 0), 0.5, paddlesHeight, 1)
+  rightPaddle = new Paddle("rightPaddle", new BABYLON.Vector3(14, game.middleHeight, 0), 0.5, paddlesHeight, 1)
 
   pongBall = new Ball(new BABYLON.Vector3(0, game.middleHeight, 0), 1, ballMaterial)
 

@@ -4,7 +4,7 @@ import * as game from './init'
 import * as keyboard from './keyboard_events'
 import * as obj from './objects'
 
-export function startMainLoop(){
+export function startMainLoop(leftScore: HTMLElement, rightScore: HTMLElement){
   /*******************************
   Render game
   ********************************/
@@ -26,10 +26,10 @@ export function startMainLoop(){
         console.log();
       }
     }  
-    if (keyboard.map["w"]) {
+    if (keyboard.map["w"] || keyboard.map["W"]) {
       obj.leftPaddle.moveUp();
     }
-    if (keyboard.map["s"]) {
+    if (keyboard.map["s"] || keyboard.map["S"]) {
       obj.leftPaddle.moveDown();
     }
     if (keyboard.map["ArrowUp"]) {
@@ -42,8 +42,9 @@ export function startMainLoop(){
 
   function gameLoop(){
     game.scene.render()
+    leftScore.textContent = obj.leftPaddle.score.toString();
+    rightScore.textContent = obj.rightPaddle.score.toString();
   }
-
   game.engine.runRenderLoop(gameLoop);
   return () => game.engine.stopRenderLoop();
 }
