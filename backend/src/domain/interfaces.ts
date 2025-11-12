@@ -1,5 +1,21 @@
 import { TournamentStatus, UserErrors } from "./constants";
 
+export type TournamentRow = {
+	tournament_id: number;
+	name: string;
+	status: TournamentStatus;
+	max_players: number;
+	rounds: number | null;
+	created_at: string;
+}
+
+export type UserRow = {
+	user_id: number;
+	username: string;
+	email: string | null;
+	created_at: string;
+}
+
 export interface Tournament {
 	tournament_id: number;
 	name: string;

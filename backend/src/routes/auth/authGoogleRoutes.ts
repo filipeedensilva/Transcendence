@@ -1,4 +1,4 @@
-import { FastifyInstance, RouteShorthandOptions, FastifyReply, FastifyRequest } from 'fastify';
+import { FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
 import { OAuth2Client } from 'google-auth-library';
 import app from '../../index'
 import { getUserByEmail } from '../../db/utils';
@@ -10,7 +10,9 @@ const client = new OAuth2Client(
 	process.env.GOOGLE_REDIRECT_URI
 )
 
-const googleAuthOpts: RouteShorthandOptions = {
+const googleAuthOpts: RouteOptions = {
+	method: 'GET',
+	url: '/google/callback',
 	schema: {
 		response: {
 			200: { $ref: 'GoogleUserResponse#' },
@@ -37,18 +39,15 @@ const googleAuthOpts: RouteShorthandOptions = {
 				audience: process.env.GOOGLE_CLIENT_ID,
 			});
 			const payload = ticket.getPayload();
-			if (!payload)
+			if (!payload || !payload?.email || !payload?.name || !payload?.sub) {
 				return reply.code(500).send({ status: 'error', message: 'Invalid Payload' });
 
 			let user: User | null = getUserByEmail(payload.email);
 			if (!user) {
-				const id = payload.sub ?? '';
-				const username = payload.name ?? '';
-				const email = payload.email ?? '';
 				const userInfo: NewGoogleUserInfo = {
-					id: id,
-					name: username,
-					email: email,
+					id: payload.sub,
+					name: payload.name,
+					email: payload.email,
 				}
 				return reply.code(404).send({ status: 'error', data: userInfo })
 			}
@@ -65,7 +64,7 @@ const googleAuthOpts: RouteShorthandOptions = {
 }
 
 export function googleAuthRoutes(app: FastifyInstance) {
-	app.get('/google/callback', googleAuthOpts);
+	app.route(googleAuthOpts);
 	app.get('/google', async (_req: FastifyRequest, reply: FastifyReply) => {
 		const url = client.generateAuthUrl({
 			access_type: 'offline',

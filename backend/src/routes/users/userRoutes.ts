@@ -1,21 +1,25 @@
-import { FastifyInstance, RouteShorthandOptions, FastifyRequest, FastifyReply } from 'fastify';
+import { FastifyInstance, RouteOptions, FastifyRequest, FastifyReply } from 'fastify';
 import { UserCreationRequest, User, LoginRequest  } from '../../domain/interfaces';
 import { createUser, getAllUsers, getUserByEmail, getUserByID, getUserByUsername } from '../../db/utils';
 
 // Options for get all users
-const getAllUsersOpts: RouteShorthandOptions = {
+const getAllUsersOpts: RouteOptions = {
+	method: 'GET',
+	url: '/users',
 	schema: {
 		response: {
 			200: { $ref: 'AllUsersResponse#' },
 		},
 	},
 	handler: (_req: FastifyRequest, reply: FastifyReply) => {
-		reply.send({ status: 'ok', data: getAllUsers() });
+		return reply.send({ status: 'ok', data: getAllUsers() });
 	}
 };
 
 // Get user by ID
-const getUserByIdOpts: RouteShorthandOptions = {
+const getUserByIdOpts: RouteOptions = {
+	method: 'GET',
+	url: '/users/id/:id',
 	schema: {
 		response: {
 			200: { $ref: 'UserResponse#' },
@@ -28,31 +32,34 @@ const getUserByIdOpts: RouteShorthandOptions = {
 		if (!user) {
 			return reply.code(404).send({ status: 'error', message: 'User not found' });
 		}
-		reply.send({ status: 'ok', data: user });
+		return reply.send({ status: 'ok', data: user });
 	}
 }
 
 // Options for get user by username
-const getUserByUsernameOpts: RouteShorthandOptions = {
+const getUserByUsernameOpts: RouteOptions = {
+	method: 'GET',
+	url: '/users/username/:username',
 	schema: {
 		response: {
 			200: { $ref: 'UserResponse#' },
 			404: { $ref: 'ErrorResponse#' },
 		},
 	},
-	handler: function (req: FastifyRequest, reply: FastifyReply) {
+	handler: (req: FastifyRequest, reply: FastifyReply) => {
 		const { username } = req.params as { username: string };
 		const user = getUserByUsername(username);
 		if (!user) {
-			reply.code(404).send({ status: 'error', message: 'User not found' });
-			return;
+			return reply.code(404).send({ status: 'error', message: 'User not found' });
 		}
-		reply.send({ status: 'ok', data: user });
+		return reply.send({ status: 'ok', data: user });
 	}
 }
 
 // Register new user
-const userRegisterOpts: RouteShorthandOptions = {
+const userRegisterOpts: RouteOptions = {
+	method: 'POST',
+	url: '/auth/register',
 	schema: {
 		body: {
 			type: 'object',
@@ -69,7 +76,7 @@ const userRegisterOpts: RouteShorthandOptions = {
 				500: { $ref: 'ErrorResponse#' }
 		}
 	},
-	handler: function (req: FastifyRequest, reply: FastifyReply) {
+	handler: (req: FastifyRequest, reply: FastifyReply) => {
 		const { usernameParam, emailParam } = req.body as UserCreationRequest;
 		if (!usernameParam || !emailParam) {
 			const errorParam: String = !usernameParam ? 'username' : 'email';
@@ -77,19 +84,21 @@ const userRegisterOpts: RouteShorthandOptions = {
 		}
 		try {
 			const user: User = createUser(usernameParam, emailParam);
-			reply.code(201).send({ status: 'ok', data: user });
+			return reply.code(201).send({ status: 'ok', data: user });
 		} catch (error: any) {
 			if (error.name === 'UserCreationError') {
-				reply.code(409).send({ status: 'error', code: error.code, message: error.message });
+				return reply.code(409).send({ status: 'error', code: error.code, message: error.message });
 			} else {
-				reply.code(500).send({ status: 'error', message: 'internal error' });
+				return reply.code(500).send({ status: 'error', message: 'internal error' });
 			}
 		}
 	}
 }
 
 // Login existing user always with email: { email }
-const userLoginOpts: RouteShorthandOptions = {
+const userLoginOpts: RouteOptions = {
+	method: 'POST',
+	url: '/auth/login',
 	schema: {
 		body: {
 			type: 'object',
@@ -106,12 +115,12 @@ const userLoginOpts: RouteShorthandOptions = {
 			500: { $ref: 'ErrorResponse#' }
 		}
 	},
-	handler: function (req: FastifyRequest, reply: FastifyReply) {
+	handler: (req: FastifyRequest, reply: FastifyReply) => {
 		const { email } = req.body as LoginRequest;
 		if (!email) {
 			return reply.code(400).send({ status: 'error', message: 'email is required' });
 		}
-		const user: User | null = getUserByEmail(email);
+		const user = getUserByEmail(email);
 		if (!user) {
 			return reply.code(404).send({ status: 'error', message: 'User not found' });
 		}
@@ -121,14 +130,14 @@ const userLoginOpts: RouteShorthandOptions = {
 
 export function usersRoutes (app: FastifyInstance, _options: any, done: () => void) {
 	// List users
-	app.get('/users', getAllUsersOpts);
+	app.route(getAllUsersOpts);
 	// Get by id
-	app.get<{ Params: { id: string } }>('/users/id/:id', getUserByIdOpts);
+	app.route<{ Params: { id: string } }>(getUserByIdOpts);
 	// Get by username
-	app.get<{ Params: { username: string } }>('/users/username/:username', getUserByUsernameOpts);
+	app.route<{ Params: { username: string } }>(getUserByUsernameOpts);
 
-	app.post('/auth/register', userRegisterOpts);
-	app.post('/auth/login', userLoginOpts);
+	app.route(userRegisterOpts);
+	app.route(userLoginOpts);
 
 	done();
 }
