@@ -41,7 +41,7 @@ const googleAuthOpts: RouteOptions = {
 			const payload = ticket.getPayload();
 			if (!payload || !payload?.email || !payload?.name || !payload?.sub) {
 				return reply.code(500).send({ status: 'error', message: 'Invalid Payload' });
-
+			}
 			let user: User | null = getUserByEmail(payload.email);
 			if (!user) {
 				const userInfo: NewGoogleUserInfo = {

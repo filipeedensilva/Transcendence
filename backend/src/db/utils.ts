@@ -280,7 +280,13 @@ export const testDatabase = () => {
 		}
 	});
 
-	// const testUser = createUser("F3K", "filipeedensilva@gmail.com");
+	try {
+		const testUser = createUser("F3K", "filipeedensilva@gmail.com");
+		console.log(testUser);
+	}
+	catch (error) {
+		console.log("User already created");
+	}
 
 	// Add users to tournament
 	const tournament = getTournamentByName(tournamentName);
