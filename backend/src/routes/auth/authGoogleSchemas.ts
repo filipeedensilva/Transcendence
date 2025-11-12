@@ -20,3 +20,15 @@ export const noUserResponse = {
 	required: ['status', 'data'],
 	additionalProperties: false
 }
+
+export const getGoogleUserResponse = {
+	$id: 'GoogleUserResponse',
+	type: 'object',
+	properties: {
+		status: { type: 'string' },
+		data: { $ref: 'User#' },
+		token: { type: 'string' }
+	},
+	required: ['status', 'data'],
+	additionalProperties: false
+}

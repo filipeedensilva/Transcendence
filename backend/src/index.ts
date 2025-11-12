@@ -1,4 +1,4 @@
-import db from './db/db';
+import { closeDb, getDb } from './db/db';
 import { testDatabase } from './db/utils';
 import { buildApp } from './app';
 
@@ -10,6 +10,7 @@ const PORT = Number(process.env.BACKEND_PORT) || 3000;
 // Start Server
 const start = async () => {
 	try {
+		getDb();
 		await app.listen({ port: PORT, host: '0.0.0.0' });
 		app.log.info(`Server listening on port ${PORT}`);
 	} catch (error) {
@@ -18,9 +19,11 @@ const start = async () => {
 	}
 }
 
-const gracefulShutdown = () => {
-	console.log("Shutting down, closing DB...");
-	db.close();
+const gracefulShutdown = async () => {
+	try {
+		await app.close();
+	} catch (err) { /* log */ }
+	closeDb();
 	process.exit(0);
 }
 
@@ -31,3 +34,5 @@ start();
 
 process.on('SIGINT', gracefulShutdown);
 process.on('SIGTERM', gracefulShutdown);
+
+export default app;

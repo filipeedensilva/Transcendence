@@ -3,7 +3,7 @@ import { input, checkbox, button, divider, subtleAction } from '@/ui/form'
 export type View = 'login' | 'signup' | 'guest'
 
 // Optional: read OAuth endpoints from env (or leave as '#')
-const GOOGLE_OAUTH = import.meta.env.VITE_OAUTH_GOOGLE_URL ?? '#'
+const GOOGLE_OAUTH = import.meta.env.VITE_OAUTH_GOOGLE_URL ?? '/auth/google'
 const FORTYTWO_OAUTH = import.meta.env.VITE_OAUTH_42_URL ?? '#'
 
 function show(el: HTMLElement) { el.classList.remove('hidden') }

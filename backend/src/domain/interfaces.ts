@@ -1,5 +1,21 @@
 import { TournamentStatus, UserErrors } from "./constants";
 
+export type TournamentRow = {
+	tournament_id: number;
+	name: string;
+	status: TournamentStatus;
+	max_players: number;
+	rounds: number | null;
+	created_at: string;
+}
+
+export type UserRow = {
+	user_id: number;
+	username: string;
+	email: string | null;
+	created_at: string;
+}
+
 export interface Tournament {
 	tournament_id: number;
 	name: string;
@@ -42,17 +58,21 @@ export interface LoginRequest {
 	email: string;
 }
 
+// export interface NewGoogleUserInfo {
+// 	id: string | undefined;
+// 	name: string | undefined;
+// 	email: string | undefined;
+// }
+
 export interface NewGoogleUserInfo {
 	id: string;
 	name: string;
 	email: string;
-//   oAuthData?: undefined // TODO
 }
 
 export interface UserCreationRequest {
 	usernameParam: string;
 	emailParam: string;
-//   oAuthData?: undefined // TODO
 }
 
 export class UserCreationError extends Error {
