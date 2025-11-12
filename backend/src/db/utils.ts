@@ -260,6 +260,8 @@ export const testDatabase = () => {
 		}
 	});
 
+	// const testUser = createUser("F3K", "filipeedensilva@gmail.com");
+
 	// Add users to tournament
 	const tournament = getTournamentByName(tournamentName);
 	if (tournament) {

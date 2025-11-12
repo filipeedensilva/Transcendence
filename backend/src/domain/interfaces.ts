@@ -42,17 +42,21 @@ export interface LoginRequest {
 	email: string;
 }
 
+// export interface NewGoogleUserInfo {
+// 	id: string | undefined;
+// 	name: string | undefined;
+// 	email: string | undefined;
+// }
+
 export interface NewGoogleUserInfo {
 	id: string;
 	name: string;
 	email: string;
-//   oAuthData?: undefined // TODO
 }
 
 export interface UserCreationRequest {
 	usernameParam: string;
 	emailParam: string;
-//   oAuthData?: undefined // TODO
 }
 
 export class UserCreationError extends Error {

@@ -1,10 +1,8 @@
 import { FastifyInstance, RouteShorthandOptions, FastifyReply, FastifyRequest } from 'fastify';
 import { OAuth2Client } from 'google-auth-library';
-import dotenv from 'dotenv';
+import app from '../../index'
 import { getUserByEmail } from '../../db/utils';
 import { NewGoogleUserInfo, User } from '../../domain/interfaces';
-
-dotenv.config();
 
 const client = new OAuth2Client(
 	process.env.GOOGLE_CLIENT_ID,
@@ -15,7 +13,7 @@ const client = new OAuth2Client(
 const googleAuthOpts: RouteShorthandOptions = {
 	schema: {
 		response: {
-			200: { $ref: 'UserResponse#' },
+			200: { $ref: 'GoogleUserResponse#' },
 			400: { $ref: 'ErrorResponse#' },
 			404: { $ref: 'NoUserResponse#' },
 			500: { $ref: 'ErrorResponse#' }
@@ -42,22 +40,24 @@ const googleAuthOpts: RouteShorthandOptions = {
 			if (!payload)
 				return reply.code(500).send({ status: 'error', message: 'Invalid Payload' });
 
-			let user_test: User | null = getUserByEmail(payload.email);
-			if (user_test) {
-				// TODO: Figure out what to do with token in backend
-
-				// const token = app.jwt.sign(
-				// 	{ id: userInfo.id, name: userInfo.name, email: userInfo.email },
-				// 	{ expiresIn: '1h' }
-				// );
-				return reply.code(200).send({ status: 'ok', data: user_test });
+			let user: User | null = getUserByEmail(payload.email);
+			if (!user) {
+				const id = payload.sub ?? '';
+				const username = payload.name ?? '';
+				const email = payload.email ?? '';
+				const userInfo: NewGoogleUserInfo = {
+					id: id,
+					name: username,
+					email: email,
+				}
+				return reply.code(404).send({ status: 'error', data: userInfo })
 			}
-			const userInfo: NewGoogleUserInfo = {
-				id: payload.sub,
-				name: payload.name,
-				email: payload.email,
-			}
-			reply.code(404).send({ status: 'error', data: userInfo })
+			// TODO: Figure out what to do with token in backend
+			const jwtoken = app.jwt.sign(
+				{ id: user.user_id, name: user.username, email: user.email },
+				{ expiresIn: '1h' }
+			);
+			return reply.code(200).send({ status: 'ok', data: user, token: jwtoken});
 		} catch (error) {
 			console.log(error);
 		}
@@ -75,4 +75,3 @@ export function googleAuthRoutes(app: FastifyInstance) {
 		reply.redirect(url);
 	})
 }
-

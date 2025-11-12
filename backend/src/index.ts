@@ -31,3 +31,5 @@ start();
 
 process.on('SIGINT', gracefulShutdown);
 process.on('SIGTERM', gracefulShutdown);
+
+export default app;
