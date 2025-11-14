@@ -17,7 +17,7 @@ const rowToUser = (row: UserRow): User => ({
 	created_at: row.created_at,
 });
 
-export const createTournament = (name: string) => {
+export const createTournament = (name: string): Tournament => {
 	const db = getDb();
 	const query = db.prepare(`
 		INSERT INTO tournaments (name, max_players)
@@ -29,14 +29,14 @@ export const createTournament = (name: string) => {
 	if (!created) {
 		throw new Error('Failed to fetch created tournament');
 	}
-	const tournamentPlayers: User[] = getTournamentUsers(created.tournament_id);
+	// const tournamentPlayers: User[] = getTournamentUsers(created.tournament_id);
 	const tournament: Tournament = {
 		tournament_id: created.tournament_id,
 		name: created.name,
 		status: created.status,
 		max_players: created.max_players,
 		rounds: created.rounds ?? null,
-		players: tournamentPlayers,
+		players: [],
 		created_at: created.created_at
 	}
 	return tournament;
@@ -221,6 +221,14 @@ export const testDatabase = () => {
 		console.log("Created tournament: ", tournament);
 	} catch (err) {
 		console.log("Tournament already exists: ", tournamentName);
+	}
+
+	// Create tournament 2
+	try {
+		const tournament = createTournament("Championship2");
+		console.log("Created tournament: ", tournament);
+	} catch (err) {
+		console.log(err);
 	}
 
 	// Create users

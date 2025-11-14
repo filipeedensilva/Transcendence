@@ -17,7 +17,7 @@ export function getDb(): BetterSqlite3Database {
 		db.exec(`
 			CREATE TABLE IF NOT EXISTS tournaments (
 				tournament_id INTEGER PRIMARY KEY AUTOINCREMENT,
-				name TEXT NOT NULL UNIQUE,
+				name TEXT NOT NULL,
 				status TEXT DEFAULT 'open',
 				max_players INTEGER NOT NULL,
 				rounds INTEGER,

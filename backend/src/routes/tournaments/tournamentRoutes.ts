@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyRequest, FastifyReply, RouteOptions } from 'fastify';
-import { getAllTournaments, getTournamentByID, getTournamentByName } from '../../db/utils';
+import { createTournament, getAllTournaments, getTournamentByID, getTournamentByName } from '../../db/utils';
+import { Tournament } from '../../domain/interfaces';
 
 // Options for get all tournaments info
 const getAllTournamentsOpts: RouteOptions = {
@@ -56,23 +57,40 @@ const getTournamentByNameOpts: RouteOptions = {
 	}
 }
 
-// const tournamentRegisterOpts: RouteOptions = {
-// 	method: 'POST',
-// 	url: '/tournaments/create',
-// 	schema: {
-// 		body: {
-// 			type: 'object',
-// 			required: ['tournamentName'],
-// 			properties: {
-// 				tournamentName: { type: 'string' },
-// 			}
-// 		},
-// 		response: {
-// 			201: { $ref: 'TournamentResponse#' },
-// 			409: { $ref: 'DuplicateTournamentResponse#' },
-// 		}
-// 	}
-// }
+const tournamentRegisterOpts: RouteOptions = {
+	method: 'POST',
+	url: '/tournaments/register',
+	schema: {
+		body: {
+			type: 'object',
+			required: ['tournamentName'],
+			properties: {
+				tournamentName: { type: 'string' },
+			}
+		},
+		response: {
+			201: { $ref: 'TournamentResponse#' },
+			400: { $ref: 'ValidationErrorResponse#'},
+			500: { $ref: 'ErrorResponse#' }
+		}
+	},
+	handler: (req: FastifyRequest, reply: FastifyReply) => {
+		const { tournamentName } = req.body as { tournamentName: string };
+		if (!tournamentName) {
+			return reply.code(400).send({
+				status: 'error',
+				code: 'name',
+				message: `Tournament name is required`
+			});
+		}
+		try {
+			const tournament: Tournament = createTournament(tournamentName);
+			return reply.code(201).send({ status: 'ok', data: tournament });
+		} catch (error: any) {
+			return reply.code(500).send({ status: 'error', message: 'internal error' });
+		}
+	}
+}
 
 // Just for testing
 export function tournamentRoutes (app: FastifyInstance, _options: any, done: () => void) {
@@ -85,6 +103,8 @@ export function tournamentRoutes (app: FastifyInstance, _options: any, done: () 
 
 	// Get tournament by name
 	app.route<{ Params: { name: string } }>(getTournamentByNameOpts);
+
+	app.route<{ Params: { tournamentName: string } }>(tournamentRegisterOpts);
 
 	done();
 }
