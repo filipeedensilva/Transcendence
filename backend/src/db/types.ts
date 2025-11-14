@@ -1,10 +1,10 @@
-import type { TournamentStatus } from '../domain/constants';
+import type { LoginTypes, TournamentStatus } from '../domain/constants';
 
 export type UserRow = {
 	user_id: number;
 	username: string;
 	email: string;
-	loginType: string;
+	loginType: LoginTypes;
 	twoFASecret: string | null;
 	twoFAEnabled: number;
 	created_at: string;

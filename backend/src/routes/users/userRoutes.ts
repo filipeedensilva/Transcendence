@@ -1,5 +1,5 @@
-import { FastifyInstance, RouteOptions, FastifyRequest, FastifyReply } from 'fastify';
-import { UserCreationRequest, User, LoginRequest  } from '../../domain/interfaces';
+import { FastifyInstance, RouteOptions, FastifyRequest, FastifyReply, FastifyPluginCallback } from 'fastify';
+import { UserCreationRequest, User, LoginRequest, UserCreationError  } from '../../domain/interfaces';
 import { createUser, getAllUsers, getUserByEmail, getUserByID, getUserByUsername } from '../../db/utils';
 import { LOGIN_TYPES, ValidationErrorCodes } from '../../domain/constants';
 
@@ -82,7 +82,7 @@ const userRegisterOpts: RouteOptions = {
 	handler: (req: FastifyRequest, reply: FastifyReply) => {
 		const { usernameParam, emailParam, loginTypeParam } = req.body as UserCreationRequest;
 		if (!usernameParam || !emailParam || !loginTypeParam) {
-			const errorParam: String = !usernameParam ? 'username' : !emailParam ? 'email' : 'loginType';
+			const errorParam: string = !usernameParam ? 'username' : !emailParam ? 'email' : 'loginType';
 			const errorCode: ValidationErrorCodes = 'credentials';
 			return reply.code(400).send({
 				status: 'error',
@@ -93,12 +93,11 @@ const userRegisterOpts: RouteOptions = {
 		try {
 			const user: User = createUser(usernameParam, emailParam, loginTypeParam);
 			return reply.code(201).send({ status: 'ok', data: user });
-		} catch (error: any) {
-			if (error.name === 'UserCreationError') {
+		} catch (error: unknown) {
+			if (error instanceof UserCreationError) {
 				return reply.code(409).send({ status: 'error', code: error.code, message: error.message });
-			} else {
-				return reply.code(500).send({ status: 'error', message: 'internal error' });
 			}
+			return reply.code(500).send({ status: 'error', message: 'internal error' });
 		}
 	}
 }
@@ -127,7 +126,7 @@ const userPasswordLoginOpts: RouteOptions = {
 	handler: (req: FastifyRequest, reply: FastifyReply) => {
 		const { email, password } = req.body as LoginRequest;
 		if (!email || !password) {
-			const errorParam: String = !email ? 'email' : 'password';
+			const errorParam: string = !email ? 'email' : 'password';
 			const errorCode: ValidationErrorCodes = 'credentials';
 			return reply.code(400).send({
 				status: 'error',
@@ -135,23 +134,23 @@ const userPasswordLoginOpts: RouteOptions = {
 				message: `${errorParam} is required`
 			});
 		}
-		const user = getUserByEmail(email);
+		const user: User | null = getUserByEmail(email);
 		if (!user) {
 			return reply.code(404).send({ status: 'error', message: 'User not found' });
 		}
-		if (user.loginType != 'password') {
+		if (user.loginType !== 'password') {
 			const errorCode: ValidationErrorCodes = 'loginType';
 			return reply.code(400).send({
 				status: 'error',
 				code: errorCode,
-				message: `User has other type of login`
+				message: "Invalid login method for this account. Use the account's configured provider."
 			});
 		}
 		return reply.send({ status: 'ok', data: user });
 	}
 }
 
-export function usersRoutes (app: FastifyInstance, _options: any, done: () => void) {
+export const usersRoutes: FastifyPluginCallback = (app: FastifyInstance, _options, done) => {
 	// List users
 	app.route(getAllUsersOpts);
 	// Get by id

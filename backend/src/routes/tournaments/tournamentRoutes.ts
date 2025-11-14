@@ -1,4 +1,4 @@
-import { FastifyInstance, FastifyRequest, FastifyReply, RouteOptions } from 'fastify';
+import { FastifyInstance, FastifyRequest, FastifyReply, RouteOptions, FastifyPluginCallback } from 'fastify';
 import { createTournament, getAllTournaments, getTournamentByID, getTournamentByName } from '../../db/utils';
 import { Tournament } from '../../domain/interfaces';
 
@@ -29,7 +29,7 @@ const getTournamentByIDOpts: RouteOptions = {
 	},
 	handler: (req: FastifyRequest, reply: FastifyReply) => {
 		const { id } = req.params as { id: string };
-		const tournament = getTournamentByID(Number(id));
+		const tournament: Tournament | null = getTournamentByID(Number(id));
 		if (!tournament) {
 			return reply.code(404).send({ status: 'error', message: 'Tournament not found' });
 		}
@@ -49,7 +49,7 @@ const getTournamentByNameOpts: RouteOptions = {
 	},
 	handler: (req: FastifyRequest, reply: FastifyReply) => {
 		const { name } = req.params as { name: string };
-		const tournament = getTournamentByName(name);
+		const tournament: Tournament | null = getTournamentByName(name);
 		if (!tournament) {
 			return reply.code(404).send({ status: 'error', message: 'Tournament not found' });
 		}
@@ -93,7 +93,7 @@ const tournamentRegisterOpts: RouteOptions = {
 }
 
 // Just for testing
-export function tournamentRoutes (app: FastifyInstance, _options: any, done: () => void) {
+export const tournamentRoutes: FastifyPluginCallback = (app: FastifyInstance, _options, done) => {
 
 	// Get tournament main page
 	app.route(getAllTournamentsOpts);

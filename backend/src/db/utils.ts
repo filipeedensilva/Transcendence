@@ -56,9 +56,10 @@ export const createUser = (username: string, email: string, loginType: LoginType
 		}
 		const user: User = rowToUser(createdUser);
 		return user;
-	} catch (error: any) {
-		const errorCode: string = String(error?.code ?? '');
-		const errorMessage: string = String(error?.message ?? '');
+	} catch (error: unknown) {
+		const err = error as { code?: string; message?: string };
+		const errorCode: string = String(err?.code ?? '');
+		const errorMessage: string = String(err?.message ?? '');
 		// console.log("DEBUG");
 		// console.log(errorCode);
 		// console.log(errorMessage);
@@ -207,7 +208,7 @@ export const getTournamentUsers = (tournamentId: number): User[] => {
 	return tournamentUsers;
 }
 
-export const testDatabase = () => {
+export const testDatabase = (): void => {
 	const db = getDb();
 	console.log("=== DB TESTS ===");
 

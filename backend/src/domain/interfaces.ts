@@ -14,7 +14,7 @@ export interface User {
 	user_id: number;
 	username: string;
 	email: string;
-	loginType: string;
+	loginType: LoginTypes;
 	twoFASecret: string | null;
 	twoFAEnabled: boolean;
 	alias: string[];
@@ -45,12 +45,6 @@ export interface LoginRequest {
 	email: string;
 	password: string;
 }
-
-// export interface NewGoogleUserInfo {
-// 	id: string | undefined;
-// 	name: string | undefined;
-// 	email: string | undefined;
-// }
 
 export interface NewGoogleUserInfo {
 	id: string;

@@ -1,4 +1,4 @@
-import { FastifyInstance, FastifyRequest, FastifyReply, RouteOptions } from 'fastify';
+import { FastifyInstance, FastifyRequest, FastifyReply, RouteOptions, FastifyPluginCallback } from 'fastify';
 
 // This routes are for testing only
 // TODO apply correct routes
@@ -17,8 +17,7 @@ const getIndexOpts: RouteOptions = {
 	},
 }
 
-export function indexRoutes (app: FastifyInstance, _options: any, done: () => void) {
+export const indexRoutes: FastifyPluginCallback = (app: FastifyInstance, _options, done) => {
 	app.route(getIndexOpts);
-
 	done();
 }
