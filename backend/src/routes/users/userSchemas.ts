@@ -6,7 +6,8 @@ export const userSchema = {
 	properties: {
 		user_id: { type: 'integer' },
 		username: { type: 'string' },
-		email: { type: ['string', 'null'] },
+		email: { type: 'string' },
+		loginType: { type: 'string' },
 		alias: {
 			type: 'array',
 			items: { type: 'string' },
@@ -14,7 +15,7 @@ export const userSchema = {
 		},
 		created_at: { type: 'string' }
 	},
-	required: ['user_id', 'username', 'email', 'alias', 'created_at'],
+	required: ['user_id', 'username', 'email', 'loginType', 'alias', 'created_at'],
 	additionalProperties: false
 };
 

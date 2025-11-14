@@ -30,6 +30,9 @@ export function getDb(): BetterSqlite3Database {
 				user_id INTEGER PRIMARY KEY AUTOINCREMENT,
 				username TEXT NOT NULL UNIQUE,
 				email TEXT NOT NULL UNIQUE,
+				loginType TEXT NOT NULL,
+				twoFASecret TEXT,
+				twoFAEnabled BOOLEAN NOT NULL DEFAULT 0,
 				created_at TEXT DEFAULT CURRENT_TIMESTAMP
 			);
 		`);

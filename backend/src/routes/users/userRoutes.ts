@@ -1,6 +1,7 @@
 import { FastifyInstance, RouteOptions, FastifyRequest, FastifyReply } from 'fastify';
 import { UserCreationRequest, User, LoginRequest  } from '../../domain/interfaces';
 import { createUser, getAllUsers, getUserByEmail, getUserByID, getUserByUsername } from '../../db/utils';
+import { LOGIN_TYPES, ValidationErrorCodes } from '../../domain/constants';
 
 // Options for get all users
 const getAllUsersOpts: RouteOptions = {
@@ -63,27 +64,34 @@ const userRegisterOpts: RouteOptions = {
 	schema: {
 		body: {
 			type: 'object',
-			required: ['usernameParam'],
+			required: ['usernameParam', 'emailParam', 'loginTypeParam'],
 			properties: {
 				usernameParam: { type: 'string' },
 				emailParam: { type: 'string', format: 'email' },
-			}
+				loginTypeParam: { type: 'string', enum: LOGIN_TYPES },
+			},
+			additionalProperties: false
 		},
 		response: {
 				201: { $ref: 'UserResponse#' },
 				409: { $ref: 'DuplicateUserResponse#' },
-				400: { $ref: 'ErrorResponse#' },
+				400: { $ref: 'ValidationErrorResponse#'},
 				500: { $ref: 'ErrorResponse#' }
 		}
 	},
 	handler: (req: FastifyRequest, reply: FastifyReply) => {
-		const { usernameParam, emailParam } = req.body as UserCreationRequest;
-		if (!usernameParam || !emailParam) {
-			const errorParam: String = !usernameParam ? 'username' : 'email';
-			return reply.code(400).send({ status: 'error', message: `${errorParam} is required`});
+		const { usernameParam, emailParam, loginTypeParam } = req.body as UserCreationRequest;
+		if (!usernameParam || !emailParam || !loginTypeParam) {
+			const errorParam: String = !usernameParam ? 'username' : !emailParam ? 'email' : 'loginType';
+			const errorCode: ValidationErrorCodes = 'credentials';
+			return reply.code(400).send({
+				status: 'error',
+				code: errorCode,
+				message: `${errorParam} is required`
+			});
 		}
 		try {
-			const user: User = createUser(usernameParam, emailParam);
+			const user: User = createUser(usernameParam, emailParam, loginTypeParam);
 			return reply.code(201).send({ status: 'ok', data: user });
 		} catch (error: any) {
 			if (error.name === 'UserCreationError') {
@@ -96,33 +104,48 @@ const userRegisterOpts: RouteOptions = {
 }
 
 // Login existing user always with email: { email }
-const userLoginOpts: RouteOptions = {
+const userPasswordLoginOpts: RouteOptions = {
 	method: 'POST',
 	url: '/auth/login',
 	schema: {
 		body: {
 			type: 'object',
-			required: ['email'],
+			required: ['email', 'password'],
 			properties: {
 				email: { type: 'string', format: 'email' },
+				password: { type: 'string'},
 			},
 			additionalProperties: false
 		},
 		response: {
 			200: { $ref: 'UserResponse#' },
-			400: { $ref: 'ErrorResponse#'},
+			400: { $ref: 'ValidationErrorResponse#'},
 			404: { $ref: 'ErrorResponse#'},
 			500: { $ref: 'ErrorResponse#' }
 		}
 	},
 	handler: (req: FastifyRequest, reply: FastifyReply) => {
-		const { email } = req.body as LoginRequest;
-		if (!email) {
-			return reply.code(400).send({ status: 'error', message: 'email is required' });
+		const { email, password } = req.body as LoginRequest;
+		if (!email || !password) {
+			const errorParam: String = !email ? 'email' : 'password';
+			const errorCode: ValidationErrorCodes = 'credentials';
+			return reply.code(400).send({
+				status: 'error',
+				code: errorCode,
+				message: `${errorParam} is required`
+			});
 		}
 		const user = getUserByEmail(email);
 		if (!user) {
 			return reply.code(404).send({ status: 'error', message: 'User not found' });
+		}
+		if (user.loginType != 'password') {
+			const errorCode: ValidationErrorCodes = 'loginType';
+			return reply.code(400).send({
+				status: 'error',
+				code: errorCode,
+				message: `User has other type of login`
+			});
 		}
 		return reply.send({ status: 'ok', data: user });
 	}
@@ -137,7 +160,7 @@ export function usersRoutes (app: FastifyInstance, _options: any, done: () => vo
 	app.route<{ Params: { username: string } }>(getUserByUsernameOpts);
 
 	app.route(userRegisterOpts);
-	app.route(userLoginOpts);
+	app.route(userPasswordLoginOpts);
 
 	done();
 }

@@ -56,6 +56,24 @@ const getTournamentByNameOpts: RouteOptions = {
 	}
 }
 
+// const tournamentRegisterOpts: RouteOptions = {
+// 	method: 'POST',
+// 	url: '/tournaments/create',
+// 	schema: {
+// 		body: {
+// 			type: 'object',
+// 			required: ['tournamentName'],
+// 			properties: {
+// 				tournamentName: { type: 'string' },
+// 			}
+// 		},
+// 		response: {
+// 			201: { $ref: 'TournamentResponse#' },
+// 			409: { $ref: 'DuplicateTournamentResponse#' },
+// 		}
+// 	}
+// }
+
 // Just for testing
 export function tournamentRoutes (app: FastifyInstance, _options: any, done: () => void) {
 
