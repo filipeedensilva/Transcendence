@@ -6,6 +6,10 @@ import { createUser, getAllUsers, getUserByEmail, getUserByID, getUserByUsername
 const getAllUsersOpts: RouteOptions = {
 	method: 'GET',
 	url: '/users',
+	onRequest: [(req: FastifyRequest, reply: FastifyReply, done) => {
+		req.server.jwtAuth(req, reply);
+		done();
+	}],
 	schema: {
 		response: {
 			200: { $ref: 'AllUsersResponse#' },

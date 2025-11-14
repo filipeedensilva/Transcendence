@@ -52,11 +52,11 @@ const googleAuthOpts: RouteOptions = {
 				return reply.code(404).send({ status: 'error', data: userInfo })
 			}
 			// TODO: Figure out what to do with token in backend
-			const jwtoken = app.jwt.sign(
+			const token = app.jwt.sign(
 				{ id: user.user_id, name: user.username, email: user.email },
 				{ expiresIn: '1h' }
 			);
-			return reply.code(200).send({ status: 'ok', data: user, token: jwtoken});
+			return reply.code(200).send({ status: 'ok', data: user, token: token});
 		} catch (error) {
 			console.log(error);
 		}

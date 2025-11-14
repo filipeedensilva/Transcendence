@@ -1,9 +1,11 @@
 import Fastify, { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import dotenv from 'dotenv';
+dotenv.config();
+
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import cookie from '@fastify/cookie';
-import jwt from '@fastify/jwt';
-import dotenv from 'dotenv';
+import jwtAuthPlugin from './plugins/jwtPlugin'
 import { indexRoutes } from './routes/index';
 import { testInfoResponse, errorResponse, validationErrorResponse } from './routes/indexSchemas';
 import { getAllTournamentsResponse, tournamentSchema, getTournamentResponse } from './routes/tournaments/tournamentSchemas';
@@ -13,7 +15,6 @@ import { usersRoutes } from './routes/users/userRoutes';
 import { newGoogleUserInfo, noUserResponse, getGoogleUserResponse } from './routes/auth/authGoogleSchemas';
 import { googleAuthRoutes } from './routes/auth/authGoogleRoutes';
 
-dotenv.config();
 
 type BuildOptions = {
 	logger?: boolean;
@@ -41,15 +42,12 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 		skipOnError: true
 	});
 
-	//TODO change secret when not in env
+	// TODO change secret when not in env
 	app.register(cookie, {
 		secret: process.env.COOKIE_SECRET || 'secretCookiekey'
 	})
 
-	// TODO change secret if no env
-	app.register(jwt, {
-		secret: process.env.JWT_SECRET || 'secretJWTkey'
-	});
+	app.register(jwtAuthPlugin);
 
 	// ORIGIN/REFERER Validation for POST/PUT/DELETE
 	app.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
