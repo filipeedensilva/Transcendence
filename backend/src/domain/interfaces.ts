@@ -52,6 +52,12 @@ export interface NewGoogleUserInfo {
 	email: string;
 }
 
+export interface New42UserInfo {
+	id: string;
+	name: string;
+	email: string;
+}
+
 export interface UserCreationRequest {
 	usernameParam: string;
 	emailParam: string;

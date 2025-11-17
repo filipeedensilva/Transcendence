@@ -7,6 +7,10 @@ import { LOGIN_TYPES, ValidationErrorCodes } from '../../domain/constants';
 const getAllUsersOpts: RouteOptions = {
 	method: 'GET',
 	url: '/users',
+	onRequest: [(req: FastifyRequest, reply: FastifyReply, done) => {
+		req.server.jwtAuth(req, reply);
+		done();
+	}],
 	schema: {
 		response: {
 			200: { $ref: 'AllUsersResponse#' },
