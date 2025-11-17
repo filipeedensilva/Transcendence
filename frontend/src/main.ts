@@ -4,6 +4,14 @@ import { DashboardView } from '@/pages/dashboard'
 import { UserPageView } from '@/pages/user'
 import { GamePageView } from '@/pages/game'
 
+type User = {
+  id: number;
+  username: string;
+  email: string;
+  avatarUrl?: string;
+};
+
+let currentUser: User | null = null;
 
 const root = document.getElementById('app') as HTMLDivElement
 
@@ -15,7 +23,7 @@ const routes: Record<AppView, string> = {
   signup: '/signup',
   guest: '/guest',
   dashboard: '/dashboard',
-  me: '/me',
+  me: '/user',
   game: '/game'
 }
 
@@ -90,25 +98,69 @@ function render() {
 
   switch (current) {
     case 'login':
-      el = LoginView((v: AuthView) => navigate(v)) // pass narrow handler
+      el = LoginView({
+        onNavigate: (v: AuthView) => navigate(v),
+        onAuthenticated: (user: User) => {
+          // backend confirmed normal login
+          currentUser = user
+          navigate('dashboard')
+        },
+      })
       break
+
     case 'signup':
-      el = SignupView((v: AuthView) => navigate(v))
+      el = SignupView({
+        onNavigate: (v: AuthView) => navigate(v),
+        onAuthenticated: (user: User) => {
+          // backend confirmed signup and created a user
+          currentUser = user
+          navigate('dashboard')
+        },
+      })
       break
+
     case 'guest':
-      el = GuestView((v: AuthView) => navigate(v))
+      el = GuestView({
+        onNavigate: (v: AuthView) => navigate(v),
+        onAuthenticated: (user: User) => {
+          // ✅ this is the important part for us:
+          // GuestView will call the backend to create a temp player
+          // then call onAuthenticated(user) with that temp user.
+          currentUser = user
+          navigate('dashboard')
+        },
+      })
       break
+
     case 'dashboard':
-      el = DashboardView({ username: 'PlayerOne' })
+      el = DashboardView({
+        user: currentUser,
+        onNavigate: navigate,
+      })
       break
+
     case 'me':
-      el = UserPageView({ username: 'PlayerOne' })
+      el = UserPageView({
+        user: currentUser,
+        onNavigate: navigate,
+      })
       break
+
     case 'game':
-      el = GamePageView()
+      el = GamePageView({
+        user: currentUser,
+        onNavigate: navigate,
+      })
       break
+
     default:
-      el = LoginView((v: AuthView) => navigate(v))
+      el = LoginView({
+        onNavigate: (v: AuthView) => navigate(v),
+        onAuthenticated: (user: User) => {
+          currentUser = user
+          navigate('dashboard')
+        },
+      })
   }
 
   const wrap = document.createElement('div')
@@ -116,6 +168,7 @@ function render() {
   wrap.appendChild(el)
   container.replaceChildren(wrap)
 }
+
 
 // ---------------- Navigation helpers ----------------
 function navigate(to: AppView) {
