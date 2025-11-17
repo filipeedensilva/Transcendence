@@ -1,4 +1,5 @@
 import { getDb } from './db';
+import type { RunResult } from 'better-sqlite3';
 import { TournamentRow, UserRow } from './types';
 import { Tournament, User, UserCreationError } from '../domain/interfaces';
 import { LoginTypes } from '../domain/constants';
@@ -23,9 +24,9 @@ export const createTournament = (name: string): Tournament => {
 		INSERT INTO tournaments (name, max_players)
 		VALUES (?, ?)
 	`);
-	const result = query.run(name, MAX_PLAYERS);
+	const result: RunResult = query.run(name, MAX_PLAYERS);
 	const selectQuery = db.prepare(`SELECT * FROM tournaments WHERE tournament_id = ?`);
-	const created = selectQuery.get(result.lastInsertRowid) as TournamentRow | undefined;
+	const created = selectQuery.get(Number(result.lastInsertRowid)) as TournamentRow | undefined;
 	if (!created) {
 		throw new Error('Failed to fetch created tournament');
 	}
@@ -48,9 +49,9 @@ export const createUser = (username: string, email: string, loginType: LoginType
 		INSERT INTO users (username, email, loginType) VALUES (?, ?, ?)
 	`);
 	try {
-		const result = insertQuery.run(username, email, loginType);
+		const result: RunResult = insertQuery.run(username, email, loginType);
 		const selectQuery = db.prepare(`SELECT * FROM users WHERE user_id = ?`);
-		const createdUser = selectQuery.get(result.lastInsertRowid) as UserRow | undefined;
+		const createdUser = selectQuery.get(Number(result.lastInsertRowid)) as UserRow | undefined;
 		if (!createdUser) {
 			throw new Error('Failed to fetch created user');
 		}
@@ -76,14 +77,44 @@ export const createUser = (username: string, email: string, loginType: LoginType
 	}
 }
 
-export const addUserToTournament = (tournamentId: number, userId: number) => {
+export const addUserToTournament = (tournamentId: number, userId: number): User => {
 	const db = getDb();
-	const query = db.prepare(`
+	const insertQuery = db.prepare(`
 		INSERT INTO tournament_players (tournament_id, player_id)
 		VALUES (?, ?)
 	`);
-	const result = query.run(tournamentId, userId);
-	return result;
+	try {
+		insertQuery.run(tournamentId, userId);
+
+		const selectQuery = db.prepare(`
+			SELECT u.user_id, u.username, u.email, u.loginType, u.twoFAEnabled, u.created_at
+			FROM tournament_players tp
+			INNER JOIN users u ON u.user_id = tp.player_id
+			WHERE tp.tournament_id = ?
+			AND tp.player_id = ?
+		`);
+
+		const addedUser = selectQuery.get(tournamentId, userId) as UserRow | undefined;
+		if (!addedUser) {
+			throw new Error('Failed to fetch added tournament user');
+		}
+		const tournamentUser: User = rowToUser(addedUser);
+		return tournamentUser;
+	} catch (error: unknown) {
+		const err = error as { code?: string; message?: string };
+		const errorCode: string = String(err?.code ?? '');
+		const errorMessage: string = String(err?.message ?? '');
+
+		if (errorCode.startsWith('SQLITE_CONSTRAINT')) {
+			if (errorMessage.includes('tournament_players')) {
+				throw new Error('User already in tournament');
+			}
+			if (errorMessage.includes('FOREIGN KEY')) {
+				throw new Error('Invalid tournament or user ID');
+			}
+		}
+		throw error;
+	}
 }
 
 export const getTournamentByName = (name: string): Tournament | null => {
@@ -198,7 +229,7 @@ export const getAllUsers = (): User[] => {
 export const getTournamentUsers = (tournamentId: number): User[] => {
 	const db = getDb();
 	const query = db.prepare(`
-		SELECT u.user_id, u.username, u.email, u.loginType, u.twoFASecret, u.twoFAEnabled, u.created_at
+		SELECT u.user_id, u.username, u.email, u.loginType, u.twoFAEnabled, u.created_at
 		FROM tournament_players tp
 		INNER JOIN users u ON u.user_id = tp.player_id
 		WHERE tp.tournament_id = ?
@@ -241,7 +272,13 @@ export const testDatabase = (): void => {
 			const user = createUser(name, email, 'password');
 			console.log("Created user: ", user);
 		} catch (err) {
-			console.log("User already exists: ", name);
+			if (err instanceof UserCreationError) {
+				console.log(`[UserCreationError:${err.code}] ${name} -> ${err.message}`);
+			} else if (err instanceof Error) {
+				console.error(`Unexpected error creating user ${name}:`, err.message);
+			} else {
+				console.error(`Unknown error creating user ${name}:`, err);
+			}
 		}
 	});
 
@@ -250,7 +287,13 @@ export const testDatabase = (): void => {
 		console.log(testUser);
 	}
 	catch (error) {
-		console.log("User already created");
+		if (error instanceof UserCreationError) {
+			console.log(`[UserCreationError:${error.code}] F3K -> ${error.message}`);
+		} else if (error instanceof Error) {
+			console.error('Unexpected error creating user F3K:', error.message);
+		} else {
+			console.error('Unknown error creating user F3K:', error);
+		}
 	}
 
 	// Add users to tournament
@@ -264,7 +307,11 @@ export const testDatabase = (): void => {
 					addUserToTournament(tournament.tournament_id, user.user_id);
 					console.log(`  - Added ${name} to ${tournamentName}`);
 				} catch (err) {
-					console.log(`  - ${name} already in tournament`);
+					if (err instanceof Error) {
+						console.log(`  - Could not add ${name}: ${err.message}`);
+					} else {
+						console.error(`  - Unknown error adding ${name} to ${tournamentName}:`, err);
+					}
 				}
 			}
 		});
