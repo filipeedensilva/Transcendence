@@ -1,11 +1,9 @@
 import Fastify, { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import dotenv from 'dotenv';
-dotenv.config();
-
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import cookie from '@fastify/cookie';
 import jwtAuthPlugin from './plugins/jwtPlugin'
+import fastifyOauth2 from '@fastify/oauth2';
 import { indexRoutes } from './routes/index';
 import { testInfoResponse, errorResponse, validationErrorResponse } from './routes/indexSchemas';
 import { getAllTournamentsResponse, tournamentSchema, getTournamentResponse } from './routes/tournaments/tournamentSchemas';
@@ -14,6 +12,8 @@ import { tournamentRoutes } from './routes/tournaments/tournamentRoutes';
 import { usersRoutes } from './routes/users/userRoutes';
 import { newGoogleUserInfo, noUserResponse, getGoogleUserResponse } from './routes/auth/authGoogleSchemas';
 import { googleAuthRoutes } from './routes/auth/authGoogleRoutes';
+import { fortyTwoAuthRoutes } from './routes/auth/auth42Routes';
+import { get42UserResponse } from './routes/auth/auth42Schemas';
 
 
 type BuildOptions = {
@@ -82,6 +82,25 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 		}
 	});
 
+	app.register(fastifyOauth2, {
+		name: '42intraOAuth2',
+		credentials: {
+			client: {
+				id: process.env.FORTYTWO_CLIENT_ID,
+				secret: process.env.FORTYTWO_CLIENT_SECRET
+			},
+			auth: {
+				authorizeHost: 'https://api.intra.42.fr',
+				authorizePath: '/oauth/authorize',
+				tokenHost: 'https://api.intra.42.fr',
+				tokenPath: '/oauth/token',
+			},
+		},
+		scope: ['public'],
+		startRedirectPath: '/auth/42',
+		callbackUri: process.env.FORTYTWO_REDIRECT_URI,
+	});
+
 	// Schemas
 	app.addSchema(userSchema);
 	app.addSchema(tournamentSchema);
@@ -96,12 +115,14 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	app.addSchema(newGoogleUserInfo);
 	app.addSchema(noUserResponse);
 	app.addSchema(getGoogleUserResponse);
+	app.addSchema(get42UserResponse);
 
 	// Routes
 	app.register(indexRoutes);
 	app.register(tournamentRoutes);
 	app.register(usersRoutes);
 	app.register(googleAuthRoutes, {prefix: '/auth'});
+	app.register(fortyTwoAuthRoutes, {prefix: '/auth'});
 
 	return app;
 }

@@ -1,6 +1,8 @@
 import { closeDb, getDb } from './db/db';
 import { testDatabase } from './db/utils';
 import { buildApp } from './app';
+import dotenv from 'dotenv';
+dotenv.config();
 
 // Build fastify app (with logger in development)
 const app = buildApp({ logger: true });
@@ -34,5 +36,3 @@ start();
 
 process.on('SIGINT', gracefulShutdown);
 process.on('SIGTERM', gracefulShutdown);
-
-export default app;
