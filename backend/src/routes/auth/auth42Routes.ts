@@ -1,4 +1,4 @@
-import { FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
+import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { getUserByEmail } from '../../db/utils';
 import { New42UserInfo, User } from '../../domain/interfaces';
 
@@ -20,7 +20,7 @@ export function fortyTwoAuthRoutes(app: FastifyInstance) {
 				if (!code) {
 					return reply.status(400).send({ status: 'error', message: "Missing code" });
 				}
-				const token = await app['42intraOAuth2'].getAccessTokenFromAuthorizationCodeFlow(req);
+				const token = await app.oauth2FortyTwo!.getAccessTokenFromAuthorizationCodeFlow(req);
 				const accessToken = token.token.access_token;
 				if (!accessToken) {
 					return reply.status(400).send({ status: 'error', message: "Missing access token" });
@@ -38,7 +38,7 @@ export function fortyTwoAuthRoutes(app: FastifyInstance) {
 				let user: User | null = getUserByEmail(payload.email);
 				if (!user) {
 					const userInfo: New42UserInfo = {
-						id: payload.id,
+						id: String(payload.id),
 						name: payload.login,
 						email: payload.email,
 					}
@@ -49,9 +49,10 @@ export function fortyTwoAuthRoutes(app: FastifyInstance) {
 					{ id: user.user_id, name: user.username, email: user.email },
 					{ expiresIn: '1h' }
 				);
-				return reply.code(200).send({ status: 'ok', data: 'user', token: jwtToken});
+				return reply.code(200).send({ status: 'ok', data: user, token: jwtToken});
 			} catch (error) {
-				console.log(error);
+				req.server.log.error(error);
+				return reply.status(500).send({ status: 'error', message: error});
 			}
 		}
 	});

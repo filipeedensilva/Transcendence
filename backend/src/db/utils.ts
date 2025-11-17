@@ -1,60 +1,66 @@
-import { Tournament, TournamentRow, User, UserCreationError, UserRow } from '../domain/interfaces';
 import { getDb } from './db';
+import type { RunResult } from 'better-sqlite3';
+import { TournamentRow, UserRow } from './types';
+import { Tournament, User, UserCreationError } from '../domain/interfaces';
+import { LoginTypes } from '../domain/constants';
 
 const MAX_PLAYERS: number = 10;
 
-export const createTournament = (name: string) => {
+// Small mapper to convert DB row to domain User
+const rowToUser = (row: UserRow): User => ({
+	user_id: row.user_id,
+	username: row.username,
+	email: row.email,
+	loginType: row.loginType,
+	twoFASecret: row.twoFASecret ?? null,
+	twoFAEnabled: Boolean(row.twoFAEnabled),
+	alias: [],
+	created_at: row.created_at,
+});
+
+export const createTournament = (name: string): Tournament => {
 	const db = getDb();
 	const query = db.prepare(`
 		INSERT INTO tournaments (name, max_players)
 		VALUES (?, ?)
 	`);
-	const result = query.run(name, MAX_PLAYERS);
+	const result: RunResult = query.run(name, MAX_PLAYERS);
 	const selectQuery = db.prepare(`SELECT * FROM tournaments WHERE tournament_id = ?`);
-	const created = selectQuery.get(result.lastInsertRowid) as TournamentRow | undefined;
+	const created = selectQuery.get(Number(result.lastInsertRowid)) as TournamentRow | undefined;
 	if (!created) {
 		throw new Error('Failed to fetch created tournament');
 	}
-	const tournamentPlayers: User[] = getTournamentUsers(created.tournament_id);
+	// const tournamentPlayers: User[] = getTournamentUsers(created.tournament_id);
 	const tournament: Tournament = {
 		tournament_id: created.tournament_id,
 		name: created.name,
 		status: created.status,
 		max_players: created.max_players,
 		rounds: created.rounds ?? null,
-		players: tournamentPlayers,
+		players: [],
 		created_at: created.created_at
 	}
-	// console.log("Query: ", query);
-	// console.log("Result: ", result);
 	return tournament;
 }
 
-export const createUser = (username: string, email: string): User => {
+export const createUser = (username: string, email: string, loginType: LoginTypes): User => {
 	const db = getDb();
 	const insertQuery = db.prepare(`
-		INSERT INTO users (username, email) VALUES (?, ?)
+		INSERT INTO users (username, email, loginType) VALUES (?, ?, ?)
 	`);
 	try {
-		const result = insertQuery.run(username, email);
-		// Fetch the created user by ID
+		const result: RunResult = insertQuery.run(username, email, loginType);
 		const selectQuery = db.prepare(`SELECT * FROM users WHERE user_id = ?`);
-		const createdUser = selectQuery.get(result.lastInsertRowid) as UserRow | undefined;
+		const createdUser = selectQuery.get(Number(result.lastInsertRowid)) as UserRow | undefined;
 		if (!createdUser) {
 			throw new Error('Failed to fetch created user');
 		}
-		const user: User = {
-			user_id: createdUser.user_id,
-			username: createdUser.username,
-			email: createdUser.email,
-			alias: [],
-			created_at: createdUser.created_at
-		}
-
+		const user: User = rowToUser(createdUser);
 		return user;
-	} catch (error: any) {
-		const errorCode: string = String(error?.code ?? '');
-		const errorMessage: string = String(error?.message ?? '');
+	} catch (error: unknown) {
+		const err = error as { code?: string; message?: string };
+		const errorCode: string = String(err?.code ?? '');
+		const errorMessage: string = String(err?.message ?? '');
 		// console.log("DEBUG");
 		// console.log(errorCode);
 		// console.log(errorMessage);
@@ -71,14 +77,44 @@ export const createUser = (username: string, email: string): User => {
 	}
 }
 
-export const addUserToTournament = (tournamentId: number, userId: number) => {
+export const addUserToTournament = (tournamentId: number, userId: number): User => {
 	const db = getDb();
-	const query = db.prepare(`
+	const insertQuery = db.prepare(`
 		INSERT INTO tournament_players (tournament_id, player_id)
 		VALUES (?, ?)
 	`);
-	const result = query.run(tournamentId, userId);
-	return result;
+	try {
+		insertQuery.run(tournamentId, userId);
+
+		const selectQuery = db.prepare(`
+			SELECT u.user_id, u.username, u.email, u.loginType, u.twoFAEnabled, u.created_at
+			FROM tournament_players tp
+			INNER JOIN users u ON u.user_id = tp.player_id
+			WHERE tp.tournament_id = ?
+			AND tp.player_id = ?
+		`);
+
+		const addedUser = selectQuery.get(tournamentId, userId) as UserRow | undefined;
+		if (!addedUser) {
+			throw new Error('Failed to fetch added tournament user');
+		}
+		const tournamentUser: User = rowToUser(addedUser);
+		return tournamentUser;
+	} catch (error: unknown) {
+		const err = error as { code?: string; message?: string };
+		const errorCode: string = String(err?.code ?? '');
+		const errorMessage: string = String(err?.message ?? '');
+
+		if (errorCode.startsWith('SQLITE_CONSTRAINT')) {
+			if (errorMessage.includes('tournament_players')) {
+				throw new Error('User already in tournament');
+			}
+			if (errorMessage.includes('FOREIGN KEY')) {
+				throw new Error('Invalid tournament or user ID');
+			}
+		}
+		throw error;
+	}
 }
 
 export const getTournamentByName = (name: string): Tournament | null => {
@@ -98,8 +134,6 @@ export const getTournamentByName = (name: string): Tournament | null => {
 		players: tournamentPlayers,
 		created_at: result.created_at
 	}
-	// console.log("Query: ", query);
-	// console.log("Result: ", result);
 	return tournament;
 }
 
@@ -120,8 +154,6 @@ export const getTournamentByID = (id: number): Tournament | null => {
 		players: tournamentPlayers,
 		created_at: result.created_at
 	}
-	// console.log("Query: ", query);
-	// console.log("Result: ", result);
 	return tournament;
 }
 
@@ -158,39 +190,23 @@ export const getUserByUsername = (username: string): User | null => {
 	if (!result) {
 		return null;
 	}
-	const user: User =  {
-		user_id: result.user_id,
-		username: result.username,
-		email: result.email ?? null,
-		alias: [],
-		created_at: result.created_at
-	}
-	// console.log("Query: ", query);
-	// console.log("Result: ", result);
+	const user: User = rowToUser(result);
 	return user;
 }
 
 export const getUserByEmail = (email: string): User | null => {
 	const db = getDb();
- 	const query = db.prepare(`SELECT * FROM users WHERE email = ?`);
- 	const result = query.get(email) as UserRow | undefined;
+	const query = db.prepare(`SELECT * FROM users WHERE email = ?`);
+	const result = query.get(email) as UserRow | undefined;
 
- 	if (!result) {
- 		return null;
- 	}
- 	const user: User =  {
- 		user_id: result.user_id,
- 		username: result.username,
- 		email: result.email,
- 		alias: [],
- 		created_at: result.created_at
- 	}
- 	// console.log("Query: ", query);
- 	// console.log("Result: ", result);
- 	return user;
+	if (!result) {
+		return null;
+	}
+	const user: User = rowToUser(result);
+	return user;
 }
 
-export const getUserByID = (id: number) => {
+export const getUserByID = (id: number): User | null => {
 	const db = getDb();
 	const query = db.prepare(`SELECT * FROM users WHERE user_id = ?`);
 	const result = query.get(id) as UserRow | undefined;
@@ -198,15 +214,7 @@ export const getUserByID = (id: number) => {
 	if (!result) {
 		return null;
 	}
-	const user: User =  {
-		user_id: result.user_id,
-		username: result.username,
-		email: result.email ?? null,
-		alias: [],
-		created_at: result.created_at
-	}
-	// console.log("Query: ", query);
-	// console.log("Result: ", result);
+	const user: User = rowToUser(result);
 	return user;
 }
 
@@ -214,43 +222,24 @@ export const getAllUsers = (): User[] => {
 	const db = getDb();
 	const query = db.prepare(`SELECT * FROM users`);
 	const result = query.all() as UserRow[];
-	const users: User[] = result.map((row: UserRow) => {
-		const user: User = {
-			user_id: row.user_id,
-			username: row.username,
-			email: row.email ?? null,
-			alias: [],
-			created_at: row.created_at
-		}
-		return user;
-	})
-	// console.log("Query: ", query);
-	// console.log("Result: ", result);
+	const users: User[] = result.map(rowToUser);
 	return users;
 }
 
 export const getTournamentUsers = (tournamentId: number): User[] => {
 	const db = getDb();
 	const query = db.prepare(`
-		SELECT u.user_id, u.username, u.email, u.created_at
+		SELECT u.user_id, u.username, u.email, u.loginType, u.twoFAEnabled, u.created_at
 		FROM tournament_players tp
 		INNER JOIN users u ON u.user_id = tp.player_id
 		WHERE tp.tournament_id = ?
 	`);
 	const result = query.all(tournamentId) as UserRow[];
-	const tournamentUsers: User[] = result.map((row: UserRow) => ({
-		user_id: row.user_id,
-		username: row.username,
-		email: row.email ?? null,
-		alias: [],
-		created_at: row.created_at,
-	}))
-	// console.log("Query: ", query);
-	// console.log("Result: ", result);
+	const tournamentUsers: User[] = result.map(rowToUser);
 	return tournamentUsers;
 }
 
-export const testDatabase = () => {
+export const testDatabase = (): void => {
 	const db = getDb();
 	console.log("=== DB TESTS ===");
 
@@ -266,26 +255,73 @@ export const testDatabase = () => {
 		console.log("Tournament already exists: ", tournamentName);
 	}
 
+	// Create tournament 2
+	try {
+		const tournament = createTournament("Championship2");
+		console.log("Created tournament: ", tournament);
+	} catch (err) {
+		console.log(err);
+	}
+
 	// Create users
 	let i = 0;
 	userNames.forEach(name => {
 		i++;
 		const email = 'email' + i + '@test.com';
 		try {
-
-			const user = createUser(name, email);
+			const user = createUser(name, email, 'password');
 			console.log("Created user: ", user);
 		} catch (err) {
-			console.log("User already exists: ", name);
+			if (err instanceof UserCreationError) {
+				console.log(`[UserCreationError:${err.code}] ${name} -> ${err.message}`);
+			} else if (err instanceof Error) {
+				console.error(`Unexpected error creating user ${name}:`, err.message);
+			} else {
+				console.error(`Unknown error creating user ${name}:`, err);
+			}
 		}
 	});
 
 	try {
-		const testUser = createUser("F3K", "filipeedensilva@gmail.com");
+		const testUser: User = createUser("F3K", "filipeedensilva@gmail.com", 'password');
 		console.log(testUser);
 	}
 	catch (error) {
-		console.log("User already created");
+		if (error instanceof UserCreationError) {
+			console.log(`[UserCreationError:${error.code}] F3K -> ${error.message}`);
+		} else if (error instanceof Error) {
+			console.error('Unexpected error creating user F3K:', error.message);
+		} else {
+			console.error('Unknown error creating user F3K:', error);
+		}
+	}
+
+	try {
+		const testUser2: User = createUser("Queijoo", "jqueijo-@student.42lisboa.com", '42');
+		console.log(testUser2);
+	}
+	catch (error) {
+		if (error instanceof UserCreationError) {
+			console.log(`[UserCreationError:${error.code}] Queijoo -> ${error.message}`);
+		} else if (error instanceof Error) {
+			console.error('Unexpected error creating user Queijoo:', error.message);
+		} else {
+			console.error('Unknown error creating user Queijoo:', error);
+		}
+	}
+
+	try {
+		const testUser3: User = createUser("Queijooo", "joaoluissobral@gmail.com", 'google');
+		console.log(testUser3);
+	}
+	catch (error) {
+		if (error instanceof UserCreationError) {
+			console.log(`[UserCreationError:${error.code}] Queijooo -> ${error.message}`);
+		} else if (error instanceof Error) {
+			console.error('Unexpected error creating user Queijooo:', error.message);
+		} else {
+			console.error('Unknown error creating user Queijooo:', error);
+		}
 	}
 
 	// Add users to tournament
@@ -299,7 +335,11 @@ export const testDatabase = () => {
 					addUserToTournament(tournament.tournament_id, user.user_id);
 					console.log(`  - Added ${name} to ${tournamentName}`);
 				} catch (err) {
-					console.log(`  - ${name} already in tournament`);
+					if (err instanceof Error) {
+						console.log(`  - Could not add ${name}: ${err.message}`);
+					} else {
+						console.error(`  - Unknown error adding ${name} to ${tournamentName}:`, err);
+					}
 				}
 			}
 		});

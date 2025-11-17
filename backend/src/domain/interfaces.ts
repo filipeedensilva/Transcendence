@@ -1,20 +1,4 @@
-import { TournamentStatus, UserErrors } from "./constants";
-
-export type TournamentRow = {
-	tournament_id: number;
-	name: string;
-	status: TournamentStatus;
-	max_players: number;
-	rounds: number | null;
-	created_at: string;
-}
-
-export type UserRow = {
-	user_id: number;
-	username: string;
-	email: string | null;
-	created_at: string;
-}
+import { LoginTypes, TournamentStatus, UserErrors } from "./constants";
 
 export interface Tournament {
 	tournament_id: number;
@@ -29,7 +13,10 @@ export interface Tournament {
 export interface User {
 	user_id: number;
 	username: string;
-	email: string | null;
+	email: string;
+	loginType: LoginTypes;
+	twoFASecret: string | null;
+	twoFAEnabled: boolean;
 	alias: string[];
 	created_at: string;
 }
@@ -56,13 +43,8 @@ export interface Match {
 
 export interface LoginRequest {
 	email: string;
+	password: string;
 }
-
-// export interface NewGoogleUserInfo {
-// 	id: string | undefined;
-// 	name: string | undefined;
-// 	email: string | undefined;
-// }
 
 export interface NewGoogleUserInfo {
 	id: string;
@@ -79,6 +61,7 @@ export interface New42UserInfo {
 export interface UserCreationRequest {
 	usernameParam: string;
 	emailParam: string;
+	loginTypeParam: LoginTypes;
 }
 
 export class UserCreationError extends Error {

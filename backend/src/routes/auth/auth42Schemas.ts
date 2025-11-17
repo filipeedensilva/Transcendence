@@ -15,7 +15,7 @@ export const noUserResponse = {
 	type: 'object',
 	properties: {
 		status: { type: 'string' },
-		data: { $ref: 'NewGoogleUserInfo#' }
+		data: { $ref: 'New42UserInfo#' }
 	},
 	required: ['status', 'data'],
 	additionalProperties: false

@@ -6,7 +6,7 @@ let db: BetterSqlite3Database | null = null;
 
 export function getDb(): BetterSqlite3Database {
 	if (!db) {
-		const dbPath = path.resolve(__dirname, '../../sqlite/transcendence.db');
+		const dbPath: string = path.resolve(__dirname, '../../sqlite/transcendence.db');
 		db = new Database(dbPath);
 		db.pragma('journal_mode = WAL');        // Use Write-Ahead Logging for better concurrency and reliability.
 		db.pragma('foreign_keys = ON');         // Enforce foreign key constraints to maintain relational integrity.
@@ -17,7 +17,7 @@ export function getDb(): BetterSqlite3Database {
 		db.exec(`
 			CREATE TABLE IF NOT EXISTS tournaments (
 				tournament_id INTEGER PRIMARY KEY AUTOINCREMENT,
-				name TEXT NOT NULL UNIQUE,
+				name TEXT NOT NULL,
 				status TEXT DEFAULT 'open',
 				max_players INTEGER NOT NULL,
 				rounds INTEGER,
@@ -30,6 +30,9 @@ export function getDb(): BetterSqlite3Database {
 				user_id INTEGER PRIMARY KEY AUTOINCREMENT,
 				username TEXT NOT NULL UNIQUE,
 				email TEXT NOT NULL UNIQUE,
+				loginType TEXT NOT NULL,
+				twoFASecret TEXT,
+				twoFAEnabled BOOLEAN NOT NULL DEFAULT 0,
 				created_at TEXT DEFAULT CURRENT_TIMESTAMP
 			);
 		`);
@@ -76,7 +79,7 @@ export function getDb(): BetterSqlite3Database {
 	return db;
 }
 
-export function closeDb() {
+export function closeDb(): void {
 	if (db) {
 		db.close();
 		db = null;
