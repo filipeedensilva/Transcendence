@@ -283,7 +283,7 @@ export const testDatabase = (): void => {
 	});
 
 	try {
-		const testUser = createUser("F3K", "filipeedensilva@gmail.com", 'password');
+		const testUser: User = createUser("F3K", "filipeedensilva@gmail.com", 'password');
 		console.log(testUser);
 	}
 	catch (error) {
@@ -293,6 +293,34 @@ export const testDatabase = (): void => {
 			console.error('Unexpected error creating user F3K:', error.message);
 		} else {
 			console.error('Unknown error creating user F3K:', error);
+		}
+	}
+
+	try {
+		const testUser2: User = createUser("Queijoo", "jqueijo-@student.42lisboa.com", '42');
+		console.log(testUser2);
+	}
+	catch (error) {
+		if (error instanceof UserCreationError) {
+			console.log(`[UserCreationError:${error.code}] Queijoo -> ${error.message}`);
+		} else if (error instanceof Error) {
+			console.error('Unexpected error creating user Queijoo:', error.message);
+		} else {
+			console.error('Unknown error creating user Queijoo:', error);
+		}
+	}
+
+	try {
+		const testUser3: User = createUser("Queijooo", "joaoluissobral@gmail.com", 'google');
+		console.log(testUser3);
+	}
+	catch (error) {
+		if (error instanceof UserCreationError) {
+			console.log(`[UserCreationError:${error.code}] Queijooo -> ${error.message}`);
+		} else if (error instanceof Error) {
+			console.error('Unexpected error creating user Queijooo:', error.message);
+		} else {
+			console.error('Unknown error creating user Queijooo:', error);
 		}
 	}
 

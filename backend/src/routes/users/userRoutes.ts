@@ -3,23 +3,14 @@ import { UserCreationRequest, User, LoginRequest, UserCreationError  } from '../
 import { createUser, getAllUsers, getUserByEmail, getUserByID, getUserByUsername } from '../../db/utils';
 import { LOGIN_TYPES, ValidationErrorCodes } from '../../domain/constants';
 
-// Options for get all users
-const getAllUsersOpts: RouteOptions = {
+// // Options for get all users
+const getAllUsersOpts = (app: FastifyInstance): RouteOptions => ({
 	method: 'GET',
 	url: '/users',
-	onRequest: [(req: FastifyRequest, reply: FastifyReply, done) => {
-		req.server.jwtAuth(req, reply);
-		done();
-	}],
-	schema: {
-		response: {
-			200: { $ref: 'AllUsersResponse#' },
-		},
-	},
-	handler: (_req: FastifyRequest, reply: FastifyReply) => {
-		return reply.send({ status: 'ok', data: getAllUsers() });
-	}
-};
+	onRequest: [app.jwtAuth],
+	schema: { response: { 200: { $ref: 'AllUsersResponse#' } } },
+	handler: (_req, reply) => reply.send({ status: 'ok', data: getAllUsers() })
+});
 
 // Get user by ID
 const getUserByIdOpts: RouteOptions = {
@@ -156,7 +147,7 @@ const userPasswordLoginOpts: RouteOptions = {
 
 export const usersRoutes: FastifyPluginCallback = (app: FastifyInstance, _options, done) => {
 	// List users
-	app.route(getAllUsersOpts);
+	app.route(getAllUsersOpts(app));
 	// Get by id
 	app.route<{ Params: { id: string } }>(getUserByIdOpts);
 	// Get by username

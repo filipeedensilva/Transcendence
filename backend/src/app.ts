@@ -90,17 +90,21 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 		? process.env.FORTYTWO_REDIRECT_URI
 		: `${ALLOWED_ORIGIN.replace(/\/$/, '')}/auth/42/callback`;
 
-	// Basic validation to aid diagnostics at startup
+	// Fail fast if critical OAuth env vars are missing
 	if (!process.env.FORTYTWO_CLIENT_ID || !process.env.FORTYTWO_CLIENT_SECRET) {
-		app.log.warn('42 OAuth2: Missing FORTYTWO_CLIENT_ID or FORTYTWO_CLIENT_SECRET env vars');
+		throw new Error('Missing FORTYTWO_CLIENT_ID or FORTYTWO_CLIENT_SECRET');
 	}
 
+	const fortyTwoClientId: string = process.env.FORTYTWO_CLIENT_ID;
+	const fortyTwoClientSecret: string = process.env.FORTYTWO_CLIENT_SECRET;
+
 	app.register(fastifyOauth2, {
-		name: '42intraOAuth2',
+		// Name must start with 'oauth2' + Capital letter to satisfy TS augmentation pattern
+		name: 'oauth2FortyTwo',
 		credentials: {
 			client: {
-				id: process.env.FORTYTWO_CLIENT_ID,
-				secret: process.env.FORTYTWO_CLIENT_SECRET
+				id: fortyTwoClientId,
+				secret: fortyTwoClientSecret
 			},
 			auth: {
 				authorizeHost: 'https://api.intra.42.fr',
