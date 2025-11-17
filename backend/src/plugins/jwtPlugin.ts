@@ -4,9 +4,9 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 
 export default fp(async function jwtAuthPlugin(app: FastifyInstance) {
 	const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    throw new Error("JWT_SECRET is required");
-  }
+	if (!secret) {
+		throw new Error("JWT_SECRET is required");
+	}
 	app.register(jwt, { secret });
 
 	app.decorate("jwtAuth", async (request: FastifyRequest, reply: FastifyReply) => {

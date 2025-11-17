@@ -82,6 +82,19 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 		}
 	});
 
+	// Build a safe default callback URI if env is missing
+	const fortyTwoCallbackUri = (
+		process.env.FORTYTWO_REDIRECT_URI &&
+		process.env.FORTYTWO_REDIRECT_URI.trim().length > 0
+	)
+		? process.env.FORTYTWO_REDIRECT_URI
+		: `${ALLOWED_ORIGIN.replace(/\/$/, '')}/auth/42/callback`;
+
+	// Basic validation to aid diagnostics at startup
+	if (!process.env.FORTYTWO_CLIENT_ID || !process.env.FORTYTWO_CLIENT_SECRET) {
+		app.log.warn('42 OAuth2: Missing FORTYTWO_CLIENT_ID or FORTYTWO_CLIENT_SECRET env vars');
+	}
+
 	app.register(fastifyOauth2, {
 		name: '42intraOAuth2',
 		credentials: {
@@ -98,7 +111,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 		},
 		scope: ['public'],
 		startRedirectPath: '/auth/42',
-		callbackUri: process.env.FORTYTWO_REDIRECT_URI,
+		callbackUri: fortyTwoCallbackUri,
 	});
 
 	// Schemas
