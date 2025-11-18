@@ -63,6 +63,7 @@ type LoginViewProps = {
 export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTMLElement {
   const card = AuthCard('Storage Room Showdown')
   const form = document.createElement('form')
+  form.className = 'space-y-4'
   // Prevent navigation; we handle SPA submit
   form.addEventListener('submit', (e) => { e.preventDefault(); handleLogin() })
 
@@ -170,7 +171,8 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
   l2.append(play)
 
   form.append(emailLabel, emailWrap, pwLabel, passwordWrap, row, signIn)
-  card.append(form, or, oauthRow, footer, l1, l2)
+  footer.append(l1, l2)
+  card.append(form, or, oauthRow, footer)
   return card
 }
 
@@ -183,6 +185,7 @@ type SignupViewProps = {
 export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HTMLElement {
   const card = AuthCard('Create Account')
   const form = document.createElement('form')
+  form.className = 'space-y-4'
   form.addEventListener('submit', (e) => { e.preventDefault(); submit.click() })
 
   // --- Username (lowercase; allowed: a–z 0–9 . _ -) ---
@@ -246,6 +249,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
   formNotice.setAttribute('aria-live','polite')
 
   const usernameFilter = /[^a-z0-9._-]/g
+  const EMAIL_STRICT = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
   // username live normalization (keeps using usernameNotice)
   usernameInput.addEventListener('compositionstart', () => { /* noop - composition handled implicitly */ })
@@ -288,10 +292,15 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
     }
   })
 
-  // Immediate email format validation feedback
+  // Email validation UX: no message while typing; show on blur if invalid
   emailInput.addEventListener('input', () => {
+    // Hide any prior notice while user is typing
+    emailNotice.classList.add('hidden')
+    emailNotice.textContent = ''
+  })
+  emailInput.addEventListener('blur', () => {
     const trimmedEmail = emailInput.value.trim()
-    if (trimmedEmail && !emailInput.checkValidity()) {
+    if (trimmedEmail && !EMAIL_STRICT.test(trimmedEmail)) {
       emailNotice.textContent = 'Enter a valid email address'
       emailNotice.classList.remove('hidden')
     } else {
@@ -315,8 +324,11 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
     if (username.length > 20) { flash(usernameNotice, 'Username must be at most 20 characters'); return }
     if (usernameFilter.test(username)) { flash(usernameNotice, 'Username contains invalid characters. Allowed: a–z 0–9 . _ -'); return }
     if (!emailVal) { flash(emailNotice, 'Enter an email address'); return }
-    if (!emailInput.checkValidity()) {
+    if (!EMAIL_STRICT.test(emailVal)) {
+      // Use native tooltip and our inline message; then clear custom validity
+      emailInput.setCustomValidity('Enter a valid email address')
       emailInput.reportValidity()
+      emailInput.setCustomValidity('')
       emailNotice.textContent = 'Enter a valid email address'
       emailNotice.classList.remove('hidden')
       return
@@ -377,14 +389,16 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
   back.append(backLink)
 
   // --- Assemble ---
-  form.append(
+  const fieldsColumn = document.createElement('div')
+  fieldsColumn.className = 'space-y-2'
+  fieldsColumn.append(
     usernameL, usernameWrap, // usernameNotice is inside usernameWrap
     formNotice,
     emailL, emailWrap,       // emailNotice is inside emailWrap
     pw1L, pw1,               // pw1Notice inside pw1
     pw2L, pw2,               // pw2Notice inside pw2
-    submit,
   )
+  form.append(fieldsColumn, submit)
   card.append(form, back)
   return card
 }
