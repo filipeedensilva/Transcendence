@@ -1,4 +1,4 @@
-import { USER_ERRORS } from "../../domain/constants";
+import { USER_ERRORS, LOGIN_TYPES } from "../../domain/constants";
 
 export const userSchema = {
 	$id: 'User',
@@ -6,7 +6,8 @@ export const userSchema = {
 	properties: {
 		user_id: { type: 'integer' },
 		username: { type: 'string' },
-		email: { type: ['string', 'null'] },
+		email: { type: 'string' },
+		loginType: { type: 'string', enum: LOGIN_TYPES },
 		alias: {
 			type: 'array',
 			items: { type: 'string' },
@@ -14,7 +15,7 @@ export const userSchema = {
 		},
 		created_at: { type: 'string' }
 	},
-	required: ['user_id', 'username', 'email', 'alias', 'created_at'],
+	required: ['user_id', 'username', 'email', 'loginType', 'alias', 'created_at'],
 	additionalProperties: false
 };
 

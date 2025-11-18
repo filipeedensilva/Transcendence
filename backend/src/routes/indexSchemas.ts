@@ -1,3 +1,5 @@
+import { VALIDATION_ERROR_CODES } from "../domain/constants"
+
 //  Test Response
 export const testInfoResponse = {
 	$id: 'TestInfoResponse',
@@ -25,8 +27,9 @@ export const validationErrorResponse = {
 	type: 'object',
 	properties: {
 		status: { type: 'string' },
+		code: { type: 'string', enum: VALIDATION_ERROR_CODES },
 		message: { type: 'string' },
 	},
-	required: ['status', 'message'],
+	required: ['status', 'code', 'message'],
 	additionalProperties: false
 }

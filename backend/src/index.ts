@@ -1,6 +1,8 @@
 import { closeDb, getDb } from './db/db';
 import { testDatabase } from './db/utils';
 import { buildApp } from './app';
+import dotenv from 'dotenv';
+dotenv.config();
 
 // Build fastify app (with logger in development)
 const app = buildApp({ logger: true });
@@ -8,7 +10,7 @@ const app = buildApp({ logger: true });
 const PORT = Number(process.env.BACKEND_PORT) || 3000;
 
 // Start Server
-const start = async () => {
+const start = async (): Promise<void> => {
 	try {
 		getDb();
 		await app.listen({ port: PORT, host: '0.0.0.0' });
@@ -19,7 +21,7 @@ const start = async () => {
 	}
 }
 
-const gracefulShutdown = async () => {
+const gracefulShutdown = async (): Promise<void> => {
 	try {
 		await app.close();
 	} catch (err) { /* log */ }
@@ -34,5 +36,3 @@ start();
 
 process.on('SIGINT', gracefulShutdown);
 process.on('SIGTERM', gracefulShutdown);
-
-export default app;

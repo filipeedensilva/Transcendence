@@ -2,8 +2,8 @@ import Fastify, { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import cookie from '@fastify/cookie';
-import jwt from '@fastify/jwt';
-import dotenv from 'dotenv';
+import jwtAuthPlugin from './plugins/jwtPlugin'
+import fastifyOauth2 from '@fastify/oauth2';
 import { indexRoutes } from './routes/index';
 import { testInfoResponse, errorResponse, validationErrorResponse } from './routes/indexSchemas';
 import { getAllTournamentsResponse, tournamentSchema, getTournamentResponse } from './routes/tournaments/tournamentSchemas';
@@ -12,8 +12,9 @@ import { tournamentRoutes } from './routes/tournaments/tournamentRoutes';
 import { usersRoutes } from './routes/users/userRoutes';
 import { newGoogleUserInfo, noUserResponse, getGoogleUserResponse } from './routes/auth/authGoogleSchemas';
 import { googleAuthRoutes } from './routes/auth/authGoogleRoutes';
+import { fortyTwoAuthRoutes } from './routes/auth/auth42Routes';
+import { get42UserResponse } from './routes/auth/auth42Schemas';
 
-dotenv.config();
 
 type BuildOptions = {
 	logger?: boolean;
@@ -41,15 +42,12 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 		skipOnError: true
 	});
 
-	//TODO change secret when not in env
+	// TODO change secret when not in env
 	app.register(cookie, {
 		secret: process.env.COOKIE_SECRET || 'secretCookiekey'
 	})
 
-	// TODO change secret if no env
-	app.register(jwt, {
-		secret: process.env.JWT_SECRET || 'secretJWTkey'
-	});
+	app.register(jwtAuthPlugin);
 
 	// ORIGIN/REFERER Validation for POST/PUT/DELETE
 	app.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
@@ -84,6 +82,42 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 		}
 	});
 
+	// Build a safe default callback URI if env is missing
+	const fortyTwoCallbackUri = (
+		process.env.FORTYTWO_REDIRECT_URI &&
+		process.env.FORTYTWO_REDIRECT_URI.trim().length > 0
+	)
+		? process.env.FORTYTWO_REDIRECT_URI
+		: `${ALLOWED_ORIGIN.replace(/\/$/, '')}/auth/42/callback`;
+
+	// Fail fast if critical OAuth env vars are missing
+	if (!process.env.FORTYTWO_CLIENT_ID || !process.env.FORTYTWO_CLIENT_SECRET) {
+		throw new Error('Missing FORTYTWO_CLIENT_ID or FORTYTWO_CLIENT_SECRET');
+	}
+
+	const fortyTwoClientId: string = process.env.FORTYTWO_CLIENT_ID;
+	const fortyTwoClientSecret: string = process.env.FORTYTWO_CLIENT_SECRET;
+
+	app.register(fastifyOauth2, {
+		// Name must start with 'oauth2' + Capital letter to satisfy TS augmentation pattern
+		name: 'oauth2FortyTwo',
+		credentials: {
+			client: {
+				id: fortyTwoClientId,
+				secret: fortyTwoClientSecret
+			},
+			auth: {
+				authorizeHost: 'https://api.intra.42.fr',
+				authorizePath: '/oauth/authorize',
+				tokenHost: 'https://api.intra.42.fr',
+				tokenPath: '/oauth/token',
+			},
+		},
+		scope: ['public'],
+		startRedirectPath: '/auth/42',
+		callbackUri: fortyTwoCallbackUri,
+	});
+
 	// Schemas
 	app.addSchema(userSchema);
 	app.addSchema(tournamentSchema);
@@ -98,12 +132,14 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	app.addSchema(newGoogleUserInfo);
 	app.addSchema(noUserResponse);
 	app.addSchema(getGoogleUserResponse);
+	app.addSchema(get42UserResponse);
 
 	// Routes
 	app.register(indexRoutes);
 	app.register(tournamentRoutes);
 	app.register(usersRoutes);
 	app.register(googleAuthRoutes, {prefix: '/auth'});
+	app.register(fortyTwoAuthRoutes, {prefix: '/auth'});
 
 	return app;
 }
