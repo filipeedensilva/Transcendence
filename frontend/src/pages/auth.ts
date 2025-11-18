@@ -1,3 +1,4 @@
+import { loginWithPassword, signupWithPassword } from '../api'
 import { input, checkbox, button, divider, subtleAction } from '@/ui/form'
 
 export type View = 'login' | 'signup' | 'guest'
@@ -51,7 +52,12 @@ export function AuthCard(title: string, subtitle?: string): HTMLElement {
   return card
 }
 
-export function LoginView(onNavigate: (v: View)=>void): HTMLElement {
+type LoginViewProps = {
+  onNavigate: (v: View) => void
+  onAuthenticated: (user: any) => void
+}
+
+export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTMLElement {
   const card = AuthCard('Storage Room Showdown')
 
   // Email
@@ -96,7 +102,7 @@ export function LoginView(onNavigate: (v: View)=>void): HTMLElement {
   row.append(rem, forgot)
 
   const signIn = button('Sign In', 'solid')
-  signIn.addEventListener('click', () => {
+  signIn.addEventListener('click', async () => {
     const emailVal = (email.querySelector('input') as HTMLInputElement)?.value?.trim() ?? ''
     const pass = (pw.querySelector('input') as HTMLInputElement)?.value ?? ''
 
@@ -104,9 +110,40 @@ export function LoginView(onNavigate: (v: View)=>void): HTMLElement {
     if (!emailVal) { flash(emailNotice, 'Enter your email address'); return }
     if (!pass) { flash(pwNotice, 'Enter your password'); return }
 
-    // TODO: call API. For now, just simulate success and let main switch to dashboard later.
-    console.log('Sign in clicked', { email: emailVal })
-    alert('Pretend login — next: wire to backend')
+    signIn.disabled = true
+    const originalText = signIn.textContent
+    signIn.textContent = 'Signing in…'
+
+    try {
+      const res = await loginWithPassword(emailVal, pass)
+
+      if (!res.ok) {
+        // try to show backend error message if provided
+        let msg = 'Login failed.'
+        try {
+          const body = await res.json()
+          if (body && typeof body.message === 'string') {
+            msg = body.message
+          }
+        } catch {
+          // ignore JSON parse error
+        }
+        flash(pwNotice, msg)
+        return
+      }
+
+      const data = await res.json()
+      const user = data.user ?? data
+
+      // ✅ tell main.ts that login succeeded
+      onAuthenticated(user)
+    } catch (err) {
+      console.error(err)
+      flash(pwNotice, 'Network error. Is the backend running?')
+    } finally {
+      signIn.disabled = false
+      signIn.textContent = originalText
+    }
   })
 
   const or = divider('or continue with')
@@ -139,7 +176,13 @@ export function LoginView(onNavigate: (v: View)=>void): HTMLElement {
   return card
 }
 
-export function SignupView(onNavigate: (v: View)=>void): HTMLElement {
+
+type SignupViewProps = {
+  onNavigate: (v: View) => void
+  onAuthenticated: (user: any) => void
+}
+
+export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HTMLElement {
   const card = AuthCard('Create Account')
 
   // --- Username (lowercase; allowed: a–z 0–9 . _ -) ---
@@ -244,10 +287,9 @@ export function SignupView(onNavigate: (v: View)=>void): HTMLElement {
     }
   })
 
-
   // --- Submit ---
   const submit = button('Create account', 'solid')
-  submit.addEventListener('click', () => {
+  submit.addEventListener('click', async () => {
     const name = (usernameWrap.querySelector('input') as HTMLInputElement).value.trim().toLowerCase()
     const emailVal = (email.querySelector('input') as HTMLInputElement)?.value?.trim() ?? ''
     const p1 = (pw1.querySelector('input') as HTMLInputElement)?.value ?? ''
@@ -261,10 +303,39 @@ export function SignupView(onNavigate: (v: View)=>void): HTMLElement {
     if (p1 !== p2) { flash(pw2Notice, 'Passwords do not match'); return }
     if (p1.length < 6) { flash(pw1Notice, 'Password must be at least 6 characters'); return }
 
-    // TODO: send to backend
-    const payload = { username: name, email: emailVal, password: p1 }
-    console.log('Signup payload', payload)
-    flash(formNotice, `Signing up as ${name}`, 2000)
+    submit.disabled = true
+    const originalText = submit.textContent
+    submit.textContent = 'Creating account…'
+
+    try {
+      const res = await signupWithPassword(name, emailVal, p1)
+
+      if (!res.ok) {
+        let msg = 'Signup failed.'
+        try {
+          const body = await res.json()
+          if (body && typeof body.message === 'string') {
+            msg = body.message
+          }
+        } catch {
+          // ignore parse error
+        }
+        flash(formNotice, msg, 2500)
+        return
+      }
+
+      const data = await res.json()
+      const user = data.user ?? data
+
+      // ✅ tell main.ts that signup succeeded, treat as logged in
+      onAuthenticated(user)
+    } catch (err) {
+      console.error(err)
+      flash(formNotice, 'Network error. Is the backend running?', 2500)
+    } finally {
+      submit.disabled = false
+      submit.textContent = originalText
+    }
   })
 
   // --- Back link ---
@@ -286,7 +357,12 @@ export function SignupView(onNavigate: (v: View)=>void): HTMLElement {
   return card
 }
 
-export function GuestView(onNavigate: (v: View)=>void): HTMLElement {
+type GuestViewProps = {
+  onNavigate: (v: View) => void
+  onAuthenticated: (user: any) => void
+}
+
+export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTMLElement {
   const card = AuthCard('Play without account')
 
   const aliasL = document.createElement('label')
@@ -329,11 +405,44 @@ export function GuestView(onNavigate: (v: View)=>void): HTMLElement {
   })
 
   const start = button('Play', 'solid')
-  start.addEventListener('click', () => {
+  start.addEventListener('click', async () => {
     const val = aliasInput.value.trim()
     if (!val) { flash(aliasNotice, 'Pick an alias to play'); return }
     if (/\s/.test(val)) { flash(aliasNotice, 'Alias cannot contain spaces'); return }
-    alert(`Guest: ${val} — next step: navigate to dashboard/game view (no URL change)`)
+
+    start.disabled = true
+    const originalText = start.textContent
+    start.textContent = 'Joining…'
+
+    try {
+      const res = await createGuest(val)
+
+      if (!res.ok) {
+        let msg = 'Could not create guest.'
+        try {
+          const body = await res.json()
+          if (body && typeof body.message === 'string') {
+            msg = body.message
+          }
+        } catch {
+          // ignore JSON parse error
+        }
+        flash(aliasNotice, msg, 2500)
+        return
+      }
+
+      const data = await res.json()
+      const user = data.user ?? data
+
+      // ✅ Tell main.ts: guest session is ready, treat as logged-in user
+      onAuthenticated(user)
+    } catch (err) {
+      console.error(err)
+      flash(aliasNotice, 'Network error. Is the backend running?', 2500)
+    } finally {
+      start.disabled = false
+      start.textContent = originalText
+    }
   })
 
   const back = document.createElement('div')
@@ -344,4 +453,3 @@ export function GuestView(onNavigate: (v: View)=>void): HTMLElement {
   card.append(aliasL, aliasWrap, start, back)
   return card
 }
-

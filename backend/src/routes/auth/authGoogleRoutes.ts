@@ -61,7 +61,7 @@ export function googleAuthRoutes(app: FastifyInstance) {
 				}
 				// TODO: Figure out what to do with token in backend
 				const jwtToken = app.jwt.sign(
-					{ id: user.user_id, name: user.username, email: user.email, alias: user.alias },
+					{ id: user.user_id, name: user.username, email: user.email },                    
 					{ expiresIn: '1h' }
 				);
 				return reply.code(200).send({ status: 'ok', token: jwtToken});
