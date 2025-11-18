@@ -3,6 +3,9 @@ import { input, checkbox, button, divider, subtleAction } from '@/ui/form'
 
 export type View = 'login' | 'signup' | 'guest'
 
+type NavigateFn = (view: View) => void
+type AuthCallback = (user: unknown) => void
+
 // Optional: read OAuth endpoints from env (or leave as '#')
 const GOOGLE_OAUTH: string = import.meta.env.VITE_OAUTH_GOOGLE_URL ?? '/auth/google'
 const FORTYTWO_OAUTH: string = import.meta.env.VITE_OAUTH_42_URL ?? '/auth/42'
@@ -53,12 +56,15 @@ export function AuthCard(title: string, subtitle?: string): HTMLElement {
 }
 
 type LoginViewProps = {
-  onNavigate: (v: View) => void
-  onAuthenticated: (user: any) => void
+  onNavigate: NavigateFn
+  onAuthenticated: AuthCallback
 }
 
 export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTMLElement {
   const card = AuthCard('Storage Room Showdown')
+  const form = document.createElement('form')
+  // Prevent navigation; we handle SPA submit
+  form.addEventListener('submit', (e) => { e.preventDefault(); handleLogin() })
 
   // Email
   const emailLabel = document.createElement('label')
@@ -103,13 +109,15 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
   row.append(rem, forgot)
 
   const signIn = button('Sign In', 'solid')
-  signIn.addEventListener('click', async () => {
+  signIn.type = 'submit'
+  signIn.addEventListener('click', (e) => { e.preventDefault(); handleLogin() })
+
+  async function handleLogin() {
     const emailVal = emailInputElement?.value?.trim() ?? ''
     const pass = (passwordWrap.querySelector('input') as HTMLInputElement)?.value ?? ''
 
     // per-field validation -> flash under related input
     if (!emailVal) { flash(emailNotice, 'Enter your email address'); return }
-    // use built-in browser validation for type="email"
     if (!emailInputElement.checkValidity()) { flash(emailNotice, 'Enter a valid email address'); return }
     if (!pass) { flash(pwNotice, 'Enter your password'); return }
 
@@ -119,26 +127,17 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
 
     try {
       const res = await loginWithPassword(emailVal, pass)
-
       if (!res.ok) {
-        // try to show backend error message if provided
         let msg = 'Login failed.'
         try {
           const body = await res.json()
-          if (body && typeof body.message === 'string') {
-            msg = body.message
-          }
-        } catch {
-          // ignore JSON parse error
-        }
+          if (body && typeof body.message === 'string') msg = body.message
+        } catch {/* ignore */}
         flash(pwNotice, msg)
         return
       }
-
       const data = await res.json()
       const user = data.user ?? data
-
-      // ✅ tell main.ts that login succeeded
       onAuthenticated(user)
     } catch (err) {
       console.error(err)
@@ -147,21 +146,16 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
       signIn.disabled = false
       signIn.textContent = originalText
     }
-  })
+  }
 
-  // Pressing Enter in any login input triggers Sign In
-  const passwordInput: HTMLInputElement = passwordWrap.querySelector('input') as HTMLInputElement
-  const loginInputs: HTMLInputElement[] = [emailInputElement, passwordInput]
-  loginInputs.forEach((input) => input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); signIn.click() }
-  }))
+  // Form handles Enter implicitly
 
   const or = divider('or continue with')
   const oauthRow = document.createElement('div')
   oauthRow.className = 'grid grid-cols-2 gap-3'
-  const g = button('Google', 'ghost');  g.addEventListener('click', () => location.href = GOOGLE_OAUTH)
-  const f = button('42', 'ghost');      f.addEventListener('click', () => location.href = FORTYTWO_OAUTH)
-  oauthRow.append(g, f)
+  const googleBtn = button('Google', 'ghost');  googleBtn.addEventListener('click', () => location.href = GOOGLE_OAUTH)
+  const fortyTwoBtn = button('42', 'ghost');    fortyTwoBtn.addEventListener('click', () => location.href = FORTYTWO_OAUTH)
+  oauthRow.append(googleBtn, fortyTwoBtn)
 
   const footer = document.createElement('div')
   footer.className = 'text-center text-sm space-y-1'
@@ -175,21 +169,15 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
   const play   = subtleAction('Play',    () => onNavigate('guest'))
   l2.append(play)
 
-  card.append(
-    emailLabel, emailWrap,
-    pwLabel, passwordWrap,
-    row,
-    signIn,
-    or, oauthRow,
-    footer, l1, l2
-  )
+  form.append(emailLabel, emailWrap, pwLabel, passwordWrap, row, signIn)
+  card.append(form, or, oauthRow, footer, l1, l2)
   return card
 }
 
 
 type SignupViewProps = {
-  onNavigate: (v: View) => void
-  onAuthenticated: (user: any) => void
+  onNavigate: NavigateFn
+  onAuthenticated: AuthCallback
 }
 
 export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HTMLElement {
@@ -216,15 +204,15 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
   const emailL = document.createElement('label')
   emailL.className = 'text-sm opacity-80'
   emailL.textContent = 'Email'
-  const email = input({ id: 'email2', type: 'email', placeholder: 'you@example.com', autoComplete: 'email' })
-  const emailInput = email.querySelector('input') as HTMLInputElement
+  const emailWrap = input({ id: 'email2', type: 'email', placeholder: 'you@example.com', autoComplete: 'email' })
+  const emailInput = emailWrap.querySelector('input') as HTMLInputElement
 
   // Inline notice under the email field
   const emailNotice = document.createElement('div')
   emailNotice.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
   emailNotice.setAttribute('role','alert')
   emailNotice.setAttribute('aria-live','polite')
-  email.appendChild(emailNotice)
+  emailWrap.appendChild(emailNotice)
 
   // --- Passwords ---
   const pw1L = document.createElement('label')
@@ -392,7 +380,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
   form.append(
     usernameL, usernameWrap, // usernameNotice is inside usernameWrap
     formNotice,
-    emailL, email,           // emailNotice is inside email
+    emailL, emailWrap,       // emailNotice is inside emailWrap
     pw1L, pw1,               // pw1Notice inside pw1
     pw2L, pw2,               // pw2Notice inside pw2
     submit,
