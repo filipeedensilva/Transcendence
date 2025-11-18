@@ -14,6 +14,7 @@ export interface User {
 	user_id: number;
 	username: string;
 	email: string;
+	password: string | null;
 	loginType: LoginTypes;
 	twoFASecret: string | null;
 	twoFAEnabled: boolean;
@@ -59,9 +60,9 @@ export interface New42UserInfo {
 }
 
 export interface UserCreationRequest {
-	usernameParam: string;
-	emailParam: string;
-	loginTypeParam: LoginTypes;
+	username: string;
+	email: string;
+	password: LoginTypes;
 }
 
 export class UserCreationError extends Error {

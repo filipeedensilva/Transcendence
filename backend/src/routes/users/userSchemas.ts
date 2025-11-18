@@ -7,6 +7,7 @@ export const userSchema = {
 		user_id: { type: 'integer' },
 		username: { type: 'string' },
 		email: { type: 'string' },
+		password: { type: 'string' },
 		loginType: { type: 'string', enum: LOGIN_TYPES },
 		alias: {
 			type: 'array',

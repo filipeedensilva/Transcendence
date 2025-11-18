@@ -11,6 +11,7 @@ const rowToUser = (row: UserRow): User => ({
 	user_id: row.user_id,
 	username: row.username,
 	email: row.email,
+	password: row.password ?? null,
 	loginType: row.loginType,
 	twoFASecret: row.twoFASecret ?? null,
 	twoFAEnabled: Boolean(row.twoFAEnabled),
@@ -43,13 +44,18 @@ export const createTournament = (name: string): Tournament => {
 	return tournament;
 }
 
-export const createUser = (username: string, email: string, loginType: LoginTypes): User => {
+export const createUser = (
+	username: string,
+	email: string,
+	password: string | null,
+	loginType: LoginTypes
+): User => {
 	const db = getDb();
 	const insertQuery = db.prepare(`
-		INSERT INTO users (username, email, loginType) VALUES (?, ?, ?)
+		INSERT INTO users (username, email, password, loginType) VALUES (?, ?, ?, ?)
 	`);
 	try {
-		const result: RunResult = insertQuery.run(username, email, loginType);
+		const result: RunResult = insertQuery.run(username, email, password, loginType);
 		const selectQuery = db.prepare(`SELECT * FROM users WHERE user_id = ?`);
 		const createdUser = selectQuery.get(Number(result.lastInsertRowid)) as UserRow | undefined;
 		if (!createdUser) {
@@ -269,7 +275,7 @@ export const testDatabase = (): void => {
 		i++;
 		const email = 'email' + i + '@test.com';
 		try {
-			const user = createUser(name, email, 'password');
+			const user = createUser(name, email, null, 'password');
 			console.log("Created user: ", user);
 		} catch (err) {
 			if (err instanceof UserCreationError) {
@@ -283,7 +289,7 @@ export const testDatabase = (): void => {
 	});
 
 	try {
-		const testUser: User = createUser("F3K", "filipeedensilva@gmail.com", 'password');
+		const testUser: User = createUser("F3K", "filipeedensilva@gmail.com", null, 'password');
 		console.log(testUser);
 	}
 	catch (error) {
@@ -297,7 +303,7 @@ export const testDatabase = (): void => {
 	}
 
 	try {
-		const testUser2: User = createUser("Queijoo", "jqueijo-@student.42lisboa.com", '42');
+		const testUser2: User = createUser("Queijoo", "jqueijo-@student.42lisboa.com", null, '42');
 		console.log(testUser2);
 	}
 	catch (error) {
@@ -311,7 +317,7 @@ export const testDatabase = (): void => {
 	}
 
 	try {
-		const testUser3: User = createUser("Queijooo", "joaoluissobral@gmail.com", 'google');
+		const testUser3: User = createUser("Queijooo", "joaoluissobral@gmail.com", null, 'google');
 		console.log(testUser3);
 	}
 	catch (error) {
