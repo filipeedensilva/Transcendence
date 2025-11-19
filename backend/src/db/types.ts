@@ -5,6 +5,7 @@ export type UserRow = {
 	username: string;
 	email: string;
 	loginType: LoginTypes;
+	password: string | null;
 	twoFASecret: string | null;
 	twoFAEnabled: number;
 	created_at: string;

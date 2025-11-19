@@ -130,10 +130,10 @@ export function divider(text: string): HTMLElement {
 }
 
 export function subtleAction(text: string, onClick: () => void): HTMLButtonElement {
-  const b = document.createElement('button')
-  b.type = 'button'
-  b.className = 'text-sm text-slate-300 hover:text-white underline underline-offset-4'
-  b.textContent = text
-  b.addEventListener('click', (e) => { e.stopPropagation(); onClick() })
-  return b
+  const actionButton = document.createElement('button')
+  actionButton.type = 'button'
+  actionButton.className = 'text-sm text-slate-300 hover:text-white underline underline-offset-4'
+  actionButton.textContent = text
+  actionButton.addEventListener('click', (e) => { e.stopPropagation(); onClick() })
+  return actionButton
 }

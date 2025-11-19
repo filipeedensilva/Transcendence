@@ -1,7 +1,7 @@
 import { FastifyInstance, RouteOptions, FastifyRequest, FastifyReply, FastifyPluginCallback } from 'fastify';
 import { UserCreationRequest, User, LoginRequest, UserCreationError  } from '../../domain/interfaces';
 import { createUser, getAllUsers, getUserByEmail, getUserByID, getUserByUsername } from '../../db/utils';
-import { LOGIN_TYPES, ValidationErrorCodes } from '../../domain/constants';
+import { LoginTypes, ValidationErrorCodes } from '../../domain/constants';
 
 // // Options for get all users
 const getAllUsersOpts = (app: FastifyInstance): RouteOptions => ({
@@ -61,17 +61,21 @@ const getUserByUsernameOpts: RouteOptions = {
 }
 
 // Register new user
-const userRegisterOpts: RouteOptions = {
+const userPasswordRegisterOpts: RouteOptions = {
 	method: 'POST',
-	url: '/auth/register',
+	url: '/auth/passwordSignup',
 	schema: {
 		body: {
 			type: 'object',
-			required: ['usernameParam', 'emailParam', 'loginTypeParam'],
+			required: ['username', 'email', 'password'],
 			properties: {
-				usernameParam: { type: 'string' },
-				emailParam: { type: 'string', format: 'email' },
-				loginTypeParam: { type: 'string', enum: LOGIN_TYPES },
+				username: {
+					type: 'string',
+					minLength: 3,
+					maxLength: 20,
+				},
+				email: { type: 'string', format: 'email' },
+				password: { type: 'string' }
 			},
 			additionalProperties: false
 		},
@@ -83,9 +87,9 @@ const userRegisterOpts: RouteOptions = {
 		}
 	},
 	handler: (req: FastifyRequest, reply: FastifyReply) => {
-		const { usernameParam, emailParam, loginTypeParam } = req.body as UserCreationRequest;
-		if (!usernameParam || !emailParam || !loginTypeParam) {
-			const errorParam: string = !usernameParam ? 'username' : !emailParam ? 'email' : 'loginType';
+		const { username, email, password } = req.body as UserCreationRequest;
+		if (!username || !email || !password) {
+			const errorParam: string = !username ? 'username' : !email ? 'email' : 'loginType';
 			const errorCode: ValidationErrorCodes = 'credentials';
 			return reply.code(400).send({
 				status: 'error',
@@ -94,13 +98,15 @@ const userRegisterOpts: RouteOptions = {
 			});
 		}
 		try {
-			const user: User = createUser(usernameParam, emailParam, loginTypeParam);
+			console.log(username);
+			const loginType: LoginTypes = 'password';
+			const user: User = createUser(username, email, password, loginType);
 			return reply.code(201).send({ status: 'ok', data: user });
 		} catch (error: unknown) {
 			if (error instanceof UserCreationError) {
 				return reply.code(409).send({ status: 'error', code: error.code, message: error.message });
 			}
-			return reply.code(500).send({ status: 'error', message: 'internal error' });
+			return reply.code(500).send({ status: 'error', code: 'unknown', message: 'internal error' });
 		}
 	}
 }
@@ -163,7 +169,7 @@ export const usersRoutes: FastifyPluginCallback = (app: FastifyInstance, _option
 
 	app.route(getCurrentUserOpts(app));
 
-	app.route(userRegisterOpts);
+	app.route(userPasswordRegisterOpts);
 	app.route(userPasswordLoginOpts);
 
 	done();
