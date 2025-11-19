@@ -7,7 +7,7 @@ import { LoginTypes, ValidationErrorCodes } from '../../domain/constants';
 const getAllUsersOpts = (app: FastifyInstance): RouteOptions => ({
 	method: 'GET',
 	url: '/users',
-	// onRequest: [app.jwtAuth],
+	onRequest: [app.jwtAuth],
 	schema: { response: { 200: { $ref: 'AllUsersResponse#' } } },
 	handler: (_req, reply) => reply.send({ status: 'ok', data: getAllUsers() })
 });
