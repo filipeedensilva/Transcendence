@@ -7,22 +7,30 @@ type NavigateFn = (view: View) => void
 type AuthCallback = (user: unknown) => void
 
 // Optional: read OAuth endpoints from env (or leave as '#')
+// TODO env logic
 const GOOGLE_OAUTH: string = import.meta.env.VITE_OAUTH_GOOGLE_URL ?? '/auth/google'
 const FORTYTWO_OAUTH: string = import.meta.env.VITE_OAUTH_42_URL ?? '/auth/42'
 
+// Helpers for visibility (used for notices & validation feedback)
 function show(el: HTMLElement) { el.classList.remove('hidden') }
-
 function hide(el: HTMLElement) { el.classList.add('hidden') }
+
+function createNotice(): HTMLElement {
+  const el = document.createElement('div')
+  el.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
+  el.setAttribute('role', 'alert')
+  el.setAttribute('aria-live', 'polite')
+  return el
+}
 
 function flash(el: HTMLElement, msg: string, ms = 1500) {
   el.textContent = msg
-  el.classList.remove('hidden')
-  // Also force display for safety (Tailwind v4 is fine, but this guarantees it):
+  show(el)
+  // Force display to ensure visibility in all build modes
   el.style.display = 'block'
-  // simple timer hide
   window.clearTimeout((el as any)._hideTimer)
   ;(el as any)._hideTimer = window.setTimeout(() => {
-    el.classList.add('hidden')
+    hide(el)
     el.style.display = 'none'
     el.textContent = ''
   }, ms)
@@ -75,10 +83,7 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
   const emailInputElement = emailWrap.querySelector('input') as HTMLInputElement
 
   // Inline notice under the email field
-  const emailNotice = document.createElement('div')
-  emailNotice.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
-  emailNotice.setAttribute('role','alert')
-  emailNotice.setAttribute('aria-live','polite')
+  const emailNotice = createNotice()
   emailWrap.appendChild(emailNotice)
 
   // Password
@@ -88,10 +93,7 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
   const passwordWrap = input({ id: 'password', type: 'password', placeholder: '••••••••', autoComplete: 'current-password', withToggle: true })
 
   // Inline notice under the password field
-  const pwNotice = document.createElement('div')
-  pwNotice.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
-  pwNotice.setAttribute('role','alert')
-  pwNotice.setAttribute('aria-live','polite')
+  const pwNotice = createNotice()
   passwordWrap.appendChild(pwNotice)
 
   const row = document.createElement('div')
@@ -197,10 +199,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
   const usernameInput = usernameWrap.querySelector('input') as HTMLInputElement
 
   // Inline notice under the username field
-  const usernameNotice = document.createElement('div')
-  usernameNotice.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
-  usernameNotice.setAttribute('role','alert')
-  usernameNotice.setAttribute('aria-live','polite')
+  const usernameNotice = createNotice()
   usernameWrap.appendChild(usernameNotice)
 
   // --- Email ---
@@ -211,10 +210,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
   const emailInput = emailWrap.querySelector('input') as HTMLInputElement
 
   // Inline notice under the email field
-  const emailNotice = document.createElement('div')
-  emailNotice.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
-  emailNotice.setAttribute('role','alert')
-  emailNotice.setAttribute('aria-live','polite')
+  const emailNotice = createNotice()
   emailWrap.appendChild(emailNotice)
 
   // --- Passwords ---
@@ -224,10 +220,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
   const pw1 = input({ id: 'pw1', type: 'password', placeholder: 'Create a password', autoComplete: 'new-password', withToggle: true })
 
   // Inline notice under pw1
-  const pw1Notice = document.createElement('div')
-  pw1Notice.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
-  pw1Notice.setAttribute('role','alert')
-  pw1Notice.setAttribute('aria-live','polite')
+  const pw1Notice = createNotice()
   pw1.appendChild(pw1Notice)
 
   const pw2L = document.createElement('label')
@@ -236,10 +229,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
   const pw2 = input({ id: 'pw2', type: 'password', placeholder: 'Re-type password', autoComplete: 'new-password', withToggle: true })
 
   // Inline notice under pw2
-  const pw2Notice = document.createElement('div')
-  pw2Notice.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
-  pw2Notice.setAttribute('role','alert')
-  pw2Notice.setAttribute('aria-live','polite')
+  const pw2Notice = createNotice()
   pw2.appendChild(pw2Notice)
 
   // --- Form-level notice (keeps used for success / global messages) ---
@@ -270,7 +260,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
     if (hadInvalid) {
       flash(usernameNotice, 'Allowed: a–z, 0–9, dot, underscore, hyphen')
     } else {
-      usernameNotice.classList.add('hidden')
+      hide(usernameNotice)
     }
   })
 
@@ -288,23 +278,23 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
       usernameInput.setSelectionRange(caret, caret)
       flash(usernameNotice, 'Allowed: a–z, 0–9, dot, underscore, hyphen')
     } else {
-      usernameNotice.classList.add('hidden')
+      hide(usernameNotice)
     }
   })
 
   // Email validation UX: no message while typing; show on blur if invalid
   emailInput.addEventListener('input', () => {
     // Hide any prior notice while user is typing
-    emailNotice.classList.add('hidden')
+    hide(emailNotice)
     emailNotice.textContent = ''
   })
   emailInput.addEventListener('blur', () => {
     const trimmedEmail = emailInput.value.trim()
     if (trimmedEmail && !EMAIL_STRICT.test(trimmedEmail)) {
       emailNotice.textContent = 'Enter a valid email address'
-      emailNotice.classList.remove('hidden')
+      show(emailNotice)
     } else {
-      emailNotice.classList.add('hidden')
+      hide(emailNotice)
       emailNotice.textContent = ''
     }
   })
@@ -330,7 +320,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
       emailInput.reportValidity()
       emailInput.setCustomValidity('')
       emailNotice.textContent = 'Enter a valid email address'
-      emailNotice.classList.remove('hidden')
+      show(emailNotice)
       return
     }
     if (!p1) { flash(pw1Notice, 'Enter a password'); return }
@@ -419,10 +409,7 @@ export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTML
   const aliasInput = aliasWrap.querySelector('input') as HTMLInputElement
 
   // Inline notice under the alias field
-  const aliasNotice = document.createElement('div')
-  aliasNotice.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
-  aliasNotice.setAttribute('role','alert')
-  aliasNotice.setAttribute('aria-live','polite')
+  const aliasNotice = createNotice()
   aliasWrap.appendChild(aliasNotice)
 
   const spaceRegex = / /g
@@ -446,7 +433,7 @@ export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTML
       aliasInput.setSelectionRange(newCaret, newCaret)
       flash(aliasNotice, 'Spaces are not allowed')
     } else {
-      aliasNotice.classList.add('hidden')
+      hide(aliasNotice)
     }
   })
 
