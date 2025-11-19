@@ -1,12 +1,19 @@
 import { loginWithPassword, signupWithPassword, createGuest } from '../api'
 import { input, checkbox, button, divider, subtleAction } from '@/ui/form'
+import { MESSAGES } from '@/domain/messages'
+import { validateEmail, validateUsername, validatePassword, validatePasswordMatch, validateAlias, USERNAME_FILTER, EMAIL_REGEX_STRICT } from '@/domain/validation'
+import type { User } from '@/domain/types'
 
 export type View = 'login' | 'signup' | 'guest'
 
 type NavigateFn = (view: View) => void
-type AuthCallback = (user: unknown) => void
+type AuthCallback = (user: User) => void
 
-// Optional: read OAuth endpoints from env (or leave as '#')
+export interface AuthContext {
+  onNavigate: NavigateFn
+  onAuthenticated: AuthCallback
+}
+
 // TODO env logic
 const GOOGLE_OAUTH: string = import.meta.env.VITE_OAUTH_GOOGLE_URL ?? '/auth/google'
 const FORTYTWO_OAUTH: string = import.meta.env.VITE_OAUTH_42_URL ?? '/auth/42'
@@ -107,8 +114,12 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
     setRememberFlag(remInput.checked);
   });
 
-  const forgot = subtleAction('Forgot password?', () => alert('Forgot password: TBD'))
-  forgot.addEventListener('click', (e) => { e.preventDefault(); alert('Forgot password: TBD') })
+  const formNotice = createNotice()
+  formNotice.className = 'text-center text-xs text-red-500 min-h-[1rem] hidden'
+  const forgot = subtleAction('Forgot password?', () => {
+    flash(formNotice, MESSAGES.FORGOT_PASSWORD_PLACEHOLDER, 2500)
+  })
+  forgot.addEventListener('click', (e) => { e.preventDefault(); flash(formNotice, MESSAGES.FORGOT_PASSWORD_PLACEHOLDER, 2500) })
   row.append(rem, forgot)
 
   const signIn = button('Sign In', 'solid')
@@ -119,10 +130,10 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
     const emailVal = emailInputElement?.value?.trim() ?? ''
     const pass = (passwordWrap.querySelector('input') as HTMLInputElement)?.value ?? ''
 
-    // per-field validation -> flash under related input
-    if (!emailVal) { flash(emailNotice, 'Enter your email address'); return }
-    if (!emailInputElement.checkValidity()) { flash(emailNotice, 'Enter a valid email address'); return }
-    if (!pass) { flash(pwNotice, 'Enter your password'); return }
+    const emailErr = validateEmail(emailVal)
+    if (emailErr) { flash(emailNotice, emailErr); return }
+    const pwErr = validatePassword(pass)
+    if (pwErr) { flash(pwNotice, pwErr); return }
 
     signIn.disabled = true
     const originalText = signIn.textContent
@@ -131,7 +142,7 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
     try {
       const res = await loginWithPassword(emailVal, pass)
       if (!res.ok) {
-        let msg = 'Login failed.'
+        let msg = MESSAGES.LOGIN_FAILED
         try {
           const body = await res.json()
           if (body && typeof body.message === 'string') msg = body.message
@@ -141,10 +152,12 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
       }
       const data = await res.json()
       const user = data.user ?? data
+      console.log(data);
+      console.log(user);
       onAuthenticated(user)
     } catch (err) {
       console.error(err)
-      flash(pwNotice, 'Network error. Is the backend running?')
+      flash(pwNotice, MESSAGES.NETWORK_ERROR)
     } finally {
       signIn.disabled = false
       signIn.textContent = originalText
@@ -172,7 +185,7 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
   const play   = subtleAction('Play',    () => onNavigate('guest'))
   l2.append(play)
 
-  form.append(emailLabel, emailWrap, pwLabel, passwordWrap, row, signIn)
+  form.append(emailLabel, emailWrap, pwLabel, passwordWrap, row, formNotice, signIn)
   footer.append(l1, l2)
   card.append(form, or, oauthRow, footer)
   return card
@@ -238,8 +251,8 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
   formNotice.setAttribute('role','alert')
   formNotice.setAttribute('aria-live','polite')
 
-  const usernameFilter = /[^a-z0-9._-]/g
-  const EMAIL_STRICT = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+  const usernameFilter = USERNAME_FILTER
+  const EMAIL_STRICT = EMAIL_REGEX_STRICT
 
   // username live normalization (keeps using usernameNotice)
   usernameInput.addEventListener('compositionstart', () => { /* noop - composition handled implicitly */ })
@@ -258,7 +271,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
     }
 
     if (hadInvalid) {
-      flash(usernameNotice, 'Allowed: a–z, 0–9, dot, underscore, hyphen')
+      flash(usernameNotice, MESSAGES.USERNAME_ALLOWED_HELP)
     } else {
       hide(usernameNotice)
     }
@@ -276,7 +289,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
       const caret = left.replace(usernameFilter, '').length
       usernameInput.value = filtered
       usernameInput.setSelectionRange(caret, caret)
-      flash(usernameNotice, 'Allowed: a–z, 0–9, dot, underscore, hyphen')
+      flash(usernameNotice, MESSAGES.USERNAME_ALLOWED_HELP)
     } else {
       hide(usernameNotice)
     }
@@ -291,7 +304,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
   emailInput.addEventListener('blur', () => {
     const trimmedEmail = emailInput.value.trim()
     if (trimmedEmail && !EMAIL_STRICT.test(trimmedEmail)) {
-      emailNotice.textContent = 'Enter a valid email address'
+      emailNotice.textContent = MESSAGES.EMAIL_INVALID
       show(emailNotice)
     } else {
       hide(emailNotice)
@@ -309,23 +322,22 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
     const p2 = (pw2.querySelector('input') as HTMLInputElement)?.value ?? ''
 
     // per-field validation -> flash under the related input
-    if (!username) { flash(usernameNotice, 'Choose a username'); return }
-    if (username.length < 3) { flash(usernameNotice, 'Username must be at least 3 characters'); return }
-    if (username.length > 20) { flash(usernameNotice, 'Username must be at most 20 characters'); return }
-    if (usernameFilter.test(username)) { flash(usernameNotice, 'Username contains invalid characters. Allowed: a–z 0–9 . _ -'); return }
-    if (!emailVal) { flash(emailNotice, 'Enter an email address'); return }
-    if (!EMAIL_STRICT.test(emailVal)) {
+    const userErr = validateUsername(username)
+    if (userErr) { flash(usernameNotice, userErr); return }
+    const emailErr = validateEmail(emailVal)
+    if (emailErr) {
       // Use native tooltip and our inline message; then clear custom validity
       emailInput.setCustomValidity('Enter a valid email address')
       emailInput.reportValidity()
       emailInput.setCustomValidity('')
-      emailNotice.textContent = 'Enter a valid email address'
+      emailNotice.textContent = emailErr
       show(emailNotice)
       return
     }
-    if (!p1) { flash(pw1Notice, 'Enter a password'); return }
-    if (p1 !== p2) { flash(pw2Notice, 'Passwords do not match'); return }
-    if (p1.length < 6) { flash(pw1Notice, 'Password must be at least 6 characters'); return }
+    const pwErr = validatePassword(p1)
+    if (pwErr) { flash(pw1Notice, pwErr); return }
+    const matchErr = validatePasswordMatch(p1, p2)
+    if (matchErr) { flash(pw2Notice, matchErr); return }
 
     submit.disabled = true
     const originalText = submit.textContent
@@ -335,13 +347,13 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
       const res = await signupWithPassword(username, emailVal, p1)
 
       if (!res.ok) {
-        let fallback = 'Signup failed.'
+        let fallback = MESSAGES.SIGNUP_FAILED
         try {
           const body = await res.json()
           const code = body?.code as string | undefined
           const msg = typeof body?.message === 'string' ? body.message : fallback
-          if (res.status === 409 && code === 'email') { flash(emailNotice, msg || 'Email already exists'); return }
-          if (res.status === 409 && code === 'username') { flash(usernameNotice, msg || 'Username already exists'); return }
+          if (res.status === 409 && code === 'email') { flash(emailNotice, msg || MESSAGES.EMAIL_EXISTS); return }
+          if (res.status === 409 && code === 'username') { flash(usernameNotice, msg || MESSAGES.USERNAME_EXISTS); return }
           flash(formNotice, msg, 2500)
           return
         } catch {
@@ -352,12 +364,14 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 
       const data = await res.json()
       const user = data.user ?? data
+      console.log(data);
+      console.log(user);
 
       // ✅ tell main.ts that signup succeeded, treat as logged in
       onAuthenticated(user)
     } catch (err) {
       console.error(err)
-      flash(formNotice, 'Network error. Is the backend running?', 2500)
+      flash(formNotice, MESSAGES.NETWORK_ERROR, 2500)
     } finally {
       submit.disabled = false
       submit.textContent = originalText
@@ -394,8 +408,8 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 }
 
 type GuestViewProps = {
-  onNavigate: (v: View) => void
-  onAuthenticated: (user: any) => void
+  onNavigate: NavigateFn
+  onAuthenticated: AuthCallback
 }
 
 export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTMLElement {
@@ -431,7 +445,7 @@ export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTML
       const newCaret = left.replace(spaceRegex, '').length
       aliasInput.value = filtered
       aliasInput.setSelectionRange(newCaret, newCaret)
-      flash(aliasNotice, 'Spaces are not allowed')
+      flash(aliasNotice, MESSAGES.ALIAS_SPACES_NOT_ALLOWED)
     } else {
       hide(aliasNotice)
     }
@@ -440,8 +454,8 @@ export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTML
   const start = button('Play', 'solid')
   start.addEventListener('click', async () => {
     const val = aliasInput.value.trim()
-    if (!val) { flash(aliasNotice, 'Pick an alias to play'); return }
-    if (/\s/.test(val)) { flash(aliasNotice, 'Alias cannot contain spaces'); return }
+    const aliasErr = validateAlias(val)
+    if (aliasErr) { flash(aliasNotice, aliasErr); return }
 
     start.disabled = true
     const originalText = start.textContent
@@ -451,7 +465,7 @@ export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTML
       const res = await createGuest(val)
 
       if (!res.ok) {
-        let msg = 'Could not create guest.'
+        let msg = MESSAGES.GUEST_FAILED
         try {
           const body = await res.json()
           if (body && typeof body.message === 'string') {
@@ -471,7 +485,7 @@ export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTML
       onAuthenticated(user)
     } catch (err) {
       console.error(err)
-      flash(aliasNotice, 'Network error. Is the backend running?', 2500)
+      flash(aliasNotice, MESSAGES.NETWORK_ERROR, 2500)
     } finally {
       start.disabled = false
       start.textContent = originalText
@@ -485,4 +499,18 @@ export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTML
 
   card.append(aliasL, aliasWrap, start, back)
   return card
+}
+
+// View registry (simple state machine map)
+export const authViews: Record<View, (context: AuthContext) => HTMLElement> = {
+  login: (context) => LoginView(context),
+  signup: (context) => SignupView(context),
+  guest: (context) => GuestView(context),
+}
+
+export function renderAuthView(container: HTMLElement, view: View, context: AuthContext) {
+  const fn = authViews[view]
+  if (!fn) throw new Error(`Unknown auth view: ${view}`)
+  container.innerHTML = ''
+  container.append(fn(context))
 }
