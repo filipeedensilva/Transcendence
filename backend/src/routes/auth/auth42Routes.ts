@@ -46,7 +46,7 @@ export function fortyTwoAuthRoutes(app: FastifyInstance) {
 				}
 
 				const jwtToken = app.jwt.sign(
-					{ id: user.user_id, name: user.username, email: user.email },
+					{ id: user.user_id, name: user.username, email: user.email, loginType: '42' },
 					{ expiresIn: '1h' }
 				);
 				return reply.setCookie('jwt', jwtToken, {

@@ -7,7 +7,7 @@ import fastifyOauth2 from '@fastify/oauth2';
 import { indexRoutes } from './routes/index';
 import { testInfoResponse, errorResponse, validationErrorResponse } from './routes/indexSchemas';
 import { getAllTournamentsResponse, tournamentSchema, getTournamentResponse } from './routes/tournaments/tournamentSchemas';
-import { userSchema, getAllUsersResponse, getUserResponse, duplicateUserResponse } from './routes/users/userSchemas';
+import { userSchema, getAllUsersResponse, getUserResponse, duplicateUserResponse, getCurrentUserResponse } from './routes/users/userSchemas';
 import { tournamentRoutes } from './routes/tournaments/tournamentRoutes';
 import { usersRoutes } from './routes/users/userRoutes';
 import { newGoogleUserInfo, noUserResponse, getGoogleUserResponse } from './routes/auth/authGoogleSchemas';
@@ -125,6 +125,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	app.addSchema(getTournamentResponse);
 	app.addSchema(getAllUsersResponse);
 	app.addSchema(getUserResponse);
+	app.addSchema(getCurrentUserResponse);
 	app.addSchema(errorResponse);
 	app.addSchema(testInfoResponse);
 	app.addSchema(validationErrorResponse);

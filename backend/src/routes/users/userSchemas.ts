@@ -16,7 +16,7 @@ export const userSchema = {
 		},
 		created_at: { type: 'string' }
 	},
-	required: ['user_id', 'username', 'email', 'loginType', 'alias', 'created_at'],
+	required: ['user_id', 'username', 'email', 'loginType'],
 	additionalProperties: false
 };
 
@@ -28,6 +28,17 @@ export const getUserResponse = {
 		data: { $ref: 'User#' }
 	},
 	required: ['status', 'data'],
+	additionalProperties: false
+}
+
+export const getCurrentUserResponse = {
+	$id: 'CurrentUserResponse',
+	type: 'object',
+	properties: {
+		status: { type: 'string' },
+		user: { $ref: 'User#' }
+	},
+	required: ['status', 'user'],
 	additionalProperties: false
 }
 

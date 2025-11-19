@@ -56,7 +56,39 @@ export function DashboardView(deps: DashboardDeps = {}): HTMLElement {
   chips.append(pill('ELO 1240'), pill('W 18'), pill('L 7'))
   info.append(name, chips)
 
-  top.append(img, info)
+	// LOGOUT BUTTON — redirects to login page after success
+  const logoutBtn = document.createElement('button')
+  logoutBtn.textContent = 'Logout'
+  logoutBtn.className = 'absolute top-4 right-4 px-4 py-2 text-sm font-medium rounded-lg bg-red-900/40 hover:bg-red-900/60 text-red-200 border border-red-800/60 transition-all'
+  logoutBtn.title = 'Log out and return to login'
+
+  logoutBtn.addEventListener('click', async () => {
+    if (!confirm('Log out and return to login?')) return
+
+    try {
+      const res = await fetch('/auth/logout', {
+        method: 'POST',
+        credentials: 'include'
+      })
+
+      if (res.ok) {
+        // SUCCESS → redirect to login page
+        window.location.href = '/login'   // ← change to your actual login route
+        // or: window.location.href = '/' 
+        // or: window.location.replace('/login')
+      } else {
+        alert('Logout failed — but clearing cookie anyway')
+        document.cookie = 'jwt=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT; Secure; HttpOnly; SameSite=Lax'
+        window.location.href = '/login'
+      }
+    } catch (err) {
+      // Network error? Force clear and redirect anyway
+      document.cookie = 'jwt=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT; Secure; HttpOnly; SameSite=Lax'
+      window.location.href = '/login'
+    }
+  })
+
+  top.append(img, info, logoutBtn);
 
   // ---------- Latest tournament ----------
   const tour = Card()
