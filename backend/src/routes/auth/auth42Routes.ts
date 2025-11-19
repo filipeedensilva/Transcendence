@@ -49,7 +49,13 @@ export function fortyTwoAuthRoutes(app: FastifyInstance) {
 					{ id: user.user_id, name: user.username, email: user.email },
 					{ expiresIn: '1h' }
 				);
-				return reply.code(200).send({ status: 'ok', data: user, token: jwtToken});
+				return reply.setCookie('jwt', jwtToken, {
+					path: '/',
+					httpOnly: true,
+					secure: true,
+					sameSite: 'strict',
+					maxAge: 60 * 60,
+				}).redirect('https://localhost:443/dashboard');
 			} catch (error) {
 				req.server.log.error(error);
 				return reply.status(500).send({ status: 'error', message: error});

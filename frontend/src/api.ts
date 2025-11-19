@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000'
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:443'
 
 export async function loginWithPassword(email: string, password: string) {
   return fetch(API_BASE + '/auth/login', {
