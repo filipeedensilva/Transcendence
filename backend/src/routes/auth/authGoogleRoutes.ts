@@ -1,4 +1,4 @@
-import { FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
+import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { OAuth2Client } from 'google-auth-library';
 import { getUserByEmail } from '../../db/utils';
 import { NewGoogleUserInfo, User } from '../../domain/interfaces';
@@ -61,10 +61,16 @@ export function googleAuthRoutes(app: FastifyInstance) {
 				}
 				// TODO: Figure out what to do with token in backend
 				const jwtToken = app.jwt.sign(
-					{ id: user.user_id, name: user.username, email: user.email },
+					{ id: user.user_id, name: user.username, email: user.email },                    
 					{ expiresIn: '1h' }
 				);
-				return reply.code(200).send({ status: 'ok', data: user, token: jwtToken});
+				return reply.setCookie('jwt', jwtToken, {
+					path: '/',
+					httpOnly: true,
+					secure: true,
+					sameSite: 'strict',
+					maxAge: 60 * 60,
+				}).redirect('https://localhost:443/dashboard');
 			} catch (error) {
 				app.log.error(error);
 				return reply.status(500).send({ status: "error", message: "OAuth callback failed" });

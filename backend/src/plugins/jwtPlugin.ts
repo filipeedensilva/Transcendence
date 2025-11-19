@@ -7,7 +7,13 @@ export default fp(async function jwtAuthPlugin(app: FastifyInstance) {
 	if (!secret) {
 		throw new Error("JWT_SECRET is required");
 	}
-	app.register(jwt, { secret });
+	app.register(jwt, {
+		secret,
+		cookie: {
+			cookieName: 'jwt',
+			signed: false,
+		},
+	});
 
 	app.decorate("jwtAuth", async (request: FastifyRequest, reply: FastifyReply) => {
 		try {

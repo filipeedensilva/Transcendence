@@ -330,6 +330,20 @@ export const testDatabase = (): void => {
 		}
 	}
 
+	try {
+		const testUser3: User = createUser("feden-pe", "feden-pe@student.42lisboa.com", '42');
+		console.log(testUser3);
+	}
+	catch (error) {
+		if (error instanceof UserCreationError) {
+			console.log(`[UserCreationError:${error.code}] Queijooo -> ${error.message}`);
+		} else if (error instanceof Error) {
+			console.error('Unexpected error creating user Queijooo:', error.message);
+		} else {
+			console.error('Unknown error creating user Queijooo:', error);
+		}
+	}
+
 	// Add users to tournament
 	const tournament = getTournamentByName(tournamentName);
 	if (tournament) {
