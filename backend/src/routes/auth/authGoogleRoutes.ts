@@ -61,7 +61,7 @@ export function googleAuthRoutes(app: FastifyInstance) {
 				}
 				// TODO: Figure out what to do with token in backend
 				const jwtToken = app.jwt.sign(
-					{ id: user.user_id, name: user.username, email: user.email },                    
+					{ user_id: user.user_id, username: user.username, email: user.email, loginType: 'Google' },
 					{ expiresIn: '1h' }
 				);
 				return reply.setCookie('jwt', jwtToken, {
@@ -76,5 +76,13 @@ export function googleAuthRoutes(app: FastifyInstance) {
 				return reply.status(500).send({ status: "error", message: "OAuth callback failed" });
 			}
 		}
+	});
+	app.post('/logout', (request, reply) => {
+		reply.clearCookie('jwt', {
+			path: '/',
+			httpOnly: true,
+			secure: true,
+			sameSite: 'strict',
+		}).send({ status: 'ok', message: 'Logged out' });
 	});
 }

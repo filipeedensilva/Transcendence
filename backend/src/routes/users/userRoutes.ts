@@ -7,9 +7,17 @@ import { LOGIN_TYPES, ValidationErrorCodes } from '../../domain/constants';
 const getAllUsersOpts = (app: FastifyInstance): RouteOptions => ({
 	method: 'GET',
 	url: '/users',
-	onRequest: [app.jwtAuth],
+	preHandler: [app.jwtAuth],
 	schema: { response: { 200: { $ref: 'AllUsersResponse#' } } },
 	handler: (_req, reply) => reply.send({ status: 'ok', data: getAllUsers() })
+});
+
+const getCurrentUserOpts = (app: FastifyInstance): RouteOptions => ({
+	method: 'GET',
+	url: '/me',
+	preHandler: [app.jwtAuth],
+	schema: { response: { 200: { $ref: 'CurrentUserResponse#' } } },
+	handler: (req, reply) => reply.send({ status: 'ok', user: req.user })
 });
 
 // Get user by ID
@@ -152,6 +160,8 @@ export const usersRoutes: FastifyPluginCallback = (app: FastifyInstance, _option
 	app.route<{ Params: { id: string } }>(getUserByIdOpts);
 	// Get by username
 	app.route<{ Params: { username: string } }>(getUserByUsernameOpts);
+
+	app.route(getCurrentUserOpts(app));
 
 	app.route(userRegisterOpts);
 	app.route(userPasswordLoginOpts);

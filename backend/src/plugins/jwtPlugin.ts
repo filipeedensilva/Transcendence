@@ -17,8 +17,9 @@ export default fp(async function jwtAuthPlugin(app: FastifyInstance) {
 
 	app.decorate("jwtAuth", async (request: FastifyRequest, reply: FastifyReply) => {
 		try {
-			const decoded = await request.jwtVerify();
-			console.log(decoded);
+			const payload = await request.jwtVerify();
+			console.log(payload);
+			request.user = payload;
 		} catch {
 			reply.status(401).send({ message: "Unauthorized" });
 		}
