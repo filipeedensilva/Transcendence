@@ -1,8 +1,9 @@
 import { loginWithPassword, signupWithPassword, createGuest } from '../api'
 import { input, checkbox, button, divider, subtleAction } from '@/ui/form'
 import { MESSAGES } from '@/domain/messages'
-import { validateEmail, validateUsername, validatePassword, validatePasswordMatch, validateAlias, USERNAME_FILTER, EMAIL_REGEX_STRICT } from '@/domain/validation'
+import { validateEmail, validateUsername, validatePassword, validatePasswordMatch, validateAlias, USERNAME_FILTER, EMAIL_REGEX_STRICT } from '@/domain/validation_utils'
 import type { User } from '@/domain/types'
+import { extractUser } from '@/domain/utils'
 
 export type View = 'login' | 'signup' | 'guest'
 
@@ -151,9 +152,10 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
         return
       }
       const data = await res.json()
-      const user = data.user ?? data
+      const user: User | null = extractUser(data);
       console.log(data);
       console.log(user);
+      if (!user) { flash(pwNotice, MESSAGES.LOGIN_FAILED); return }
       onAuthenticated(user)
     } catch (err) {
       console.error(err)
@@ -362,11 +364,11 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
         }
       }
 
-      const data = await res.json()
-      const user = data.user ?? data
+      const data = await res.json();
+      const user: User | null = extractUser(data);
       console.log(data);
       console.log(user);
-
+      if (!user) { flash(formNotice, MESSAGES.SIGNUP_FAILED, 2500); return }
       // ✅ tell main.ts that signup succeeded, treat as logged in
       onAuthenticated(user)
     } catch (err) {
@@ -479,7 +481,10 @@ export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTML
       }
 
       const data = await res.json()
-      const user = data.user ?? data
+      const user: User | null = extractUser(data);
+      console.log(data);
+      console.log(user);
+      if (!user) { flash(aliasNotice, MESSAGES.GUEST_FAILED, 2500); return }
 
       // ✅ Tell main.ts: guest session is ready, treat as logged-in user
       onAuthenticated(user)
