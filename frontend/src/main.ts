@@ -3,13 +3,7 @@ import { LoginView, SignupView, GuestView, View as AuthView } from '@/pages/auth
 import { DashboardView } from '@/pages/dashboard'
 import { UserPageView } from '@/pages/user'
 import { GamePageView } from '@/pages/game'
-
-type User = {
-  id: number;
-  username: string;
-  email: string;
-  avatarUrl?: string;
-};
+import type { User } from '@/domain/types'
 
 let currentUser: User | null = null;
 
@@ -83,6 +77,7 @@ function initialView(): AppView {
     const remembered = getRemember() ? getLastAuthView() : null
     return (remembered ?? 'login') as AppView
   }
+  return 'login'
 }
 
 let current: AppView = initialView()
@@ -134,23 +129,18 @@ function render() {
 
     case 'dashboard':
       el = DashboardView({
-        user: currentUser,
-        onNavigate: navigate,
+        username: currentUser?.username,
       })
       break
 
     case 'me':
       el = UserPageView({
-        user: currentUser,
-        onNavigate: navigate,
+        username: currentUser?.username,
       })
       break
 
     case 'game':
-      el = GamePageView({
-        user: currentUser,
-        onNavigate: navigate,
-      })
+      el = GamePageView()
       break
 
     default:
