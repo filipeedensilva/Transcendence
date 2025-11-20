@@ -2,58 +2,58 @@ export function input(opts: {
   id: string; type?: string; placeholder?: string; autoComplete?: string;
   withToggle?: boolean;                 // show “eye” button for password
 }): HTMLElement {
-  const w = document.createElement('div')
-  w.className = 'relative'
+  const wrapper = document.createElement('div')
+  wrapper.className = 'relative'
 
-  const el = document.createElement('input')
-  el.id = opts.id
-  el.type = opts.type ?? 'text'
-  el.placeholder = opts.placeholder ?? ''
-  if (opts.autoComplete) el.autocomplete = opts.autoComplete
-  el.className =
+  const inputEl = document.createElement('input')
+  inputEl.id = opts.id
+  inputEl.type = opts.type ?? 'text'
+  inputEl.placeholder = opts.placeholder ?? ''
+  if (opts.autoComplete) inputEl.autocomplete = opts.autoComplete
+  inputEl.className =
     'w-full rounded-xl bg-slate-800/60 border border-slate-700/60 ' +
     'px-3 py-2 text-slate-100 placeholder:text-slate-400 ' +
     'focus:outline-none focus:ring-2 focus:ring-brand'
 
-  w.appendChild(el)
+  wrapper.appendChild(inputEl)
 
   if (opts.withToggle && (opts.type ?? '') === 'password') {
-    const btn = document.createElement('button')
-    btn.type = 'button'
-    btn.setAttribute('aria-label', 'Toggle password visibility')
-    btn.className =
+    const toggleBtn = document.createElement('button')
+    toggleBtn.type = 'button'
+    toggleBtn.setAttribute('aria-label', 'Toggle password visibility')
+    toggleBtn.className =
       'absolute inset-y-0 right-2 my-auto rounded-md px-2 text-slate-300 hover:text-white'
-    btn.textContent = '👁'
-    btn.addEventListener('click', () => {
-      el.type = el.type === 'password' ? 'text' : 'password'
+    toggleBtn.textContent = '👁'
+    toggleBtn.addEventListener('click', () => {
+      inputEl.type = inputEl.type === 'password' ? 'text' : 'password'
     })
-    w.appendChild(btn)
+    wrapper.appendChild(toggleBtn)
   }
 
-  return w
+  return wrapper
 }
 
 export function checkbox(id: string, label: string): HTMLElement {
-  const w = document.createElement('label')
-  w.className = 'flex items-center gap-2 select-none text-sm'
-  const cb = document.createElement('input')
-  cb.type = 'checkbox'
-  cb.id = id
-  cb.className = 'size-4 accent-brand'
-  const span = document.createElement('span')
-  span.textContent = label
-  w.append(cb, span)
-  return w
+  const labelWrapper = document.createElement('label')
+  labelWrapper.className = 'flex items-center gap-2 select-none text-sm'
+  const checkboxEl = document.createElement('input')
+  checkboxEl.type = 'checkbox'
+  checkboxEl.id = id
+  checkboxEl.className = 'size-4 accent-brand'
+  const labelSpan = document.createElement('span')
+  labelSpan.textContent = label
+  labelWrapper.append(checkboxEl, labelSpan)
+  return labelWrapper
 }
 
 export function button(text: string, style: 'solid'|'ghost'='solid'): HTMLButtonElement {
-  const b = document.createElement('button')
-  b.type = 'button'
-  b.textContent = text
-  b.className = style === 'solid'
+  const btnEl = document.createElement('button')
+  btnEl.type = 'button'
+  btnEl.textContent = text
+  btnEl.className = style === 'solid'
     ? 'w-full rounded-xl bg-brand hover:bg-brand-600 px-4 py-2 font-medium transition'
     : 'w-full rounded-xl border border-slate-700/70 px-4 py-2 hover:bg-slate-800/60'
-  return b
+  return btnEl
 }
 
 export function iconButton(
@@ -73,60 +73,60 @@ export function iconButton(
     fontSize = 'md',
   } = opts
 
-  const b = document.createElement('button')
-  b.type = 'button'
-  b.setAttribute('aria-label', aria)
+  const buttonEl = document.createElement('button')
+  buttonEl.type = 'button'
+  buttonEl.setAttribute('aria-label', aria)
 
   // Base visuals
-  const base =
+  const baseClasses =
     'inline-grid place-items-center rounded-lg transition leading-none ' +
     (style === 'solid'
       ? 'bg-brand hover:bg-brand-600'
       : 'border border-slate-700/70 hover:bg-slate-800/60')
 
   // Map presets → Tailwind sizes (approx px: sm~32, md~36, lg~72)
-  const presetToClass = (v: 'sm'|'md'|'lg', axis: 'w'|'h') =>
-    v === 'sm' ? `${axis}-8`
-    : v === 'md' ? `${axis}-9`
-    :             `${axis}-[72px]`
+  const presetToClass = (size: 'sm'|'md'|'lg', axis: 'w'|'h') =>
+    size === 'sm' ? (axis === 'w' ? 'w-8' : 'h-8')
+    : size === 'md' ? (axis === 'w' ? 'w-9' : 'h-9')
+    :                (axis === 'w' ? 'w-[72px]' : 'h-[72px]')
 
   // Apply width/height (Tailwind class for presets, inline px for numbers)
-  let wClass = '', hClass = ''
-  if (typeof width === 'number')  b.style.width  = `${width}px`
-  else                            wClass = presetToClass(width, 'w')
+  let widthClass = '', heightClass = ''
+  if (typeof width === 'number')  buttonEl.style.width  = `${width}px`
+  else                            widthClass = presetToClass(width, 'w')
 
-  if (typeof height === 'number') b.style.height = `${height}px`
-  else                            hClass = presetToClass(height, 'h')
+  if (typeof height === 'number') buttonEl.style.height = `${height}px`
+  else                            heightClass = presetToClass(height, 'h')
 
   // Font size
-  let fClass = ''
+  let fontClass = ''
   if (typeof fontSize === 'number') {
-    b.style.fontSize = `${fontSize}px`
-    b.style.lineHeight = '1'
+    buttonEl.style.fontSize = `${fontSize}px`
+    buttonEl.style.lineHeight = '1'
   } else {
-    fClass = fontSize === 'sm' ? 'text-sm'
-          : fontSize === 'md' ? 'text-base'
-          :                     'text-3xl'
+    fontClass = fontSize === 'sm' ? 'text-sm'
+              : fontSize === 'md' ? 'text-base'
+              :                     'text-3xl'
   }
 
-  b.className = `${base} ${wClass} ${hClass} ${fClass}`.trim()
-  b.textContent = icon
-  return b
+  buttonEl.className = `${baseClasses} ${widthClass} ${heightClass} ${fontClass}`.trim()
+  buttonEl.textContent = icon
+  return buttonEl
 }
 
 export function dangerButton(text: string): HTMLButtonElement {
-  const b = document.createElement('button')
-  b.type = 'button'
-  b.textContent = text
-  b.className = 'rounded-xl px-4 py-2 font-medium transition bg-red-600 hover:bg-red-500 text-white'
-  return b
+  const dangerBtn = document.createElement('button')
+  dangerBtn.type = 'button'
+  dangerBtn.textContent = text
+  dangerBtn.className = 'rounded-xl px-4 py-2 font-medium transition bg-red-600 hover:bg-red-500 text-white'
+  return dangerBtn
 }
 
 export function divider(text: string): HTMLElement {
-  const row = document.createElement('div')
-  row.className = 'flex items-center gap-4 text-sm text-slate-400'
-  row.innerHTML = `<span class="grow h-px bg-slate-700/60"></span>${text}<span class="grow h-px bg-slate-700/60"></span>`
-  return row
+  const dividerEl = document.createElement('div')
+  dividerEl.className = 'flex items-center gap-4 text-sm text-slate-400'
+  dividerEl.innerHTML = `<span class="grow h-px bg-slate-700/60"></span>${text}<span class="grow h-px bg-slate-700/60"></span>`
+  return dividerEl
 }
 
 export function subtleAction(text: string, onClick: () => void): HTMLButtonElement {
@@ -137,3 +137,4 @@ export function subtleAction(text: string, onClick: () => void): HTMLButtonEleme
   actionButton.addEventListener('click', (e) => { e.stopPropagation(); onClick() })
   return actionButton
 }
+// ...existing code...

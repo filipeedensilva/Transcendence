@@ -3,6 +3,7 @@ import { LoginView, SignupView, GuestView, View as AuthView } from '@/pages/auth
 import { DashboardView } from '@/pages/dashboard'
 import { UserPageView } from '@/pages/user'
 import { GamePageView } from '@/pages/game'
+import { LobbyView } from '@/pages/lobby'
 import type { User } from '@/domain/types'
 
 let currentUser: User | null = null;
@@ -10,7 +11,7 @@ let currentUser: User | null = null;
 const root = document.getElementById('app') as HTMLDivElement
 
 // ---------------- Router types ----------------
-type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'me' | 'game'
+type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'me' | 'game' | 'lobby'
 
 const routes: Record<AppView, string> = {
   login: '/login',
@@ -18,7 +19,8 @@ const routes: Record<AppView, string> = {
   guest: '/guest',
   dashboard: '/dashboard',
   me: '/user',
-  game: '/game'
+  game: '/game',
+  lobby: '/lobby'
 }
 
 /**
@@ -138,6 +140,19 @@ function render() {
         username: currentUser?.username,
       })
       break
+
+    case 'lobby':
+      el = LobbyView({
+        code: sessionStorage.getItem('pendingLobbyCode') || undefined,
+        meIsHost: true, // or false for joiner
+        onStart: ({maxScore, difficulty}) => {
+          console.log('START', {maxScore, difficulty})
+          navigate('game')
+        },
+        onLeave: () => navigate('dashboard'),
+      })
+    break
+
 
     case 'game':
       el = GamePageView()
