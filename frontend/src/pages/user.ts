@@ -1,6 +1,7 @@
 // src/pages/user.ts
 import { input, button, iconButton } from '@/ui/form'
 import { BrandBox } from '@/ui/brand'
+import { messageKeyTranslator } from '@/i18n'
 
 export type UserDeps = {
   username?: string
@@ -20,7 +21,6 @@ function Card(): HTMLElement {
   c.className = 'card p-6'
   return c
 }
-
 
 function Section(title: string): HTMLElement {
   const s = document.createElement('section')
@@ -49,13 +49,17 @@ export function UserPageView(deps: UserDeps = {}): HTMLElement {
   const img = document.createElement('img')
   img.className = 'size-40 rounded-2xl object-cover ring-2 ring-white/10'
   img.src = deps.avatarUrl ?? '' // TODO: load from backend
-  img.alt = 'User avatar'
+  img.alt = messageKeyTranslator('USER_AVATAR_ALT')
   // Overlay icon (click to "change")
-  const cam = iconButton('📷', 'Change avatar', { style: 'ghost', width: 'md', height: 'md' })
-  cam.classList.add('absolute','right-2','bottom-2','shadow')
+  const cam = iconButton('📷', messageKeyTranslator('USER_CHANGE_AVATAR_ARIA'), {
+    style: 'ghost',
+    width: 'md',
+    height: 'md',
+  })
+  cam.classList.add('absolute', 'right-2', 'bottom-2', 'shadow')
   cam.addEventListener('click', () => {
     // TODO: open file picker & upload to backend
-    alert('Change avatar clicked (TODO: integrate backend upload)')
+    alert(messageKeyTranslator('USER_CHANGE_AVATAR_ALERT'))
   })
   avatarWrap.append(img, cam)
 
@@ -67,9 +71,13 @@ export function UserPageView(deps: UserDeps = {}): HTMLElement {
 
   const aliasText = document.createElement('div')
   aliasText.className = 'text-2xl font-bold break-all'
-  aliasText.textContent = deps.username ?? 'PlayerOne' // TODO: from backend
+  aliasText.textContent = deps.username ?? messageKeyTranslator('USER_DEFAULT_ALIAS') // TODO: from backend
 
-  const editAliasBtn = iconButton('✎', 'Edit alias', { style: 'ghost', width: 'sm', height: 'sm' })
+  const editAliasBtn = iconButton('✎', messageKeyTranslator('USER_ALIAS_EDIT_TOOLTIP'), {
+    style: 'ghost',
+    width: 'sm',
+    height: 'sm',
+  })
   editAliasBtn.addEventListener('click', () => startAliasEdit())
 
   aliasRow.append(aliasText, editAliasBtn)
@@ -81,17 +89,19 @@ export function UserPageView(deps: UserDeps = {}): HTMLElement {
     aliasEditing = true
     const editor = document.createElement('div')
     editor.className = 'flex items-center gap-2 max-w-md'
-    const aliasInputWrap = input({ id: 'alias-edit', placeholder: 'New alias' })
+    const aliasInputWrap = input({
+      id: 'alias-edit',
+      placeholder: messageKeyTranslator('USER_ALIAS_PLACEHOLDER_NEW'),
+    })
     const aliasInput = aliasInputWrap.querySelector('input') as HTMLInputElement
     aliasInput.value = aliasText.textContent ?? ''
-    const save = button('Save')
-    const cancel = button('Cancel','ghost')
+    const save = button(messageKeyTranslator('USER_ALIAS_SAVE'))
+    const cancel = button(messageKeyTranslator('USER_ALIAS_CANCEL'), 'ghost')
 
     save.addEventListener('click', () => {
       const val = aliasInput.value.trim()
-      if (!val) return alert('Alias cannot be empty')
+      if (!val) return alert(messageKeyTranslator('USER_ALIAS_EMPTY_ERROR'))
       // TODO: call backend to update alias
-      // await fetch('/api/user/alias', { method: 'POST', body: JSON.stringify({ alias: val }) })
       aliasText.textContent = val
       exitEdit()
     })
@@ -110,9 +120,9 @@ export function UserPageView(deps: UserDeps = {}): HTMLElement {
   // Actions: change password + delete account
   const actions = document.createElement('div')
   actions.className = 'flex flex-wrap gap-3 pt-2'
-  const changePwBtn = button('Change password')
-  const deleteBtn   = button('Delete my account', 'ghost')
-  deleteBtn.classList.add('border-red-500/50','text-red-300','hover:bg-red-500/10')
+  const changePwBtn = button(messageKeyTranslator('USER_CHANGE_PASSWORD_BUTTON'))
+  const deleteBtn = button(messageKeyTranslator('USER_DELETE_MY_ACCOUNT_BUTTON'), 'ghost')
+  deleteBtn.classList.add('border-red-500/50', 'text-red-300', 'hover:bg-red-500/10')
 
   actions.append(changePwBtn, deleteBtn)
 
@@ -124,23 +134,38 @@ export function UserPageView(deps: UserDeps = {}): HTMLElement {
   // ---------------- Change Password (expandable) ----------------
   const pwCard = Card()
   pwCard.className += ' hidden' // collapsed by default
-  const pwSec = Section('Change password')
+  const pwSec = Section(messageKeyTranslator('USER_PW_SECTION_TITLE'))
   const form = document.createElement('div')
   form.className = 'grid gap-3 max-w-md'
 
-  const cur = input({ id: 'pw-cur', type: 'password', placeholder: 'Current password', withToggle: true })
-  const n1  = input({ id: 'pw-new', type: 'password', placeholder: 'New password', withToggle: true })
-  const n2  = input({ id: 'pw-new2', type: 'password', placeholder: 'Re-type new password', withToggle: true })
-  const submit = button('Update password')
+  const cur = input({
+    id: 'pw-cur',
+    type: 'password',
+    placeholder: messageKeyTranslator('USER_PASSWORD_CURRENT_PLACEHOLDER'),
+    withToggle: true,
+  })
+  const n1 = input({
+    id: 'pw-new',
+    type: 'password',
+    placeholder: messageKeyTranslator('USER_PASSWORD_NEW_PLACEHOLDER'),
+    withToggle: true,
+  })
+  const n2 = input({
+    id: 'pw-new2',
+    type: 'password',
+    placeholder: messageKeyTranslator('USER_PASSWORD_NEW_REPEAT_PLACEHOLDER'),
+    withToggle: true,
+  })
+  const submit = button(messageKeyTranslator('USER_PASSWORD_UPDATE_BUTTON'))
 
   submit.addEventListener('click', () => {
     const curV = (cur.querySelector('input') as HTMLInputElement).value
     const a = (n1.querySelector('input') as HTMLInputElement).value
     const b = (n2.querySelector('input') as HTMLInputElement).value
-    if (!a || a !== b) return alert('Passwords do not match')
+    if (!a || a !== b) return alert(messageKeyTranslator('USER_PASSWORD_MISMATCH_ERROR'))
     // TODO: call backend
     // await fetch('/api/user/password', { method:'POST', body: JSON.stringify({ current: curV, next: a }) })
-    alert('Password updated (mock)')
+    alert(messageKeyTranslator('USER_PASSWORD_UPDATED_MOCK'))
     ;(cur.querySelector('input') as HTMLInputElement).value = ''
     ;(n1.querySelector('input') as HTMLInputElement).value = ''
     ;(n2.querySelector('input') as HTMLInputElement).value = ''
@@ -157,21 +182,26 @@ export function UserPageView(deps: UserDeps = {}): HTMLElement {
   // ---------------- Delete account (confirm) ----------------
   const delCard = Card()
   delCard.className += ' hidden'
-  const delSec = Section('Delete account')
+  const delSec = Section(messageKeyTranslator('USER_DELETE_SECTION_TITLE'))
   const warn = document.createElement('p')
   warn.className = 'text-red-300/90'
-  warn.textContent = 'This action is permanent. Your data and history will be removed.'
+  warn.textContent = messageKeyTranslator('USER_DELETE_WARN_TEXT')
+
   const confirmRow = document.createElement('div')
   confirmRow.className = 'flex items-center gap-2'
-  const confirmInputWrap = input({ id: 'confirm', placeholder: 'Type DELETE to confirm' })
+  const confirmInputWrap = input({
+    id: 'confirm',
+    placeholder: messageKeyTranslator('USER_DELETE_CONFIRM_PLACEHOLDER'),
+  })
   const confirmInput = confirmInputWrap.querySelector('input') as HTMLInputElement
-  const confirmBtn = button('Delete account')
-  confirmBtn.classList.add('bg-red-600','hover:bg-red-500')
+  const confirmBtn = button(messageKeyTranslator('USER_DELETE_CONFIRM_BUTTON'))
+  confirmBtn.classList.add('bg-red-600', 'hover:bg-red-500')
 
   confirmBtn.addEventListener('click', () => {
-    if (confirmInput.value.trim() !== 'DELETE') return alert('Type DELETE to confirm')
+    if (confirmInput.value.trim() !== 'DELETE')
+      return alert(messageKeyTranslator('USER_DELETE_CONFIRM_ERROR'))
     // TODO: call backend DELETE /api/user
-    alert('Account deletion requested (mock)')
+    alert(messageKeyTranslator('USER_DELETE_REQUESTED_MOCK'))
   })
   confirmRow.append(confirmInputWrap, confirmBtn)
   delSec.append(warn, confirmRow)
@@ -183,7 +213,7 @@ export function UserPageView(deps: UserDeps = {}): HTMLElement {
 
   // ---------------- Full history (from backend) ----------------
   const histCard = Card()
-  const histSec = Section('Full game & tournament history')
+  const histSec = Section(messageKeyTranslator('USER_HISTORY_SECTION_TITLE'))
 
   // TODO: fetch from backend
   const mock: HistoryItem[] = [
@@ -197,13 +227,20 @@ export function UserPageView(deps: UserDeps = {}): HTMLElement {
   const table = document.createElement('div')
   table.className = 'grid grid-cols-4 gap-2 text-sm'
   ;[
-    ['Date','Type','Opponent / Tournament','Result'],
+    [
+      messageKeyTranslator('USER_HISTORY_HEADER_DATE'),
+      messageKeyTranslator('USER_HISTORY_HEADER_TYPE'),
+      messageKeyTranslator('USER_HISTORY_HEADER_OPP_OR_TOURNAMENT'),
+      messageKeyTranslator('USER_HISTORY_HEADER_RESULT'),
+    ],
     ...mock.map(r => [
       r.date,
-      r.type === 'match' ? 'Match' : 'Tournament',
+      r.type === 'match'
+        ? messageKeyTranslator('USER_HISTORY_TYPE_MATCH')
+        : messageKeyTranslator('USER_HISTORY_TYPE_TOURNAMENT'),
       r.opponentOrName,
       r.result,
-    ])
+    ]),
   ].forEach((row, i) => {
     row.forEach((cell, j) => {
       const c = document.createElement('div')
@@ -218,7 +255,6 @@ export function UserPageView(deps: UserDeps = {}): HTMLElement {
   histCard.append(histSec)
 
   // ---------------- Assemble ----------------
-  root.append(profileCard, pwCard, delCard, histCard)
   root.append(brand, profileCard, pwCard, delCard, histCard)
   return root
 }

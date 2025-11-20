@@ -1,6 +1,8 @@
 import { button, iconButton, input } from '@/ui/form'
 import { BrandBox } from '@/ui/brand'
 import { Card, section, pill, segmented } from '@/ui/components'
+import { messageKeyTranslator } from '@/i18n'
+
 
 export type DashboardDeps = {
   username?: string
@@ -21,7 +23,7 @@ export function DashboardView(deps: DashboardDeps = {}): HTMLElement {
   const avatarImg = document.createElement('img')
   avatarImg.className = 'size-16 rounded-full ring-2 ring-white/10 object-cover'
   avatarImg.src = deps.avatarUrl ?? 'https://api.dicebear.com/9.x/shapes/svg?seed=ft_user'
-  avatarImg.alt = 'Avatar'
+  avatarImg.alt = messageKeyTranslator('DASHBOARD_AVATAR_ALT')
 
   const infoEl = document.createElement('div')
   const usernameEl = document.createElement('div')
@@ -31,16 +33,16 @@ export function DashboardView(deps: DashboardDeps = {}): HTMLElement {
 
     // LOGOUT BUTTON — redirects to login page after success
   const logoutBtn = document.createElement('button')
-  logoutBtn.textContent = 'Logout'
+  logoutBtn.textContent = messageKeyTranslator('DASHBOARD_LOGOUT')
   logoutBtn.className =
-    'ml-auto self-center px-4 py-2 text-sm font-medium rounded-lg ' +
+    'ms-auto self-center px-4 py-2 text-sm font-medium rounded-lg ' +
     'bg-red-900/40 hover:bg-red-900/60 text-red-200 ' +
     'border border-red-800/60 transition-all'
-  logoutBtn.title = 'Log out and return to login'
 
+  logoutBtn.title = messageKeyTranslator('DASHBOARD_LOGOUT_TOOLTIP')
 
   logoutBtn.addEventListener('click', async () => {
-    if (!confirm('Log out and return to login?')) return
+    if (!confirm(messageKeyTranslator('DASHBOARD_LOGOUT_CONFIRM'))) return
 
     try {
       const res = await fetch('/auth/logout', {
@@ -54,7 +56,7 @@ export function DashboardView(deps: DashboardDeps = {}): HTMLElement {
         // or: window.location.href = '/'
         // or: window.location.replace('/login')
       } else {
-        alert('Logout failed — but clearing cookie anyway')
+        alert(messageKeyTranslator('DASHBOARD_LOGOUT_FAILED'))
         document.cookie = 'jwt=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT; Secure; HttpOnly; SameSite=Lax'
         window.location.href = '/login'
       }
@@ -69,7 +71,7 @@ export function DashboardView(deps: DashboardDeps = {}): HTMLElement {
 
   // ---------- Latest tournament ----------
   const tourCard = Card()
-  const tourSection = section('Latest tournament')
+  const tourSection = section(messageKeyTranslator('DASHBOARD_LATEST_TOURNAMENT'))
   const tournamentsList = document.createElement('ul')
   tournamentsList.className = 'space-y-2 text-sm'
   ;[
@@ -91,7 +93,7 @@ export function DashboardView(deps: DashboardDeps = {}): HTMLElement {
 
   // ---------- Match history ----------
   const historyCard = Card()
-  const historySection = section('Recent matches')
+  const historySection = section(messageKeyTranslator('DASHBOARD_RECENT_MATCHES'))
   const matchesGrid = document.createElement('div')
   matchesGrid.className = 'grid grid-cols-3 gap-2 text-sm'
   ;[
@@ -120,21 +122,21 @@ export function DashboardView(deps: DashboardDeps = {}): HTMLElement {
   startWrap.className = 'flex-1 space-y-2'
   const startTitle = document.createElement('div')
   startTitle.className = 'text-sm uppercase tracking-wide text-slate-300'
-  startTitle.textContent = 'Create a lobby'
+  startTitle.textContent = messageKeyTranslator('DASHBOARD_CREATE_LOBBY')
   const startRow = document.createElement('div')
   startRow.className = 'flex gap-2 items-center'
 
   // readonly code box that expands
-  const codeBox = input({ id: 'lobby-code', placeholder: 'Lobby code' })
+  const codeBox = input({ id:'lobby-code', placeholder: messageKeyTranslator('DASHBOARD_LOBBY_CODE_PLACEHOLDER') })
   codeBox.classList.add('flex-1') // grow to leave room for the whole code
   const codeInput = codeBox.querySelector('input') as HTMLInputElement
   codeInput.readOnly = true
   codeInput.classList.add('font-mono','tracking-widest','uppercase','text-lg')
 
   // small consistent icon buttons
-  const genBtn  = iconButton('↺', 'Generate new code', {width: 'md', fontSize: 'md'})
-  const copyBtn = iconButton('⧉', 'Copy code', {width: 'md', fontSize: 'md'})
-  const playBtn = iconButton('▶', 'Start lobby', {width: 'lg'})
+  const genBtn  = iconButton('↺', messageKeyTranslator('DASHBOARD_GENERATE_CODE'), {width:'md'})
+  const copyBtn = iconButton('⧉', messageKeyTranslator('DASHBOARD_COPY_CODE'), {width:'md'})
+  const playBtn = iconButton('▶', messageKeyTranslator('DASHBOARD_START_LOBBY'), {width:'lg'})
 
   // helpers
   function setCode(code: string) { codeInput.value = code }
@@ -152,8 +154,8 @@ export function DashboardView(deps: DashboardDeps = {}): HTMLElement {
   })
   playBtn.addEventListener('click', () => {
     const currentCode = codeInput.value.trim()
-    if (!currentCode) return alert('Generate a lobby code first')
-    alert(`Go to lobby ${currentCode}`) // TODO: navigate('/lobby/'+v)
+    if (!currentCode) return alert(messageKeyTranslator('DASHBOARD_ALERT_NEED_CODE'))
+    alert(messageKeyTranslator('DASHBOARD_ALERT_GO_TO_LOBBY').replace('{code}', currentCode))
   })
 
   // optional: show a code immediately
@@ -168,20 +170,24 @@ export function DashboardView(deps: DashboardDeps = {}): HTMLElement {
   joinWrap.className = 'flex-1 space-y-2'
   const joinTitle = document.createElement('div')
   joinTitle.className = 'text-sm uppercase tracking-wide text-slate-300'
-  joinTitle.textContent = 'Join a lobby'
+  joinTitle.textContent = messageKeyTranslator('DASHBOARD_JOIN_LOBBY')
   const joinRow = document.createElement('div')
   joinRow.className = 'flex gap-2 items-center'
-  const joinInputWrap = input({ id: 'join-code', placeholder: 'Enter code' })
+  const joinInputWrap = input({
+    id:'join-code',
+    placeholder: messageKeyTranslator('DASHBOARD_JOIN_CODE_PLACEHOLDER')
+  })
   joinInputWrap.classList.add('flex-1') // grow
   const joinInput = joinInputWrap.querySelector('input') as HTMLInputElement
   joinInput.classList.add('font-mono','tracking-widest','uppercase','text-lg')
   joinInput.maxLength = 8
 
-  const joinBtn = iconButton('▶', 'Join lobby', {width: 'lg'})
+  const joinBtn = iconButton('▶', messageKeyTranslator('DASHBOARD_JOIN_LOBBY_BTN'), {width:'lg'})
   joinBtn.addEventListener('click', () => {
     const code = joinInput.value.trim().toUpperCase()
-    if (!/^[A-Z0-9]{4,8}$/.test(code)) return alert('Enter a valid code (4–8 chars)')
-    alert(`Join lobby ${code}`) // TODO: navigate('/lobby/'+code)
+    if (!/^[A-Z0-9]{4,8}$/.test(code))
+      return alert(messageKeyTranslator('DASHBOARD_JOIN_CODE_INVALID'))
+    alert(messageKeyTranslator('DASHBOARD_ALERT_JOIN_LOBBY').replace('{code}', code)) // TODO: navigate('/lobby/'+code)
   })
 
   joinRow.append(joinInputWrap, joinBtn)
@@ -196,7 +202,7 @@ const localCard = Card()
 
 const localTitle = document.createElement('div')
 localTitle.className = 'text-sm uppercase tracking-wide text-slate-300'
-localTitle.textContent = 'Local play'
+localTitle.textContent = messageKeyTranslator('DASHBOARD_LOCAL_PLAY')
 
 // Row: left = "Play to" segmented, middle = "Difficulty" segmented, right = ▶ button
 const localRow = document.createElement('div')
@@ -209,7 +215,7 @@ let difficulty: 'easy'|'medium'|'hard' = 'medium'
 
 // Left: Play to — segmented
 const playToCtl = segmented({
-  label: 'Play to',
+  label: messageKeyTranslator('DASHBOARD_PLAY_TO'),
   values: [
     { value: 5,  text: '5'  },
     { value: 7,  text: '7'  },
@@ -221,22 +227,26 @@ const playToCtl = segmented({
 
 // Middle: Difficulty — segmented
 const diffCtl = segmented({
-  label: 'Difficulty',
+  label: messageKeyTranslator('DASHBOARD_DIFFICULTY'),
   values: [
-    { value: 'easy',   text: 'Easy'   },
-    { value: 'medium', text: 'Medium' },
-    { value: 'hard',   text: 'Hard'   },
+    { value:'easy', text:messageKeyTranslator('DASHBOARD_DIFFICULTY_EASY') },
+    { value:'medium', text: messageKeyTranslator('DASHBOARD_DIFFICULTY_MEDIUM') },
+    { value:'hard', text: messageKeyTranslator('DASHBOARD_DIFFICULTY_HARD') },
   ],
   initial: difficulty,
   onChange: v => (difficulty = v),
 })
 
 // Right: ▶ Start button (same iconButton look as lobby)
-const startLocal = iconButton('▶', 'Start local match', { width: 'lg' })
+const startLocal = iconButton('▶', messageKeyTranslator('DASHBOARD_LOCAL_START'), {width:'lg'})
 startLocal.addEventListener('click', () => {
   // You can map difficulty to speed here if you like:
   // const speed = difficulty === 'easy' ? 1 : difficulty === 'medium' ? 1.5 : 2
-  alert(`Start local match → to ${playTo}, difficulty ${difficulty}`)
+  alert(
+    messageKeyTranslator('DASHBOARD_LOCAL_ALERT')
+      .replace('{playTo}', String(playTo))
+      .replace('{difficulty}', difficulty)
+  )
   // TODO: navigate('/game/local?to=' + playTo + '&difficulty=' + difficulty)
 })
 

@@ -67,11 +67,116 @@ export const en = {
   AUTH_GUEST_PLAY_BUTTON: 'Play',
   AUTH_GUEST_JOINING: 'Joining…',
 
+  // Dashboard: User summary
+  DASHBOARD_AVATAR_ALT: "Avatar",
+  DASHBOARD_DEFAULT_USERNAME: "PlayerOne",
+  DASHBOARD_LOGOUT: "Logout",
+  DASHBOARD_LOGOUT_TOOLTIP: "Log out and return to login",
+  DASHBOARD_LOGOUT_CONFIRM: "Log out and return to login?",
+  DASHBOARD_LOGOUT_FAILED: "Logout failed — but clearing cookie anyway",
+
+  // Dashboard: Sections
+  DASHBOARD_LATEST_TOURNAMENT: "Latest tournament",
+  DASHBOARD_RECENT_MATCHES: "Recent matches",
+
+  // Dashboard: Create lobby
+  DASHBOARD_CREATE_LOBBY: "Create a lobby",
+  DASHBOARD_LOBBY_CODE_PLACEHOLDER: "Lobby code",
+  DASHBOARD_GENERATE_CODE: "Generate new code",
+  DASHBOARD_COPY_CODE: "Copy code",
+  DASHBOARD_START_LOBBY: "Start lobby",
+  DASHBOARD_ALERT_NEED_CODE: "Generate a lobby code first",
+  DASHBOARD_ALERT_GO_TO_LOBBY: "Go to lobby {code}",
+
+  // Dashboard: Join lobby
+  DASHBOARD_JOIN_LOBBY: "Join a lobby",
+  DASHBOARD_JOIN_CODE_PLACEHOLDER: "Enter code",
+  DASHBOARD_JOIN_LOBBY_BTN: "Join lobby",
+  DASHBOARD_JOIN_CODE_INVALID: "Enter a valid code (4–8 chars)",
+  DASHBOARD_ALERT_JOIN_LOBBY: "Join lobby {code}",
+
+  // Dashboard: Local play
+  DASHBOARD_LOCAL_PLAY: "Local play",
+  DASHBOARD_PLAY_TO: "Play to",
+  DASHBOARD_DIFFICULTY: "Difficulty",
+  DASHBOARD_DIFFICULTY_EASY: "Easy",
+  DASHBOARD_DIFFICULTY_MEDIUM: "Medium",
+  DASHBOARD_DIFFICULTY_HARD: "Hard",
+  DASHBOARD_LOCAL_START: "Start local match",
+  DASHBOARD_LOCAL_ALERT: "Start local match → to {playTo}, difficulty {difficulty}",
+
+  // Lobby: Header
+  LOBBY_TITLE: "Lobby",
+  LOBBY_CODE_PREFIX: "Code: {code}",
+  LOBBY_NO_CODE: "No code (local/dev)",
+
+  // Lobby: Buttons / Actions
+  LOBBY_COPY_CODE: "Copy code",
+  LOBBY_LEAVE: "Leave",
+
+  // Lobby: Players list
+  LOBBY_PLAYERS: "Players",
+  LOBBY_HOST_TAG: "HOST",
+
+  // Lobby: Settings
+  LOBBY_PLAY_TO: "Play to",
+  LOBBY_DIFFICULTY: "Difficulty",
+  LOBBY_DIFF_EASY: "Easy",
+  LOBBY_DIFF_MEDIUM: "Medium",
+  LOBBY_DIFF_HARD: "Hard",
+
+  // Lobby: Start validation
+  LOBBY_NEED_TWO_PLAYERS: "Need at least 2 players to start",
+
+  // User: avatar & alias
+  USER_AVATAR_ALT: "User avatar",
+  USER_CHANGE_AVATAR_ARIA: "Change avatar",
+  USER_CHANGE_AVATAR_ALERT: "Change avatar clicked (TODO: integrate backend upload)",
+  USER_DEFAULT_ALIAS: "PlayerOne",
+  USER_ALIAS_EDIT_TOOLTIP: "Edit alias",
+  USER_ALIAS_PLACEHOLDER_NEW: "New alias",
+  USER_ALIAS_SAVE: "Save",
+  USER_ALIAS_CANCEL: "Cancel",
+  USER_ALIAS_EMPTY_ERROR: "Alias cannot be empty",
+
+  // User: actions
+  USER_CHANGE_PASSWORD_BUTTON: "Change password",
+  USER_DELETE_MY_ACCOUNT_BUTTON: "Delete my account",
+
+  // User: password section
+  USER_PW_SECTION_TITLE: "Change password",
+  USER_PASSWORD_CURRENT_PLACEHOLDER: "Current password",
+  USER_PASSWORD_NEW_PLACEHOLDER: "New password",
+  USER_PASSWORD_NEW_REPEAT_PLACEHOLDER: "Re-type new password",
+  USER_PASSWORD_UPDATE_BUTTON: "Update password",
+  USER_PASSWORD_MISMATCH_ERROR: "Passwords do not match",
+  USER_PASSWORD_UPDATED_MOCK: "Password updated (mock)",
+
+  // User: delete account section
+  USER_DELETE_SECTION_TITLE: "Delete account",
+  USER_DELETE_WARN_TEXT: "This action is permanent. Your data and history will be removed.",
+  USER_DELETE_CONFIRM_PLACEHOLDER: "Type DELETE to confirm",
+  USER_DELETE_CONFIRM_BUTTON: "Delete account",
+  USER_DELETE_CONFIRM_ERROR: "Type DELETE to confirm",
+  USER_DELETE_REQUESTED_MOCK: "Account deletion requested (mock)",
+
+  // User: history section
+  USER_HISTORY_SECTION_TITLE: "Full game & tournament history",
+  USER_HISTORY_HEADER_DATE: "Date",
+  USER_HISTORY_HEADER_TYPE: "Type",
+  USER_HISTORY_HEADER_OPP_OR_TOURNAMENT: "Opponent / Tournament",
+  USER_HISTORY_HEADER_RESULT: "Result",
+  USER_HISTORY_TYPE_MATCH: "Match",
+  USER_HISTORY_TYPE_TOURNAMENT: "Tournament",
+
+
   // plus the dashboard / lobby / user keys we listed before
 
   LANGUAGE_LABEL: 'Language',
   LANGUAGE_EN: 'English',
-  LANGUAGE_PT: 'Portuguese',
+  LANGUAGE_PT: 'Português',
+  LANGUAGE_FA: 'فارسی',
+
 } as const;
 
 // Keys are the same for all languages:

@@ -19,6 +19,7 @@ export function AppFooter(opts: FooterOpts): HTMLElement {
   const options: { value: Locale; labelKey: MessageKey }[] = [
     { value: 'en', labelKey: 'LANGUAGE_EN' },
     { value: 'pt', labelKey: 'LANGUAGE_PT' },
+	{ value: 'fa', labelKey: 'LANGUAGE_FA' },
   ];
 
   for (const { value, labelKey } of options) {

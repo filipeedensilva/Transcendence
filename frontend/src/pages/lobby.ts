@@ -1,6 +1,7 @@
 import { button, iconButton, input } from '@/ui/form'
 import { BrandBox } from '@/ui/brand'
 import { Card, Section, segmented } from '@/ui/components'
+import { messageKeyTranslator } from '@/i18n'
 
 export type LobbyPlayer = {
   id: string
@@ -33,8 +34,8 @@ function PlayerRow(player: LobbyPlayer): HTMLElement {
 
   const hostTag = player.isHost ? (() => {
     const tagEl = document.createElement('span')
-    tagEl.className = 'ml-auto text-xs rounded-full px-2 py-0.5 bg-violet-500/15 text-violet-200 border border-violet-500/30'
-    tagEl.textContent = 'HOST'
+    tagEl.className = 'ms-auto text-xs rounded-full px-2 py-0.5 bg-violet-500/15 text-violet-200 border border-violet-500/30'
+    tagEl.textContent = messageKeyTranslator('LOBBY_HOST_TAG')
     return tagEl
   })() : document.createElement('span')
 
@@ -56,15 +57,18 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
   const headerLeft = document.createElement('div')
   const titleEl = document.createElement('div')
   titleEl.className = 'text-lg font-semibold'
-  titleEl.textContent = 'Lobby'
+  titleEl.textContent = messageKeyTranslator('LOBBY_TITLE')
+
   const subtitleEl = document.createElement('div')
   subtitleEl.className = 'text-slate-300 text-sm'
-  subtitleEl.textContent = deps.code ? `Code: ${deps.code}` : 'No code (local/dev)'
+  subtitleEl.textContent = deps.code
+    ? messageKeyTranslator('LOBBY_CODE_PREFIX').replace('{code}', deps.code)
+    : messageKeyTranslator('LOBBY_NO_CODE')
   headerLeft.append(titleEl, subtitleEl)
 
   const actionGroup = document.createElement('div')
   actionGroup.className = 'flex items-center gap-2'
-  const copyBtn = iconButton('⧉', 'Copy code', { width: 'md' })
+  const copyBtn = iconButton('⧉', messageKeyTranslator('LOBBY_COPY_CODE'), { width: 'lg' })
   copyBtn.addEventListener('click', async () => {
     const code = deps.code ?? ''
     if (!code) return
@@ -74,7 +78,7 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
     } catch {}
   })
 
-  const leaveBtn = button('Leave', 'ghost')
+  const leaveBtn = button(messageKeyTranslator('LOBBY_LEAVE'), 'ghost')
   leaveBtn.classList.add('border-red-500/50','text-red-300','hover:bg-red-500/10')
   leaveBtn.addEventListener('click', () => deps.onLeave?.())
 
@@ -83,7 +87,7 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
 
   // --- Players list ---
   const playersCard = Card()
-  const playersSection = Section('Players')
+  const playersSection = Section(messageKeyTranslator('LOBBY_PLAYERS'))
   const playersListEl = document.createElement('div')
   playersListEl.className = 'space-y-2'
 
@@ -98,13 +102,13 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
   // --- Match settings (one row; same options as Local Play) ---
   const settingsCard = Card()
   const settingsRow = document.createElement('div')
-  settingsRow.className = 'flex flex-col gap-3 md:flex-row md:items-center md:justify-between'
+  settingsRow.className = 'mt-2 flex items-center gap-3 flex-nowrap overflow-x-auto whitespace-nowrap'
 
   let maxScore: 5|7|10 = 7
   let difficulty: 'easy'|'medium'|'hard' = 'medium'
 
   const scoreControl = segmented({
-    label: 'Play to',
+    label: messageKeyTranslator('LOBBY_PLAY_TO'),
     values: [
       { value: 5,  text: '5' },
       { value: 7,  text: '7' },
@@ -115,25 +119,30 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
   })
 
   const difficultyControl = segmented({
-    label: 'Difficulty',
+    label: messageKeyTranslator('LOBBY_DIFFICULTY'),
     values: [
-      { value: 'easy',   text: 'Easy' },
-      { value: 'medium', text: 'Medium' },
-      { value: 'hard',   text: 'Hard' },
+      { value:'easy', text: messageKeyTranslator('LOBBY_DIFF_EASY') },
+      { value:'medium', text: messageKeyTranslator('LOBBY_DIFF_MEDIUM') },
+      { value:'hard', text: messageKeyTranslator('LOBBY_DIFF_HARD') },
     ],
     initial: difficulty,
     onChange: v => (difficulty = v),
   })
 
-  const startBtn = iconButton('▶', 'Start game', { width: 'lg' })
+
+  const spacer = document.createElement('div')
+  spacer.className = 'grow'
+
+  const startBtn = iconButton('▶', messageKeyTranslator('DASHBOARD_LOCAL_START'), {width:'lg'})
   startBtn.addEventListener('click', () => {
     // (Simple guard) need 2+ players
     const playerCount = playersListData.length
-    if (playerCount < 2) return alert('Need at least 2 players to start')
+    if (playerCount < 2)
+      return alert(messageKeyTranslator('LOBBY_NEED_TWO_PLAYERS'))
     deps.onStart?.({ maxScore, difficulty })
   })
 
-  settingsRow.append(scoreControl, difficultyControl, startBtn)
+  settingsRow.append(scoreControl, difficultyControl, spacer, startBtn)
   settingsCard.appendChild(settingsRow)
 
   // Assemble
