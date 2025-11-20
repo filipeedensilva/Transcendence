@@ -1,3 +1,6 @@
+import { getLocale, setLocale, type Locale } from '@/i18n';
+import { navigate, viewFromPathname } from '@/main'; // or however you re-render
+
 export function input(opts: {
   id: string; type?: string; placeholder?: string; autoComplete?: string;
   withToggle?: boolean;                 // show “eye” button for password
@@ -9,7 +12,7 @@ export function input(opts: {
   inputEl.id = opts.id
   inputEl.type = opts.type ?? 'text'
   inputEl.placeholder = opts.placeholder ?? ''
-  if (opts.autoComplete) inputEl.autocomplete = opts.autoComplete
+  if (opts.autoComplete) inputEl.setAttribute('autocomplete', opts.autoComplete)
   inputEl.className =
     'w-full rounded-xl bg-slate-800/60 border border-slate-700/60 ' +
     'px-3 py-2 text-slate-100 placeholder:text-slate-400 ' +
@@ -137,4 +140,32 @@ export function subtleAction(text: string, onClick: () => void): HTMLButtonEleme
   actionButton.addEventListener('click', (e) => { e.stopPropagation(); onClick() })
   return actionButton
 }
-// ...existing code...
+
+export function LanguageSwitcher(): HTMLElement {
+  const select = document.createElement('select');
+  select.className = 'text-xs bg-slate-800 border border-slate-600 rounded px-2 py-1';
+
+  const options: { value: Locale; label: string }[] = [
+    { value: 'en', label: 'EN' },
+    { value: 'pt', label: 'PT' },
+  ];
+
+  for (const opt of options) {
+    const o = document.createElement('option');
+    o.value = opt.value;
+    o.textContent = opt.label;
+    if (opt.value === getLocale()) o.selected = true;
+    select.appendChild(o);
+  }
+
+  select.addEventListener('change', (e) => {
+    const value = (e.target as HTMLSelectElement).value as Locale;
+    setLocale(value);
+
+    // simplest way to refresh UI: re-navigate to current route
+    const v = viewFromPathname(window.location.pathname);
+    if (v) navigate(v);
+  });
+
+  return select;
+}

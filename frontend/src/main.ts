@@ -5,6 +5,7 @@ import { UserPageView } from '@/pages/user'
 import { GamePageView } from '@/pages/game'
 import { LobbyView } from '@/pages/lobby'
 import type { User } from '@/domain/types'
+import { AppFooter } from '@/ui/app_footer'
 
 let currentUser: User | null = null;
 
@@ -46,7 +47,7 @@ function pathFor(v: AppView): string { return routes[v] }
  * @param pathname - {string}
  * @returns AppView corresponding to the pathname string.
  */
-function viewFromPathname(pathname: string): AppView | null {
+export function viewFromPathname(pathname: string): AppView | null {
   const p = normPath(pathname)
   const match = (Object.entries(routes) as [AppView, string][])
     .find(([, path]) => path === p)
@@ -86,8 +87,9 @@ let current: AppView = initialView()
 
 // ---------------- App shell ----------------
 const container = document.createElement('div')
-container.className = 'h-screen grid place-items-center text-slate-100 font-sans'
+container.className = 'min-h-screen flex flex-col text-slate-100 font-sans'
 root.replaceChildren(container)
+
 
 // ---------------- Render ----------------
 function render() {
@@ -168,15 +170,25 @@ function render() {
       })
   }
 
-  const wrap = document.createElement('div')
-  wrap.className = 'w-full'
-  wrap.appendChild(el)
-  container.replaceChildren(wrap)
+  // Main area: fills available space and centers the current page
+  const main = document.createElement('main')
+  main.className = 'flex-1 grid place-items-center w-full'
+  main.appendChild(el)
+
+  // Global footer with language switcher, stuck to bottom
+  const footer = AppFooter({
+    onLocaleChange: () => {
+      // re-render current view in the new language
+      render()
+    },
+  })
+
+  container.replaceChildren(main, footer)
 }
 
 
 // ---------------- Navigation helpers ----------------
-function navigate(to: AppView) {
+export function navigate(to: AppView) {
   if (to === current) return
   current = to
   setLastAuthView(to)
