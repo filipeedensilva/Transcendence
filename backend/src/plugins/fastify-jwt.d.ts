@@ -7,6 +7,13 @@ declare module 'fastify' {
 	interface FastifyInstance {
 		jwtAuth(request: FastifyRequest, reply: FastifyReply): Promise<void>;
 	}
+	
+	interface FastifyRequest {
+		user?: {
+			userId: number;
+			[key: string]: any;
+		};
+	}
 }
 
 export {};

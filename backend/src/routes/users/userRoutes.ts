@@ -1,7 +1,8 @@
 import { FastifyInstance, RouteOptions, FastifyRequest, FastifyReply, FastifyPluginCallback } from 'fastify';
-import { UserCreationRequest, User, LoginRequest, UserCreationError  } from '../../domain/interfaces';
+import { User, LoginRequest, UserCreationError, PasswordSignupBody, OAuthSignupBody  } from '../../domain/interfaces';
 import { createUser, getAllUsers, getUserByEmail, getUserByID, getUserByUsername } from '../../db/utils';
 import { LoginTypes, ValidationErrorCodes } from '../../domain/constants';
+import { genSalt, hash, compare } from "bcrypt-ts";
 
 // // Options for get all users
 const getAllUsersOpts = (app: FastifyInstance): RouteOptions => ({
@@ -14,7 +15,7 @@ const getAllUsersOpts = (app: FastifyInstance): RouteOptions => ({
 
 const getCurrentUserOpts = (app: FastifyInstance): RouteOptions => ({
 	method: 'GET',
-	url: '/me',
+	url: '/auth/me',
 	preHandler: [app.jwtAuth],
 	schema: { response: { 200: { $ref: 'CurrentUserResponse#' } } },
 	handler: (req, reply) => reply.send({ status: 'ok', user: req.user })
@@ -60,8 +61,8 @@ const getUserByUsernameOpts: RouteOptions = {
 	}
 }
 
-// Register new user
-const userPasswordRegisterOpts: RouteOptions = {
+// Register new password user
+const userPasswordRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 	method: 'POST',
 	url: '/auth/passwordSignup',
 	schema: {
@@ -69,25 +70,21 @@ const userPasswordRegisterOpts: RouteOptions = {
 			type: 'object',
 			required: ['username', 'email', 'password'],
 			properties: {
-				username: {
-					type: 'string',
-					minLength: 3,
-					maxLength: 20,
-				},
+				username: { type: 'string', minLength: 3, maxLength: 20 },
 				email: { type: 'string', format: 'email' },
 				password: { type: 'string' }
 			},
 			additionalProperties: false
 		},
-		response: {
-				201: { $ref: 'UserResponse#' },
-				409: { $ref: 'DuplicateUserResponse#' },
-				400: { $ref: 'ValidationErrorResponse#'},
-				500: { $ref: 'ErrorResponse#' }
-		}
+		    response: {
+			    201: { $ref: 'AuthTokenResponse#' },
+			    409: { $ref: 'DuplicateUserResponse#' },
+			    400: { $ref: 'ValidationErrorResponse#'},
+			    500: { $ref: 'ErrorResponse#' }
+		    }
 	},
-	handler: (req: FastifyRequest, reply: FastifyReply) => {
-		const { username, email, password } = req.body as UserCreationRequest;
+	handler: async (req: FastifyRequest, reply: FastifyReply) => {
+		const { username, email, password } = req.body as PasswordSignupBody;
 		if (!username || !email || !password) {
 			const errorParam: string = !username ? 'username' : !email ? 'email' : 'loginType';
 			const errorCode: ValidationErrorCodes = 'credentials';
@@ -98,10 +95,26 @@ const userPasswordRegisterOpts: RouteOptions = {
 			});
 		}
 		try {
-			console.log(username);
 			const loginType: LoginTypes = 'password';
-			const user: User = createUser(username, email, password, loginType);
-			return reply.code(201).send({ status: 'ok', data: user });
+			const saltRounds: number = 10;
+			const salt = await genSalt(saltRounds);
+			const securePassword = await hash(password, salt);
+			const user: User = createUser(username, email, securePassword, loginType);
+			// Issue session JWT and return token (no redirect)
+			const jwtToken = app.jwt.sign(
+				{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType },
+				{ expiresIn: '1h' }
+			);
+			return reply
+				.setCookie('jwt', jwtToken, {
+					path: '/',
+					httpOnly: true,
+					secure: true,
+					sameSite: 'strict',
+					maxAge: 60 * 60,
+				})
+				.code(201)
+				.send({ status: 'ok', jwt: jwtToken });
 		} catch (error: unknown) {
 			if (error instanceof UserCreationError) {
 				return reply.code(409).send({ status: 'error', code: error.code, message: error.message });
@@ -109,10 +122,75 @@ const userPasswordRegisterOpts: RouteOptions = {
 			return reply.code(500).send({ status: 'error', code: 'unknown', message: 'internal error' });
 		}
 	}
-}
+})
+
+// Register new OAuth user
+const userOAuthRegisterOpts = (app: FastifyInstance): RouteOptions => ({
+	method: 'POST',
+	url: '/auth/oauthSignup',
+	schema: {
+		body: {
+			type: 'object',
+			required: ['username', 'email', 'provider'],
+			properties: {
+				username: { type: 'string', minLength: 3, maxLength: 20 },
+				email: { type: 'string', format: 'email' },
+				provider: { type: 'string', enum: ['google','42'] }
+			},
+			additionalProperties: false
+		},
+		    response: {
+			    201: { $ref: 'AuthTokenResponse#' },
+			    409: { $ref: 'DuplicateUserResponse#' },
+			    400: { $ref: 'ValidationErrorResponse#'},
+			    500: { $ref: 'ErrorResponse#' }
+		    }
+	},
+	handler: async (req: FastifyRequest, reply: FastifyReply) => {
+		const { username, email, provider } = req.body as OAuthSignupBody;
+		if (!username || !email || !provider) {
+			const errorParam: string = !username ? 'username' : !email ? 'email' : 'provider';
+			const errorCode: ValidationErrorCodes = 'credentials';
+			return reply.code(400).send({
+				status: 'error',
+				code: errorCode,
+				message: `${errorParam} is required`
+			});
+		}
+		if (!['google','42'].includes(provider)) {
+			return reply.code(400).send({
+				status: 'error',
+				code: 'loginType',
+				message: 'Unsupported provider' });
+		}
+		try {
+			const user: User = createUser(username, email, null, provider);
+			// Issue session JWT and return token (no redirect)
+			const jwtToken = app.jwt.sign(
+				{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType },
+				{ expiresIn: '1h' }
+			);
+			return reply
+				.setCookie('jwt', jwtToken, {
+					path: '/',
+					httpOnly: true,
+					secure: true,
+					sameSite: 'strict',
+					maxAge: 60 * 60,
+				})
+				.code(201)
+				.send({ status: 'ok', jwt: jwtToken });
+		} catch (error: unknown) {
+			if (error instanceof UserCreationError) {
+				return reply.code(409).send({ status: 'error', code: error.code, message: error.message });
+			}
+			return reply.code(500).send({ status: 'error', code: 'unknown', message: 'internal error' });
+		}
+	}
+})
 
 // Login existing user always with email: { email }
-const userPasswordLoginOpts: RouteOptions = {
+const userPasswordLoginOpts = (app: FastifyInstance): RouteOptions => ({
 	method: 'POST',
 	url: '/auth/login',
 	schema: {
@@ -125,14 +203,14 @@ const userPasswordLoginOpts: RouteOptions = {
 			},
 			additionalProperties: false
 		},
-		response: {
-			200: { $ref: 'UserResponse#' },
-			400: { $ref: 'ValidationErrorResponse#'},
-			404: { $ref: 'ErrorResponse#'},
-			500: { $ref: 'ErrorResponse#' }
-		}
+		    response: {
+			    200: { $ref: 'AuthTokenResponse#' },
+			    400: { $ref: 'ValidationErrorResponse#'},
+			    404: { $ref: 'ErrorResponse#'},
+			    500: { $ref: 'ErrorResponse#' }
+		    }
 	},
-	handler: (req: FastifyRequest, reply: FastifyReply) => {
+	handler: async (req: FastifyRequest, reply: FastifyReply) => {
 		const { email, password } = req.body as LoginRequest;
 		if (!email || !password) {
 			const errorParam: string = !email ? 'email' : 'password';
@@ -155,9 +233,39 @@ const userPasswordLoginOpts: RouteOptions = {
 				message: "Invalid login method for this account. Use the account's configured provider."
 			});
 		}
-		return reply.send({ status: 'ok', data: user });
+		if (!user.password) {
+			const errorCode: ValidationErrorCodes = 'credentials';
+			return reply.code(400).send({
+				status: 'error',
+				code: errorCode,
+				message: "User has no password"
+			});
+		}
+		const correctPassword: boolean = await compare(password, user.password);
+		if (!correctPassword) {
+			const errorCode: ValidationErrorCodes = 'credentials';
+			return reply.code(401).send({
+				status: 'error',
+				code: errorCode,
+				message: 'Invalid password'
+			});
+		}
+		// Issue session JWT for existing password user (no redirect)
+		const jwtToken = app.jwt.sign(
+			{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType },
+			{ expiresIn: '1h' }
+		);
+		return reply
+			.setCookie('jwt', jwtToken, {
+				path: '/',
+				httpOnly: true,
+				secure: true,
+				sameSite: 'strict',
+				maxAge: 60 * 60,
+			})
+			.send({ status: 'ok', jwt: jwtToken });
 	}
-}
+})
 
 export const usersRoutes: FastifyPluginCallback = (app: FastifyInstance, _options, done) => {
 	// List users
@@ -169,8 +277,19 @@ export const usersRoutes: FastifyPluginCallback = (app: FastifyInstance, _option
 
 	app.route(getCurrentUserOpts(app));
 
-	app.route(userPasswordRegisterOpts);
-	app.route(userPasswordLoginOpts);
+	app.route(userPasswordRegisterOpts(app));
+	app.route(userPasswordLoginOpts(app));
+	app.route(userOAuthRegisterOpts(app));
+
+	// Password logout
+	app.post('/logout', (_request, reply) => {
+		reply.clearCookie('jwt', {
+			path: '/',
+			httpOnly: true,
+			secure: true,
+			sameSite: 'strict',
+		}).send({ status: 'ok', message: 'Logged out' });
+	});
 
 	done();
 }

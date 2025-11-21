@@ -1,7 +1,7 @@
-import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { FastifyInstance, FastifyReply, FastifyRequest, FastifyPluginCallback } from 'fastify';
 import { OAuth2Client } from 'google-auth-library';
 import { getUserByEmail } from '../../db/utils';
-import { NewGoogleUserInfo, User } from '../../domain/interfaces';
+import { User } from '../../domain/interfaces';
 
 const client = new OAuth2Client(
 	process.env.GOOGLE_CLIENT_ID,
@@ -9,12 +9,9 @@ const client = new OAuth2Client(
 	process.env.GOOGLE_REDIRECT_URI
 )
 
-export function googleAuthRoutes(app: FastifyInstance) {
+export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _opts, done) => {
 	app.get('/google', async (_req: FastifyRequest, reply: FastifyReply) => {
-		const url = client.generateAuthUrl({
-			access_type: 'offline',
-			scope: ['profile', 'email']
-		})
+		const url = client.generateAuthUrl({ access_type: 'offline', scope: ['profile', 'email'] });
 		reply.redirect(url);
 	});
 
@@ -23,66 +20,98 @@ export function googleAuthRoutes(app: FastifyInstance) {
 		url: '/google/callback',
 		schema: {
 			response: {
-				200: { $ref: 'GoogleUserResponse#' },
-				400: { $ref: 'ErrorResponse#' },
-				404: { $ref: 'NoUserResponse#' },
+				200: { $ref: 'AuthTokenResponse#' },
+				400: { $ref: 'ValidationErrorResponse#' },
+				// 404: { $ref: 'NoUserResponse#' },
 				500: { $ref: 'ErrorResponse#' }
 			}
 		},
 		handler: async (req: FastifyRequest, reply: FastifyReply) => {
-			const { code } = req.query as { code: string};
+			// Extract authorization code from provider callback
+			const { code } = req.query as { code: string };
 			if (!code) {
-				return reply.status(400).send({ status: 'error', message: "Missing code" });
+				return reply.status(400).send({
+					status: 'error',
+					code: 'credentials',
+					message: 'Missing code'
+				});
 			}
 			try {
+				// Exchange code for tokens from Google
 				const { tokens } = await client.getToken(code);
 				if (!tokens.id_token) {
-					return reply.status(400).send({ status: 'error', message: "Missing ID token" });
+					return reply.status(500).send({ status: 'error', message: "Missing ID token" });
 				}
 				if (!process.env.GOOGLE_CLIENT_ID) {
-					return reply.code(500).send({ status: 'error', message: 'Missing GOOGLE_CLIENT_ID enviroment variable!' });
+					return reply.code(500).send({
+						status: 'error', message:
+						'Missing GOOGLE_CLIENT_ID enviroment variable!'
+					});
 				}
+				// Verify and decode the ID token payload
 				const ticket = await client.verifyIdToken({
 					idToken: tokens.id_token!,
 					audience: process.env.GOOGLE_CLIENT_ID,
 				});
 				const payload = ticket.getPayload();
-				if (!payload || !payload?.email || !payload?.name || !payload?.sub) {
-					return reply.code(500).send({ status: 'error', message: 'Invalid Payload' });
+				if (!payload || !payload?.email || !payload?.name) {
+					return reply.code(500).send({ status: 'error', message: 'Failed to fetch user from google API' });
 				}
-				let user: User | null = getUserByEmail(payload.email);
+				// console.log(payload);
+
+				// Attempt to find existing user by email
+				const user: User | null = getUserByEmail(payload.email);
 				if (!user) {
-					const userInfo: NewGoogleUserInfo = {
-						id: payload.sub,
-						name: payload.name,
-						email: payload.email,
-					}
-					return reply.code(404).send({ status: 'error', data: userInfo })
+					// Determine frontend origin: prefer explicit env, else use Host header (https assumed behind TLS proxy)
+					const resolvedOrigin = process.env.ALLOWED_ORIGIN
+						? process.env.ALLOWED_ORIGIN.trim().replace(/\/$/, '')
+						: `https://${req.headers.host || 'localhost'}`;
+
+					// Suggest a sanitized username (lowercase, allowed chars, max 20, fallback)
+					const rawName = payload.name;
+					const suggestedUsername = rawName
+						.toLowerCase()
+						.replace(/[^a-z0-9._-]/g, '')
+						.slice(0, 20) || 'username';
+
+					// Build signup URL with minimal safe context (no tokens)
+					const signupUrl = new URL('/signup', resolvedOrigin);
+					signupUrl.searchParams.set('provider', 'google');
+					signupUrl.searchParams.set('email', payload.email);
+					signupUrl.searchParams.set('name', suggestedUsername);
+
+					// 302 redirect to frontend to finish local account creation
+					return reply.redirect(signupUrl.toString());
 				}
-				// TODO: Figure out what to do with token in backend
+				if (user.loginType != 'google') {
+					// Existing account uses different login method
+					return reply.status(400).send({
+						status: 'error',
+						code: 'loginType',
+						message: 'Account registered with different method'
+					});
+				}
+				// Issue session JWT for existing Google user
 				const jwtToken = app.jwt.sign(
-					{ user_id: user.user_id, username: user.username, email: user.email, loginType: 'Google' },
+					{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType },
 					{ expiresIn: '1h' }
 				);
-				return reply.setCookie('jwt', jwtToken, {
-					path: '/',
-					httpOnly: true,
-					secure: true,
-					sameSite: 'strict',
-					maxAge: 60 * 60,
-				}).redirect('https://localhost:443/dashboard');
+				// Default: redirect to dashboard
+				return reply
+					.setCookie('jwt', jwtToken, {
+						path: '/',
+						httpOnly: true,
+						secure: true,
+						sameSite: 'strict',
+						maxAge: 60 * 60,
+					})
+					.redirect('https://localhost:443/dashboard');
 			} catch (error) {
+				// Fallback on unexpected errors during OAuth flow
 				app.log.error(error);
 				return reply.status(500).send({ status: "error", message: "OAuth callback failed" });
 			}
 		}
 	});
-	app.post('/logout', (request, reply) => {
-		reply.clearCookie('jwt', {
-			path: '/',
-			httpOnly: true,
-			secure: true,
-			sameSite: 'strict',
-		}).send({ status: 'ok', message: 'Logged out' });
-	});
-}
+	done();
+};

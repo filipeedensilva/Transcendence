@@ -47,29 +47,44 @@ export interface LoginRequest {
 	password: string;
 }
 
-export interface NewGoogleUserInfo {
-	id: string;
-	name: string;
-	email: string;
-}
+// export interface NewGoogleUserInfo {
+// 	id: string;
+// 	name: string;
+// 	email: string;
+// }
 
-export interface New42UserInfo {
-	id: string;
-	name: string;
-	email: string;
-}
+// export interface New42UserInfo {
+// 	id: string;
+// 	name: string;
+// 	email: string;
+// }
 
-export interface UserCreationRequest {
+// export interface OAuthSignupParams {
+// 	email: string;
+// 	username: string;
+// 	// oauthId: string;
+// 	provider: 'google' | '42';
+// }
+
+export interface PasswordSignupBody {
 	username: string;
 	email: string;
-	password: LoginTypes;
+	password: string;
+}
+
+export interface OAuthSignupBody {
+  username: string;
+  email: string;
+  provider: 'google' | '42';
 }
 
 export class UserCreationError extends Error {
 	code: UserErrors;
-	constructor(code: UserErrors, message = 'already exists') {
+	message: string;
+	constructor(code: UserErrors, message: string) {
 		super(message);
 		this.code = code;
 		this.name = 'UserCreationError';
+		this.message =  message;
 	}
 }

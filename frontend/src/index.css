@@ -79,4 +79,7 @@ body::before {
   border: 1px solid rgba(148, 163, 184, 0.35);
 }
 
-/* You already use Tailwind utilities on elements; these are extras if needed */
+body.rtl {
+  direction: rtl;
+}
+

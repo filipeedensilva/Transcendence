@@ -33,3 +33,14 @@ export const validationErrorResponse = {
 	required: ['status', 'code', 'message'],
 	additionalProperties: false
 }
+
+export const authTokenResponse = {
+	$id: 'AuthTokenResponse',
+	type: 'object',
+	properties: {
+		status: { type: 'string' },
+		jwt: { type: 'string' }
+	},
+	required: ['status', 'jwt'],
+	additionalProperties: false
+}

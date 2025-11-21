@@ -1,65 +1,94 @@
-import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { FastifyInstance, FastifyReply, FastifyRequest, FastifyPluginCallback } from 'fastify';
 import { getUserByEmail } from '../../db/utils';
-import { New42UserInfo, User } from '../../domain/interfaces';
-
-export function fortyTwoAuthRoutes(app: FastifyInstance) {
+import { User } from '../../domain/interfaces';
+export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _opts, done) => {
 	app.route({
 		method: 'GET',
 		url: '/42/callback',
 		schema: {
 			response: {
-				200: { $ref: '42UserResponse#' },
-				400: { $ref: 'ErrorResponse#' },
-				404: { $ref: 'NoUserResponse#' },
+				200: { $ref: 'AuthTokenResponse#' },
+				400: { $ref: 'ValidationErrorResponse#' },
+				// 404: { $ref: 'NoUserResponse#' },
 				500: { $ref: 'ErrorResponse#' }
 			}
 		},
 		handler: async (req: FastifyRequest, reply: FastifyReply) => {
 			try {
-				const { code } = req.query as { code: string};
+				const { code } = req.query as { code: string };
 				if (!code) {
-					return reply.status(400).send({ status: 'error', message: "Missing code" });
+					return reply.status(400).send({
+						status: 'error',
+						code: 'credentials',
+						message: 'Missing code'
+					});
 				}
-				const token = await app.oauth2FortyTwo!.getAccessTokenFromAuthorizationCodeFlow(req);
+				if (!app.oauth2FortyTwo) {
+					req.server.log.error('oauth2FortyTwo plugin not registered');
+					return reply.status(500).send({ status: 'error', message: 'OAuth service unavailable' });
+				}
+				const token = await app.oauth2FortyTwo.getAccessTokenFromAuthorizationCodeFlow(req);
 				const accessToken = token.token.access_token;
 				if (!accessToken) {
-					return reply.status(400).send({ status: 'error', message: "Missing access token" });
+					return reply.status(500).send({ status: 'error', message: 'Missing access token' });
 				}
 				const payload = await fetch('https://api.intra.42.fr/v2/me', {
-					headers: {
-						Authorization: `Bearer ${accessToken}`
-					}
+					headers: { Authorization: `Bearer ${accessToken}` }
 				}).then(r => r.json());
-				if (!payload || !payload.id) {
+				if (!payload || !payload?.email || !payload?.login) {
 					return reply.status(500).send({ status: 'error', message: 'Failed to fetch user from 42 API' });
 				}
-				console.log(payload);
+				// console.log(payload);
 
-				let user: User | null = getUserByEmail(payload.email);
+				const user: User | null = getUserByEmail(payload.email);
 				if (!user) {
-					const userInfo: New42UserInfo = {
-						id: String(payload.id),
-						name: payload.login,
-						email: payload.email,
-					}
-					return reply.code(404).send({ status: 'error', data: userInfo});
-				}
+					// Determine frontend origin: prefer explicit env, else use Host header (https assumed behind TLS proxy)
+					const resolvedOrigin = process.env.ALLOWED_ORIGIN
+						? process.env.ALLOWED_ORIGIN.trim().replace(/\/$/, '')
+						: `https://${req.headers.host || 'localhost'}`;
 
+					// Suggest a sanitized username (lowercase, allowed chars, max 20, fallback)
+					const rawName = payload.login;
+					const suggestedUsername = rawName
+						.toLowerCase()
+						.replace(/[^a-z0-9._-]/g, '')
+						.slice(0, 20) || 'username';
+
+					// Build signup URL with minimal safe context (no tokens)
+					const signupUrl = new URL('/signup', resolvedOrigin);
+					signupUrl.searchParams.set('provider', '42');
+					signupUrl.searchParams.set('email', payload.email);
+					signupUrl.searchParams.set('name', suggestedUsername);
+
+					// 302 redirect to frontend to finish local account creation
+					return reply.redirect(signupUrl.toString());
+				}
+				if (user.loginType != '42') {
+					return reply.status(400).send({
+						status: 'error',
+						code: 'loginType',
+						message: 'Account registered with different method'
+					});
+				}
 				const jwtToken = app.jwt.sign(
-					{ id: user.user_id, name: user.username, email: user.email, loginType: '42' },
+					{ user_id: user.user_id, username: user.username, email: user.email, loginType: '42' },
 					{ expiresIn: '1h' }
 				);
-				return reply.setCookie('jwt', jwtToken, {
-					path: '/',
-					httpOnly: true,
-					secure: true,
-					sameSite: 'strict',
-					maxAge: 60 * 60,
-				}).redirect('https://localhost:443/dashboard');
+				return reply
+					.setCookie('jwt', jwtToken, {
+						path: '/',
+						httpOnly: true,
+						secure: true,
+						sameSite: 'strict',
+						maxAge: 60 * 60,
+					})
+					.redirect('https://localhost:443/dashboard');
 			} catch (error) {
 				req.server.log.error(error);
-				return reply.status(500).send({ status: 'error', message: error});
+				return reply.status(500).send({ status: 'error', message: '42 OAuth callback failed' });
 			}
 		}
 	});
-}
+
+	done();
+};

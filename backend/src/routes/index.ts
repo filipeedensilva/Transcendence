@@ -19,5 +19,15 @@ const getIndexOpts: RouteOptions = {
 
 export const indexRoutes: FastifyPluginCallback = (app: FastifyInstance, _options, done) => {
 	app.route(getIndexOpts);
+	// Unified logout for all login types
+	app.post('/auth/logout', (_request, reply) => {
+		reply.clearCookie('jwt', {
+			path: '/',
+			httpOnly: true,
+			secure: true,
+			sameSite: 'strict',
+		});
+		reply.send({ status: 'ok', message: 'Logged out' });
+	});
 	done();
 }

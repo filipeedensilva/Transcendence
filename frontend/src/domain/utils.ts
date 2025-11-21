@@ -2,9 +2,9 @@ import type { User } from '@/domain/types'
 
 // Accepts common API envelopes and returns the user payload
 export function extractUser(json: any): User | null {
-  const userData = json?.data ?? null
+  const userData = json?.data ?? json?.user ?? null
   if (userData) {
-	return userData as User;
+    return userData as User
   }
-  return null;
+  return null
 }

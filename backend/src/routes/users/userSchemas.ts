@@ -67,3 +67,4 @@ export const duplicateUserResponse = {
 	required: ['status', 'code', 'message'],
 	additionalProperties: false
 }
+
