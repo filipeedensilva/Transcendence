@@ -5,15 +5,14 @@ import fastifyCookie from '@fastify/cookie';
 import jwtAuthPlugin from './plugins/jwtPlugin'
 import fastifyOauth2 from '@fastify/oauth2';
 import { indexRoutes } from './routes/index';
-import { testInfoResponse, errorResponse, validationErrorResponse } from './routes/indexSchemas';
+import { testInfoResponse, errorResponse, validationErrorResponse, authTokenResponse } from './routes/indexSchemas';
 import { getAllTournamentsResponse, tournamentSchema, getTournamentResponse } from './routes/tournaments/tournamentSchemas';
 import { userSchema, getAllUsersResponse, getUserResponse, duplicateUserResponse, getCurrentUserResponse } from './routes/users/userSchemas';
 import { tournamentRoutes } from './routes/tournaments/tournamentRoutes';
 import { usersRoutes } from './routes/users/userRoutes';
-import { newGoogleUserInfo, noUserResponse, getGoogleUserResponse } from './routes/auth/authGoogleSchemas';
+// import { newGoogleUserInfo, noUserResponse } from './routes/auth/authGoogleSchemas';
 import { googleAuthRoutes } from './routes/auth/authGoogleRoutes';
 import { fortyTwoAuthRoutes } from './routes/auth/auth42Routes';
-import { get42UserResponse } from './routes/auth/auth42Schemas';
 
 
 type BuildOptions = {
@@ -134,14 +133,15 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	app.addSchema(getAllUsersResponse);
 	app.addSchema(getUserResponse);
 	app.addSchema(getCurrentUserResponse);
+	app.addSchema(authTokenResponse);
 	app.addSchema(errorResponse);
 	app.addSchema(testInfoResponse);
 	app.addSchema(validationErrorResponse);
 	app.addSchema(duplicateUserResponse);
-	app.addSchema(newGoogleUserInfo);
-	app.addSchema(noUserResponse);
-	app.addSchema(getGoogleUserResponse);
-	app.addSchema(get42UserResponse);
+	// app.addSchema(newGoogleUserInfo);
+	// app.addSchema(noUserResponse);
+	// app.addSchema(getGoogleUserResponse);
+	// app.addSchema(get42UserResponse);
 
 	// Routes
 	app.register(indexRoutes);

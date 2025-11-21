@@ -3,6 +3,7 @@ import type { RunResult } from 'better-sqlite3';
 import { TournamentRow, UserRow } from './types';
 import { Tournament, User, UserCreationError } from '../domain/interfaces';
 import { LoginTypes } from '../domain/constants';
+import { genSalt, hash } from "bcrypt-ts";
 
 const MAX_PLAYERS: number = 10;
 
@@ -50,6 +51,9 @@ export const createUser = (
 	password: string | null,
 	loginType: LoginTypes
 ): User => {
+	if (loginType == 'password' && !password) {
+		throw new UserCreationError('password', 'missing password');
+	}
 	const db = getDb();
 	const insertQuery = db.prepare(`
 		INSERT INTO users (username, email, password, loginType) VALUES (?, ?, ?, ?)
@@ -72,11 +76,11 @@ export const createUser = (
 		// console.log(errorMessage);
 		if (errorCode === 'SQLITE_CONSTRAINT_UNIQUE') {
 			if (errorMessage.includes("users.username")) {
-				throw new UserCreationError('username');
+				throw new UserCreationError('username', 'already exists');
 			} else if (errorMessage.includes("users.email")) {
-				throw new UserCreationError('email');
+				throw new UserCreationError('email', 'already exists');
 			} else {
-				throw new UserCreationError('unknown');
+				throw new UserCreationError('unknown', 'unexpected error');
 			}
 		}
 		throw error;
@@ -245,7 +249,7 @@ export const getTournamentUsers = (tournamentId: number): User[] => {
 	return tournamentUsers;
 }
 
-export const testDatabase = (): void => {
+export const testDatabase = async (): Promise<void> => {
 	const db = getDb();
 	console.log("=== DB TESTS ===");
 
@@ -271,11 +275,15 @@ export const testDatabase = (): void => {
 
 	// Create users
 	let i = 0;
-	userNames.forEach(name => {
+	for (const name of userNames) {
 		i++;
 		const email = 'email' + i + '@test.com';
 		try {
-			const user = createUser(name, email, null, 'password');
+			const password = 'stupidPassword';
+			const saltRounds: number = 10;
+			const salt = await genSalt(saltRounds);
+			const securePassword = await hash(password, salt);
+			const user = createUser(name, email, securePassword, 'password');
 			console.log("Created user: ", user);
 		} catch (err) {
 			if (err instanceof UserCreationError) {
@@ -286,7 +294,7 @@ export const testDatabase = (): void => {
 				console.error(`Unknown error creating user ${name}:`, err);
 			}
 		}
-	});
+	}
 
 	try {
 		const testUser: User = createUser("F3K", "filipeedensilva@gmail.com", null, 'password');
@@ -302,22 +310,22 @@ export const testDatabase = (): void => {
 		}
 	}
 
-	try {
-		const testUser2: User = createUser("Queijoo", "jqueijo-@student.42lisboa.com", null, '42');
-		console.log(testUser2);
-	}
-	catch (error) {
-		if (error instanceof UserCreationError) {
-			console.log(`[UserCreationError:${error.code}] Queijoo -> ${error.message}`);
-		} else if (error instanceof Error) {
-			console.error('Unexpected error creating user Queijoo:', error.message);
-		} else {
-			console.error('Unknown error creating user Queijoo:', error);
-		}
-	}
+	// try {
+	// 	const testUser2: User = createUser("Queijoo", "jqueijo-@student.42lisboa.com", null, '42');
+	// 	console.log(testUser2);
+	// }
+	// catch (error) {
+	// 	if (error instanceof UserCreationError) {
+	// 		console.log(`[UserCreationError:${error.code}] Queijoo -> ${error.message}`);
+	// 	} else if (error instanceof Error) {
+	// 		console.error('Unexpected error creating user Queijoo:', error.message);
+	// 	} else {
+	// 		console.error('Unknown error creating user Queijoo:', error);
+	// 	}
+	// }
 
 	try {
-		const testUser3: User = createUser("Queijooo", "joaoluissobral@gmail.com", null, 'google');
+		const testUser3: User = createUser("jqueijo-", "joaoluisso@gmail.com", null, 'google');
 		console.log(testUser3);
 	}
 	catch (error) {
@@ -331,7 +339,7 @@ export const testDatabase = (): void => {
 	}
 
 	try {
-		const testUser3: User = createUser("feden-pe", "feden-pe@student.42lisboa.com", '42');
+		const testUser3: User = createUser("feden-pe", "feden-pe@student.42lisboa.com", null, '42');
 		console.log(testUser3);
 	}
 	catch (error) {

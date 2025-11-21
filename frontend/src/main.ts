@@ -1,16 +1,19 @@
 import './index.css'
 import { LoginView, SignupView, GuestView, View as AuthView } from '@/pages/auth'
 import { DashboardView } from '@/pages/dashboard'
+import { getCurrentUser } from '@/api'
 import { UserPageView } from '@/pages/user'
 import { GamePageView } from '@/pages/game'
+import { LobbyView } from '@/pages/lobby'
 import type { User } from '@/domain/types'
+import { AppFooter } from '@/ui/app_footer'
 
 let currentUser: User | null = null;
 
 const root = document.getElementById('app') as HTMLDivElement
 
 // ---------------- Router types ----------------
-type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'me' | 'game'
+type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'me' | 'game' | 'lobby'
 
 const routes: Record<AppView, string> = {
   login: '/login',
@@ -18,7 +21,8 @@ const routes: Record<AppView, string> = {
   guest: '/guest',
   dashboard: '/dashboard',
   me: '/user',
-  game: '/game'
+  game: '/game',
+  lobby: '/lobby'
 }
 
 /**
@@ -44,7 +48,7 @@ function pathFor(v: AppView): string { return routes[v] }
  * @param pathname - {string}
  * @returns AppView corresponding to the pathname string.
  */
-function viewFromPathname(pathname: string): AppView | null {
+export function viewFromPathname(pathname: string): AppView | null {
   const p = normPath(pathname)
   const match = (Object.entries(routes) as [AppView, string][])
     .find(([, path]) => path === p)
@@ -84,8 +88,9 @@ let current: AppView = initialView()
 
 // ---------------- App shell ----------------
 const container = document.createElement('div')
-container.className = 'h-screen grid place-items-center text-slate-100 font-sans'
+container.className = 'min-h-screen flex flex-col text-slate-100 font-sans'
 root.replaceChildren(container)
+
 
 // ---------------- Render ----------------
 function render() {
@@ -129,7 +134,7 @@ function render() {
 
     case 'dashboard':
       el = DashboardView({
-        username: currentUser?.username,
+        user: currentUser,
       })
       break
 
@@ -138,6 +143,19 @@ function render() {
         username: currentUser?.username,
       })
       break
+
+    case 'lobby':
+      el = LobbyView({
+        code: sessionStorage.getItem('pendingLobbyCode') || undefined,
+        meIsHost: true, // or false for joiner
+        onStart: ({maxScore, difficulty}) => {
+          console.log('START', {maxScore, difficulty})
+          navigate('game')
+        },
+        onLeave: () => navigate('dashboard'),
+      })
+    break
+
 
     case 'game':
       el = GamePageView()
@@ -153,15 +171,25 @@ function render() {
       })
   }
 
-  const wrap = document.createElement('div')
-  wrap.className = 'w-full'
-  wrap.appendChild(el)
-  container.replaceChildren(wrap)
+  // Main area: fills available space and centers the current page
+  const main = document.createElement('main')
+  main.className = 'flex-1 grid place-items-center w-full'
+  main.appendChild(el)
+
+  // Global footer with language switcher, stuck to bottom
+  const footer = AppFooter({
+    onLocaleChange: () => {
+      // re-render current view in the new language
+      render()
+    },
+  })
+
+  container.replaceChildren(main, footer)
 }
 
 
 // ---------------- Navigation helpers ----------------
-function navigate(to: AppView) {
+export function navigate(to: AppView) {
   if (to === current) return
   current = to
   setLastAuthView(to)
@@ -170,9 +198,11 @@ function navigate(to: AppView) {
 }
 
 // Seed initial history entry (normalize path to our route string)
+// Preserve existing query string on first load if path already matches
 const want = pathFor(current)
 const here = normPath(location.pathname)
-history.replaceState({ view: current }, '', here !== want ? want : want)
+const targetUrl = here === want ? `${want}${location.search}` : want
+history.replaceState({ view: current }, '', targetUrl)
 
 // Back/forward
 window.addEventListener('popstate', (e) => {
@@ -198,5 +228,30 @@ document.addEventListener('click', (e) => {
 // Prevent accidental form navigations (since we’re SPA)
 window.addEventListener('submit', (e) => e.preventDefault())
 
-// First paint
+// First paint then attempt session hydration (handles direct /dashboard after OAuth redirect)
 render()
+hydrateSession()
+
+async function hydrateSession() {
+  if (currentUser) return
+  // If we are on the login page and no jwt cookie, skip calling /auth/me (avoid expected 401 noise)
+  const hasJwtCookie = document.cookie.split(';').some(c => c.trim().startsWith('jwt='))
+  if ((current === 'login' || current === 'signup') && !hasJwtCookie) return
+  try {
+    const res = await getCurrentUser()
+    if (!res.ok) {
+      if (current !== 'login') navigate('login')
+      return
+    }
+    const data = await res.json()
+    const user: User | undefined = data?.user
+    if (!user) {
+      if (current !== 'login') navigate('login')
+      return
+    }
+    currentUser = user
+    render()
+  } catch {
+    if (current !== 'login') navigate('login')
+  }
+}

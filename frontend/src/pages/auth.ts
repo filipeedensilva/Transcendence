@@ -1,6 +1,6 @@
-import { loginWithPassword, signupWithPassword, createGuest } from '../api'
+import { loginWithPassword, signupWithPassword, signupWithProvider, createGuest, getCurrentUser } from '../api'
 import { input, checkbox, button, divider, subtleAction } from '@/ui/form'
-import { MESSAGES } from '@/domain/messages'
+import { messageKeyTranslator } from '@/i18n'
 import { validateEmail, validateUsername, validatePassword, validatePasswordMatch, validateAlias, USERNAME_FILTER, EMAIL_REGEX_STRICT } from '@/domain/validation_utils'
 import type { User } from '@/domain/types'
 import { extractUser } from '@/domain/utils'
@@ -24,11 +24,11 @@ function show(el: HTMLElement) { el.classList.remove('hidden') }
 function hide(el: HTMLElement) { el.classList.add('hidden') }
 
 function createNotice(): HTMLElement {
-  const el = document.createElement('div')
-  el.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
-  el.setAttribute('role', 'alert')
-  el.setAttribute('aria-live', 'polite')
-  return el
+  const noticeDiv = document.createElement('div')
+  noticeDiv.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
+  noticeDiv.setAttribute('role', 'alert')
+  noticeDiv.setAttribute('aria-live', 'polite')
+  return noticeDiv
 }
 
 function flash(el: HTMLElement, msg: string, ms = 1500) {
@@ -77,7 +77,7 @@ type LoginViewProps = {
 }
 
 export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTMLElement {
-  const card = AuthCard('Storage Room Showdown')
+  const card = AuthCard(messageKeyTranslator('APP_TITLE'))
   const form = document.createElement('form')
   form.className = 'space-y-4'
   // Prevent navigation; we handle SPA submit
@@ -86,8 +86,13 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
   // Email
   const emailLabel = document.createElement('label')
   emailLabel.className = 'text-sm opacity-80'
-  emailLabel.textContent = 'Email Address'
-  const emailWrap = input({ id: 'email', type: 'email', placeholder: 'you@example.com', autoComplete: 'email' })
+  emailLabel.textContent = messageKeyTranslator('AUTH_EMAIL_LABEL_LOGIN')
+  const emailWrap = input({
+    id: 'email',
+    type: 'email',
+    placeholder: messageKeyTranslator('AUTH_EMAIL_PLACEHOLDER'),
+    autoComplete: 'email',
+  })
   const emailInputElement = emailWrap.querySelector('input') as HTMLInputElement
 
   // Inline notice under the email field
@@ -97,7 +102,7 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
   // Password
   const pwLabel = document.createElement('label')
   pwLabel.className = 'text-sm opacity-80'
-  pwLabel.textContent = 'Password'
+  pwLabel.textContent = messageKeyTranslator('AUTH_PASSWORD_LABEL')
   const passwordWrap = input({ id: 'password', type: 'password', placeholder: '••••••••', autoComplete: 'current-password', withToggle: true })
 
   // Inline notice under the password field
@@ -106,7 +111,7 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
 
   const row = document.createElement('div')
   row.className = 'flex items-center justify-between'
-  const rem = checkbox('remember', 'Remember me');
+  const rem = checkbox('remember', messageKeyTranslator('AUTH_REMEMBER_ME'));
   const remInput = rem.querySelector('input') as HTMLInputElement;
 
   remInput.checked = localStorage.getItem('remember') === '1';
@@ -117,13 +122,13 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
 
   const formNotice = createNotice()
   formNotice.className = 'text-center text-xs text-red-500 min-h-[1rem] hidden'
-  const forgot = subtleAction('Forgot password?', () => {
-    flash(formNotice, MESSAGES.FORGOT_PASSWORD_PLACEHOLDER, 2500)
+  const forgot = subtleAction(messageKeyTranslator('AUTH_FORGOT_PASSWORD_LINK'), () => {
+    flash(formNotice, messageKeyTranslator('FORGOT_PASSWORD_PLACEHOLDER'), 2500)
   })
-  forgot.addEventListener('click', (e) => { e.preventDefault(); flash(formNotice, MESSAGES.FORGOT_PASSWORD_PLACEHOLDER, 2500) })
+  forgot.addEventListener('click', (e) => { e.preventDefault(); flash(formNotice, messageKeyTranslator('FORGOT_PASSWORD_PLACEHOLDER'), 2500) })
   row.append(rem, forgot)
 
-  const signIn = button('Sign In', 'solid')
+  const signIn = button(messageKeyTranslator('AUTH_SIGN_IN_BUTTON'), 'solid')
   signIn.type = 'submit'
   signIn.addEventListener('click', (e) => { e.preventDefault(); handleLogin() })
 
@@ -138,12 +143,12 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
 
     signIn.disabled = true
     const originalText = signIn.textContent
-    signIn.textContent = 'Signing in…'
+    signIn.textContent = messageKeyTranslator('AUTH_SIGN_IN_WORKING')
 
     try {
       const res = await loginWithPassword(emailVal, pass)
       if (!res.ok) {
-        let msg = MESSAGES.LOGIN_FAILED
+        let msg = messageKeyTranslator('LOGIN_FAILED')
         try {
           const body = await res.json()
           if (body && typeof body.message === 'string') msg = body.message
@@ -151,15 +156,21 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
         flash(pwNotice, msg)
         return
       }
-      const data = await res.json()
-      const user: User | null = extractUser(data);
-      console.log(data);
-      console.log(user);
-      if (!user) { flash(pwNotice, MESSAGES.LOGIN_FAILED); return }
+      // Success path: backend returns { jwt }; use it to hydrate via /auth/me.
+      let jwt: string | null = null
+      try {
+        const body = await res.json()
+        jwt = typeof body?.jwt === 'string' ? body.jwt : null
+      } catch {/* ignore if no body */}
+      const meRes = await getCurrentUser(jwt || undefined)
+      if (!meRes.ok) { flash(pwNotice, messageKeyTranslator('LOGIN_FAILED')); return }
+      const meJson = await meRes.json()
+      const user: User | null = (meJson?.user as User | undefined) ?? null
+      if (!user) { flash(pwNotice, messageKeyTranslator('LOGIN_FAILED')); return }
       onAuthenticated(user)
     } catch (err) {
       console.error(err)
-      flash(pwNotice, MESSAGES.NETWORK_ERROR)
+      flash(pwNotice, messageKeyTranslator('NETWORK_ERROR'))
     } finally {
       signIn.disabled = false
       signIn.textContent = originalText
@@ -168,27 +179,27 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
 
   // Form handles Enter implicitly
 
-  const or = divider('or continue with')
+  const or = divider(messageKeyTranslator('AUTH_OAUTH_DIVIDER'))
   const oauthRow = document.createElement('div')
   oauthRow.className = 'grid grid-cols-2 gap-3'
-  const googleBtn = button('Google', 'ghost');  googleBtn.addEventListener('click', () => location.href = GOOGLE_OAUTH)
-  const fortyTwoBtn = button('42', 'ghost');    fortyTwoBtn.addEventListener('click', () => location.href = FORTYTWO_OAUTH)
+  const googleBtn = button(messageKeyTranslator('AUTH_OAUTH_GOOGLE'), 'ghost');  googleBtn.addEventListener('click', () => location.href = GOOGLE_OAUTH)
+  const fortyTwoBtn = button(messageKeyTranslator('AUTH_OAUTH_42'), 'ghost');    fortyTwoBtn.addEventListener('click', () => location.href = FORTYTWO_OAUTH)
   oauthRow.append(googleBtn, fortyTwoBtn)
 
   const footer = document.createElement('div')
   footer.className = 'text-center text-sm space-y-1'
-  const l1 = document.createElement('div')
-  l1.innerHTML = `Don't have an account? `
-  const signUp = subtleAction('Sign up', () => onNavigate('signup'))
-  l1.append(signUp)
+  const line1 = document.createElement('div')
+  line1.textContent = messageKeyTranslator('AUTH_NO_ACCOUNT_PROMPT') + ' '
+  const signUp = subtleAction(messageKeyTranslator('AUTH_NO_ACCOUNT_ACTION'), () => onNavigate('signup'))
+  line1.append(signUp)
 
-  const l2 = document.createElement('div')
-  l2.innerHTML = `Don’t want an account? `
-  const play   = subtleAction('Play',    () => onNavigate('guest'))
-  l2.append(play)
+  const line2 = document.createElement('div')
+  line2.textContent = messageKeyTranslator('AUTH_NO_ACCOUNT_ALT_PROMPT') + ' '
+  const play   = subtleAction(messageKeyTranslator('AUTH_GUEST_PLAY_BUTTON'), () => onNavigate('guest'))
+  line2.append(play)
 
   form.append(emailLabel, emailWrap, pwLabel, passwordWrap, row, formNotice, signIn)
-  footer.append(l1, l2)
+  footer.append(line1, line2)
   card.append(form, or, oauthRow, footer)
   return card
 }
@@ -200,212 +211,239 @@ type SignupViewProps = {
 }
 
 export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HTMLElement {
-  const card = AuthCard('Create Account')
-  const form = document.createElement('form')
-  form.className = 'space-y-4'
-  form.addEventListener('submit', (e) => { e.preventDefault(); submit.click() })
+  // Detect OAuth mode via query params (trust provider email if present)
+  const urlParams = new URLSearchParams(location.search)
+  const urlParamsProvider = urlParams.get('provider')
+  const urlParamsEmail = urlParams.get('email')
+  const urlParamsName = urlParams.get('name')
+  type OAuthParams = { provider: 'google' | '42'; email: string; name: string }
+  const oauthParams: OAuthParams | null = (urlParamsProvider === 'google' || urlParamsProvider === '42') && urlParamsEmail && urlParamsName
+    ? { provider: urlParamsProvider as 'google' | '42', email: urlParamsEmail, name: urlParamsName }
+    : null
 
-  // --- Username (lowercase; allowed: a–z 0–9 . _ -) ---
-  const usernameL = document.createElement('label')
-  usernameL.className = 'text-sm opacity-80'
-  usernameL.textContent = 'Username'
+  // Immediately clear PII from URL once parsed (no reload, replaces history entry)
+  if (oauthParams) {
+    history.replaceState(history.state, '', location.pathname)
+  }
 
-  const usernameWrap = input({ id: 'username', placeholder: 'your_username', autoComplete: 'username' })
-  const usernameInput = usernameWrap.querySelector('input') as HTMLInputElement
+  console.log(oauthParams);
+  const subtitle = oauthParams ? `Signing up with ${oauthParams.provider}` : undefined
+  const card: HTMLElement = AuthCard('Create Account', subtitle)
+  const formElement: HTMLFormElement = document.createElement('form')
+  formElement.className = 'space-y-4'
+  formElement.addEventListener('submit', (e) => { e.preventDefault(); submitButton.click() })
 
-  // Inline notice under the username field
-  const usernameNotice = createNotice()
-  usernameWrap.appendChild(usernameNotice)
+  // Username
+  const usernameLabel: HTMLLabelElement = document.createElement('label')
+  usernameLabel.className = 'text-sm opacity-80'
+  usernameLabel.textContent = 'Username'
+  const usernameInputWrapper: HTMLElement = input({ id: 'username', placeholder: 'your_username', autoComplete: 'username' })
+  const usernameInputElement: HTMLInputElement = usernameInputWrapper.querySelector('input') as HTMLInputElement
+  const usernameNoticeElement: HTMLElement = createNotice();
+  usernameInputWrapper.appendChild(usernameNoticeElement)
 
-  // --- Email ---
-  const emailL = document.createElement('label')
-  emailL.className = 'text-sm opacity-80'
-  emailL.textContent = 'Email'
-  const emailWrap = input({ id: 'email2', type: 'email', placeholder: 'you@example.com', autoComplete: 'email' })
-  const emailInput = emailWrap.querySelector('input') as HTMLInputElement
+  // Email
+  const emailLabel: HTMLLabelElement = document.createElement('label')
+  emailLabel.className = 'text-sm opacity-80'
+  emailLabel.textContent = 'Email'
+  const emailInputWrapper: HTMLElement = input({ id: 'email2', type: 'email', placeholder: 'you@example.com', autoComplete: 'email' })
+  const emailInputElement: HTMLInputElement = emailInputWrapper.querySelector('input') as HTMLInputElement
+  const emailNoticeElement: HTMLElement = createNotice();
+  emailInputWrapper.appendChild(emailNoticeElement)
 
-  // Inline notice under the email field
-  const emailNotice = createNotice()
-  emailWrap.appendChild(emailNotice)
+  // Password primary
+  const passwordPrimaryLabel: HTMLLabelElement = document.createElement('label')
+  passwordPrimaryLabel.className = 'text-sm opacity-80'
+  passwordPrimaryLabel.textContent = 'Password'
+  const passwordPrimaryInputWrapper: HTMLElement = input({ id: 'passwordPrimary', type: 'password', placeholder: 'Create a password', autoComplete: 'new-password', withToggle: true })
+  const passwordPrimaryInputElement: HTMLInputElement = passwordPrimaryInputWrapper.querySelector('input') as HTMLInputElement
+  const passwordPrimaryNoticeElement: HTMLElement = createNotice();
+  passwordPrimaryInputWrapper.appendChild(passwordPrimaryNoticeElement)
 
-  // --- Passwords ---
-  const pw1L = document.createElement('label')
-  pw1L.className = 'text-sm opacity-80'
-  pw1L.textContent = 'Password'
-  const pw1 = input({ id: 'pw1', type: 'password', placeholder: 'Create a password', autoComplete: 'new-password', withToggle: true })
+  // Password confirm
+  const passwordConfirmLabel: HTMLLabelElement = document.createElement('label')
+  passwordConfirmLabel.className = 'text-sm opacity-80'
+  passwordConfirmLabel.textContent = 'Re-type password'
+  const passwordConfirmInputWrapper: HTMLElement = input({ id: 'passwordConfirm', type: 'password', placeholder: 'Re-type password', autoComplete: 'new-password', withToggle: true })
+  const passwordConfirmInputElement: HTMLInputElement = passwordConfirmInputWrapper.querySelector('input') as HTMLInputElement
+  const passwordConfirmNoticeElement: HTMLElement = createNotice();
+  passwordConfirmInputWrapper.appendChild(passwordConfirmNoticeElement)
 
-  // Inline notice under pw1
-  const pw1Notice = createNotice()
-  pw1.appendChild(pw1Notice)
+  // Form-level notice
+  const formNoticeElement: HTMLElement = document.createElement('div')
+  formNoticeElement.className = 'text-center text-sm text-red-500 hidden'
+  formNoticeElement.setAttribute('role','alert')
+  formNoticeElement.setAttribute('aria-live','polite')
 
-  const pw2L = document.createElement('label')
-  pw2L.className = 'text-sm opacity-80'
-  pw2L.textContent = 'Re-type password'
-  const pw2 = input({ id: 'pw2', type: 'password', placeholder: 'Re-type password', autoComplete: 'new-password', withToggle: true })
+  // Helpers
+  const usernameFilter: RegExp = USERNAME_FILTER
+  const EMAIL_STRICT: RegExp = EMAIL_REGEX_STRICT
+  const getNormalizedUsername = () => usernameInputElement.value.trim().toLowerCase()
+  const getTrimmedEmail = () => emailInputElement.value.trim()
 
-  // Inline notice under pw2
-  const pw2Notice = createNotice()
-  pw2.appendChild(pw2Notice)
+  function flashField(noticeEl: HTMLElement, message: string) {
+    flash(noticeEl, message)
+  }
 
-  // --- Form-level notice (keeps used for success / global messages) ---
-  const formNotice = document.createElement('div')
-  formNotice.className = 'text-center text-sm text-red-500 hidden'
-  formNotice.setAttribute('role','alert')
-  formNotice.setAttribute('aria-live','polite')
-
-  const usernameFilter = USERNAME_FILTER
-  const EMAIL_STRICT = EMAIL_REGEX_STRICT
-
-  // username live normalization (keeps using usernameNotice)
-  usernameInput.addEventListener('compositionstart', () => { /* noop - composition handled implicitly */ })
-  usernameInput.addEventListener('input', () => {
-    const raw = usernameInput.value
+  // Username live normalization
+  usernameInputElement.addEventListener('input', () => {
+    const raw = usernameInputElement.value
     const lower = raw.toLowerCase()
-    const hadInvalid = /[^a-z0-9._-]/.test(lower)
     const filtered = lower.replace(usernameFilter, '')
-
-    if (hadInvalid || usernameInput.value !== filtered) {
-      const start = usernameInput.selectionStart ?? raw.length
-      const left = raw.slice(0, start).toLowerCase()
-      const newCaret = left.replace(usernameFilter, '').length
-      usernameInput.value = filtered
-      usernameInput.setSelectionRange(newCaret, newCaret)
-    }
-
-    if (hadInvalid) {
-      flash(usernameNotice, MESSAGES.USERNAME_ALLOWED_HELP)
+    if (raw !== filtered) {
+      const caretStart = usernameInputElement.selectionStart ?? raw.length
+      const left = raw.slice(0, caretStart).toLowerCase().replace(usernameFilter, '')
+      usernameInputElement.value = filtered
+      usernameInputElement.setSelectionRange(left.length, left.length)
+      flashField(usernameNoticeElement, messageKeyTranslator('USERNAME_ALLOWED_HELP'))
     } else {
-      hide(usernameNotice)
+      hide(usernameNoticeElement)
     }
   })
 
-  usernameInput.addEventListener('compositionend', () => {
-    const raw = usernameInput.value
-    const lower = raw.toLowerCase()
-    const hadInvalid = /[^a-z0-9._-]/.test(lower)
-    const filtered = lower.replace(usernameFilter, '')
+  // Email validation (blur)
+  if (!oauthParams) {
+    emailInputElement.addEventListener('input', () => { hide(emailNoticeElement); emailNoticeElement.textContent = '' })
+    emailInputElement.addEventListener('blur', () => {
+      const emailVal = getTrimmedEmail()
+      if (emailVal && !EMAIL_STRICT.test(emailVal)) {
+        emailNoticeElement.textContent = messageKeyTranslator('EMAIL_INVALID')
+        show(emailNoticeElement)
+      } else {
+        hide(emailNoticeElement)
+        emailNoticeElement.textContent = ''
+      }
+    })
+  }
 
-    if (hadInvalid) {
-      const start = usernameInput.selectionStart ?? lower.length
-      const left = lower.slice(0, start)
-      const caret = left.replace(usernameFilter, '').length
-      usernameInput.value = filtered
-      usernameInput.setSelectionRange(caret, caret)
-      flash(usernameNotice, MESSAGES.USERNAME_ALLOWED_HELP)
-    } else {
-      hide(usernameNotice)
+  // OAuth mode: prefill and lock email, suggest username; disable password inputs
+  if (oauthParams) {
+    // Prefill email and lock
+    emailInputElement.value = oauthParams.email
+    emailInputElement.readOnly = true
+    emailInputElement.classList.add('opacity-70','cursor-not-allowed')
+    // Prefill username suggestion (still editable; sanitize to our rules)
+    const suggested = oauthParams.name.toLowerCase().replace(USERNAME_FILTER, '').slice(0,20)
+    if (suggested) usernameInputElement.value = suggested
+    // Disable password inputs visually and functionally
+    passwordPrimaryInputElement.disabled = true
+    passwordConfirmInputElement.disabled = true
+    passwordPrimaryInputElement.classList.add('opacity-60','cursor-not-allowed')
+    passwordConfirmInputElement.classList.add('opacity-60','cursor-not-allowed')
+  }
+
+  // Submit
+  const submitButton: HTMLButtonElement = button('Create account', 'solid') as HTMLButtonElement
+  submitButton.type = 'submit'
+  submitButton.addEventListener('click', async () => {
+    const normalizedUsername = getNormalizedUsername()
+    const emailVal = oauthParams ? oauthParams.email : getTrimmedEmail()
+    const passwordPrimaryValue = passwordPrimaryInputElement.value
+    const passwordConfirmValue = passwordConfirmInputElement.value
+
+    // Username
+    const usernameError = validateUsername(normalizedUsername)
+    if (usernameError) { flashField(usernameNoticeElement, usernameError); return }
+
+    // Email
+    if (!oauthParams) {
+      const emailError = validateEmail(emailVal)
+      if (emailError) {
+        emailInputElement.setCustomValidity('Enter a valid email address')
+        emailInputElement.reportValidity()
+        emailInputElement.setCustomValidity('')
+        emailNoticeElement.textContent = emailError
+        show(emailNoticeElement)
+        return
+      }
     }
-  })
 
-  // Email validation UX: no message while typing; show on blur if invalid
-  emailInput.addEventListener('input', () => {
-    // Hide any prior notice while user is typing
-    hide(emailNotice)
-    emailNotice.textContent = ''
-  })
-  emailInput.addEventListener('blur', () => {
-    const trimmedEmail = emailInput.value.trim()
-    if (trimmedEmail && !EMAIL_STRICT.test(trimmedEmail)) {
-      emailNotice.textContent = MESSAGES.EMAIL_INVALID
-      show(emailNotice)
-    } else {
-      hide(emailNotice)
-      emailNotice.textContent = ''
+    // Password
+    if (!oauthParams) {
+      const passwordError = validatePassword(passwordPrimaryValue)
+      if (passwordError) { flashField(passwordPrimaryNoticeElement, passwordError); return }
+      const passwordMatchError = validatePasswordMatch(passwordPrimaryValue, passwordConfirmValue)
+      if (passwordMatchError) { flashField(passwordConfirmNoticeElement, messageKeyTranslator('EMAIL_INVALID')); return }
     }
-  })
 
-  // --- Submit ---
-  const submit = button('Create account', 'solid')
-  submit.type = 'submit'
-  submit.addEventListener('click', async () => {
-    const username = (usernameWrap.querySelector('input') as HTMLInputElement).value.trim().toLowerCase()
-    const emailVal = emailInput?.value?.trim() ?? ''
-    const p1 = (pw1.querySelector('input') as HTMLInputElement)?.value ?? ''
-    const p2 = (pw2.querySelector('input') as HTMLInputElement)?.value ?? ''
-
-    // per-field validation -> flash under the related input
-    const userErr = validateUsername(username)
-    if (userErr) { flash(usernameNotice, userErr); return }
-    const emailErr = validateEmail(emailVal)
-    if (emailErr) {
-      // Use native tooltip and our inline message; then clear custom validity
-      emailInput.setCustomValidity('Enter a valid email address')
-      emailInput.reportValidity()
-      emailInput.setCustomValidity('')
-      emailNotice.textContent = emailErr
-      show(emailNotice)
-      return
-    }
-    const pwErr = validatePassword(p1)
-    if (pwErr) { flash(pw1Notice, pwErr); return }
-    const matchErr = validatePasswordMatch(p1, p2)
-    if (matchErr) { flash(pw2Notice, matchErr); return }
-
-    submit.disabled = true
-    const originalText = submit.textContent
-    submit.textContent = 'Creating account…'
-
+    submitButton.disabled = true
+    const originalText = submitButton.textContent
+    submitButton.textContent = 'Creating account…'
     try {
-      const res = await signupWithPassword(username, emailVal, p1)
-
-      if (!res.ok) {
-        let fallback = MESSAGES.SIGNUP_FAILED
+      const response = oauthParams
+        ? await signupWithProvider(normalizedUsername, emailVal, oauthParams.provider)
+        : await signupWithPassword(normalizedUsername, emailVal, passwordPrimaryValue)
+      if (!response.ok) {
+        let fallback = messageKeyTranslator('SIGNUP_FAILED')
         try {
-          const body = await res.json()
+          const body = await response.json()
           const code = body?.code as string | undefined
           const msg = typeof body?.message === 'string' ? body.message : fallback
-          if (res.status === 409 && code === 'email') { flash(emailNotice, msg || MESSAGES.EMAIL_EXISTS); return }
-          if (res.status === 409 && code === 'username') { flash(usernameNotice, msg || MESSAGES.USERNAME_EXISTS); return }
-          flash(formNotice, msg, 2500)
+          if (response.status === 409 && code === 'email') { flashField(emailNoticeElement, msg || messageKeyTranslator('EMAIL_EXISTS')); return }
+          if (response.status === 409 && code === 'username') { flashField(usernameNoticeElement, msg || messageKeyTranslator('USERNAME_EXISTS')); return }
+          if (response.status === 400 && code === 'loginType') { flash(formNoticeElement, msg, 2500); return }
+          flash(formNoticeElement, msg, 2500)
           return
         } catch {
-          flash(formNotice, fallback, 2500)
+          flash(formNoticeElement, fallback, 2500)
           return
         }
       }
-
-      const data = await res.json();
-      const user: User | null = extractUser(data);
-      console.log(data);
-      console.log(user);
-      if (!user) { flash(formNotice, MESSAGES.SIGNUP_FAILED, 2500); return }
-      // ✅ tell main.ts that signup succeeded, treat as logged in
+      // Success path: backend returns { jwt }; use it to hydrate via /auth/me.
+      let jwt: string | null = null
+      try {
+        const body = await response.json()
+        jwt = typeof body?.jwt === 'string' ? body.jwt : null
+      } catch {/* ignore if no body */}
+      const meRes = await getCurrentUser(jwt || undefined)
+      if (!meRes.ok) { flash(formNoticeElement, messageKeyTranslator('SIGNUP_FAILED'), 2500); return }
+      const meJson = await meRes.json()
+      const user: User | null = (meJson?.user as User | undefined) ?? null
+      if (!user) { flash(formNoticeElement, messageKeyTranslator('SIGNUP_FAILED'), 2500); return }
+      if (oauthParams) {
+        // Clear query params and do not remember last auth view
+        history.replaceState({}, '', location.pathname)
+        localStorage.removeItem('lastView')
+      }
       onAuthenticated(user)
     } catch (err) {
       console.error(err)
-      flash(formNotice, MESSAGES.NETWORK_ERROR, 2500)
+      flash(formNoticeElement, messageKeyTranslator('NETWORK_ERROR'), 2500)
     } finally {
-      submit.disabled = false
-      submit.textContent = originalText
+      submitButton.disabled = false
+      submitButton.textContent = originalText
     }
   })
 
   // Pressing Enter in any signup input triggers Create account
-  const pw1Input = pw1.querySelector('input') as HTMLInputElement
-  const pw2Input = pw2.querySelector('input') as HTMLInputElement
-  const signupInputs: HTMLInputElement[] = [usernameInput, emailInput, pw1Input, pw2Input]
+const signupInputs: HTMLInputElement[] = [
+  usernameInputElement,
+  emailInputElement,
+  passwordPrimaryInputElement,
+  passwordConfirmInputElement
+]
   signupInputs.forEach((input) => input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); submit.click() }
+    if (e.key === 'Enter') { e.preventDefault(); submitButton.click() }
   }))
 
-  // --- Back link ---
-  const back = document.createElement('div')
-  back.className = 'text-center text-sm'
-  const backLink = subtleAction('Back to sign in', () => onNavigate('login'))
-  back.append(backLink)
+  // Back link
+  const backContainer: HTMLDivElement = document.createElement('div')
+  backContainer.className = 'text-center text-sm'
+  const backLinkElement: HTMLElement = subtleAction(messageKeyTranslator('AUTH_BACK_TO_SIGN_IN'), () => onNavigate('login'))
+  backContainer.append(backLinkElement)
 
-  // --- Assemble ---
-  const fieldsColumn = document.createElement('div')
+  // Assemble
+  const fieldsColumn: HTMLDivElement = document.createElement('div')
   fieldsColumn.className = 'space-y-2'
   fieldsColumn.append(
-    usernameL, usernameWrap, // usernameNotice is inside usernameWrap
-    formNotice,
-    emailL, emailWrap,       // emailNotice is inside emailWrap
-    pw1L, pw1,               // pw1Notice inside pw1
-    pw2L, pw2,               // pw2Notice inside pw2
+    usernameLabel, usernameInputWrapper,
+    formNoticeElement,
+    emailLabel, emailInputWrapper,
+    passwordPrimaryLabel, passwordPrimaryInputWrapper,
+    passwordConfirmLabel, passwordConfirmInputWrapper,
   )
-  form.append(fieldsColumn, submit)
-  card.append(form, back)
+  formElement.append(fieldsColumn, submitButton)
+  card.append(formElement, backContainer)
   return card
 }
 
@@ -415,13 +453,15 @@ type GuestViewProps = {
 }
 
 export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTMLElement {
-  const card = AuthCard('Play without account')
+  const card = AuthCard(messageKeyTranslator('AUTH_GUEST_TITLE'))
 
   const aliasL = document.createElement('label')
   aliasL.className = 'text-sm opacity-80'
-  aliasL.textContent = 'Alias'
-
-  const aliasWrap = input({ id: 'guest-alias', placeholder: 'Your alias' })
+  aliasL.textContent = messageKeyTranslator('AUTH_ALIAS_LABEL')
+  const aliasWrap = input({
+  id: 'guest-alias',
+  placeholder: messageKeyTranslator('AUTH_ALIAS_PLACEHOLDER'),
+  })
   const aliasInput = aliasWrap.querySelector('input') as HTMLInputElement
 
   // Inline notice under the alias field
@@ -447,13 +487,13 @@ export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTML
       const newCaret = left.replace(spaceRegex, '').length
       aliasInput.value = filtered
       aliasInput.setSelectionRange(newCaret, newCaret)
-      flash(aliasNotice, MESSAGES.ALIAS_SPACES_NOT_ALLOWED)
+      flash(aliasNotice, messageKeyTranslator('ALIAS_SPACES_NOT_ALLOWED'))
     } else {
       hide(aliasNotice)
     }
   })
 
-  const start = button('Play', 'solid')
+  const start = button(messageKeyTranslator('AUTH_GUEST_PLAY_BUTTON'), 'solid')
   start.addEventListener('click', async () => {
     const val = aliasInput.value.trim()
     const aliasErr = validateAlias(val)
@@ -461,13 +501,13 @@ export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTML
 
     start.disabled = true
     const originalText = start.textContent
-    start.textContent = 'Joining…'
+    start.textContent = messageKeyTranslator('AUTH_GUEST_JOINING')
 
     try {
       const res = await createGuest(val)
 
       if (!res.ok) {
-        let msg = MESSAGES.GUEST_FAILED
+        let msg = messageKeyTranslator('GUEST_FAILED')
         try {
           const body = await res.json()
           if (body && typeof body.message === 'string') {
@@ -484,13 +524,13 @@ export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTML
       const user: User | null = extractUser(data);
       console.log(data);
       console.log(user);
-      if (!user) { flash(aliasNotice, MESSAGES.GUEST_FAILED, 2500); return }
+      if (!user) { flash(aliasNotice, messageKeyTranslator('GUEST_FAILED'), 2500); return }
 
       // ✅ Tell main.ts: guest session is ready, treat as logged-in user
       onAuthenticated(user)
     } catch (err) {
       console.error(err)
-      flash(aliasNotice, MESSAGES.NETWORK_ERROR, 2500)
+      flash(aliasNotice, messageKeyTranslator('NETWORK_ERROR'), 2500)
     } finally {
       start.disabled = false
       start.textContent = originalText
@@ -499,7 +539,7 @@ export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTML
 
   const back = document.createElement('div')
   back.className = 'text-center text-sm'
-  const backLink = subtleAction('Back to sign in', () => onNavigate('login'))
+  const backLink = subtleAction(messageKeyTranslator('AUTH_BACK_TO_SIGN_IN'), () => onNavigate('login'))
   back.append(backLink)
 
   card.append(aliasL, aliasWrap, start, back)
