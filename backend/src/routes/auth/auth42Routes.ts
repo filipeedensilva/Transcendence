@@ -44,18 +44,11 @@ export function fortyTwoAuthRoutes(app: FastifyInstance) {
 					}
 					return reply.code(404).send({ status: 'error', data: userInfo});
 				}
-
 				const jwtToken = app.jwt.sign(
 					{ id: user.user_id, name: user.username, email: user.email, loginType: '42' },
 					{ expiresIn: '1h' }
 				);
-				return reply.setCookie('jwt', jwtToken, {
-					path: '/',
-					httpOnly: true,
-					secure: true,
-					sameSite: 'strict',
-					maxAge: 60 * 60,
-				}).redirect('https://localhost:443/dashboard');
+				return reply.setCookie('jwt', jwtToken).redirect('https://localhost:443/dashboard');
 			} catch (error) {
 				req.server.log.error(error);
 				return reply.status(500).send({ status: 'error', message: error});

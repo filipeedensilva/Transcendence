@@ -1,7 +1,7 @@
 import Fastify, { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
-import cookie from '@fastify/cookie';
+import fastifyCookie from '@fastify/cookie';
 import jwtAuthPlugin from './plugins/jwtPlugin'
 import fastifyOauth2 from '@fastify/oauth2';
 import { indexRoutes } from './routes/index';
@@ -43,9 +43,17 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	});
 
 	// TODO change secret when not in env
-	app.register(cookie, {
-		secret: process.env.COOKIE_SECRET || 'secretCookiekey'
-	})
+	app.register(fastifyCookie, {
+		secret: process.env.COOKIE_SECRET || 'secretCookiekey',
+		hook: 'preHandler',
+		parseOptions: {
+			path: '/',
+			httpOnly: true,
+			secure: true,
+			sameSite: 'strict',
+			maxAge: 60 * 60,
+		},
+	});
 
 	app.register(jwtAuthPlugin);
 
@@ -83,7 +91,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	});
 
 	// Build a safe default callback URI if env is missing
-	const fortyTwoCallbackUri = (
+	const fortyTwoCallbackUri: string = (
 		process.env.FORTYTWO_REDIRECT_URI &&
 		process.env.FORTYTWO_REDIRECT_URI.trim().length > 0
 	)

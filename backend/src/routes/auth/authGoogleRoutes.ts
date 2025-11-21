@@ -64,13 +64,7 @@ export function googleAuthRoutes(app: FastifyInstance) {
 					{ user_id: user.user_id, username: user.username, email: user.email, loginType: 'Google' },
 					{ expiresIn: '1h' }
 				);
-				return reply.setCookie('jwt', jwtToken, {
-					path: '/',
-					httpOnly: true,
-					secure: true,
-					sameSite: 'strict',
-					maxAge: 60 * 60,
-				}).redirect('https://localhost:443/dashboard');
+				return reply.setCookie('jwt', jwtToken).redirect('https://localhost:443/dashboard');
 			} catch (error) {
 				app.log.error(error);
 				return reply.status(500).send({ status: "error", message: "OAuth callback failed" });
