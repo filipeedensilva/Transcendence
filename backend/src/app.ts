@@ -13,6 +13,9 @@ import { usersRoutes } from './routes/users/userRoutes';
 // import { newGoogleUserInfo, noUserResponse } from './routes/auth/authGoogleSchemas';
 import { googleAuthRoutes } from './routes/auth/authGoogleRoutes';
 import { fortyTwoAuthRoutes } from './routes/auth/auth42Routes';
+import websocket from '@fastify/websocket';
+import { gameRoutes } from './routes/game/gameRoutes';
+
 
 
 type BuildOptions = {
@@ -23,6 +26,9 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	const app = Fastify({ logger: options.logger ?? false });
 
 	const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'https://localhost';
+
+	// Websocket
+	app.register(websocket);
 
 	// CORS Configuration
 	app.register(cors, {
@@ -141,6 +147,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	app.register(usersRoutes);
 	app.register(googleAuthRoutes, {prefix: '/auth'});
 	app.register(fortyTwoAuthRoutes, {prefix: '/auth'});
+	app.register(gameRoutes);
 
 	return app;
 }

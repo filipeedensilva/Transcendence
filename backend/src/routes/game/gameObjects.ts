@@ -1,0 +1,227 @@
+const MIDDLEHEIGHT = 8;
+const PADDLEWIDTH = 0.5;
+const PADDLEHEIGHT = 3.5;
+const CEILING_BOTTOM_Y = 15;
+const BALL_RADIUS = 0.5;
+const BALL_SPEED = 0.05;
+const PADDLESSPEED = 0.1;
+const SCREENLIMIT = 16;
+
+export class Game {
+	socket: WebSocket;
+	leftPaddle: Paddle;
+	rightPaddle: Paddle;
+	ball: Ball;
+	ballLeft: "right" | "left" | null = null;
+	keysMap: { [key: string]: boolean };
+
+	constructor(socket: WebSocket) {
+		let leftPaddle = new Paddle(PADDLEWIDTH, PADDLEHEIGHT, -14, MIDDLEHEIGHT, 0);
+		let rightPaddle = new Paddle(PADDLEWIDTH, PADDLEHEIGHT, 14, MIDDLEHEIGHT, 0);
+		this.leftPaddle = leftPaddle;
+		this.rightPaddle = rightPaddle;
+		let ball = new Ball(0, MIDDLEHEIGHT);
+		this.ball = ball;
+		this.socket = socket;
+		this.socket.send(JSON.stringify({ leftPaddle, rightPaddle, ball }));
+		this.keysMap = {}
+	}
+
+	calculateFrame() {
+		if ((this.keysMap["s"] && this.keysMap["s"] == true) || (this.keysMap["S"] && this.keysMap["S"] == true)) {
+			this.leftPaddle.moveDown();
+		}
+		if ((this.keysMap["w"] && this.keysMap["w"] == true) || (this.keysMap["W"] && this.keysMap["W"] == true)) {
+			this.leftPaddle.moveUp();
+		}
+		if ((this.keysMap["ArrowDown"] && this.keysMap["ArrowDown"] == true)) {
+			this.rightPaddle.moveDown();
+		}
+		if ((this.keysMap["ArrowUp"] && this.keysMap["ArrowUp"] == true)) {
+			this.rightPaddle.moveUp();
+		}
+		this.ballLeft = this.ball.move(this.leftPaddle, this.rightPaddle);
+		this.socket.send(JSON.stringify({ leftPaddle:this.leftPaddle, rightPaddle:this.rightPaddle, ball:this.ball, ballLeft:this.ballLeft }));
+	}
+
+	handleMessage(message: string) {
+		const parsedMessage = JSON.parse(message);
+		if (parsedMessage.down) {
+			this.keysMap[parsedMessage.down] = true;
+		}
+		if (parsedMessage.up) {
+			this.keysMap[parsedMessage.up] = false;
+		}
+		if (message == JSON.stringify("Finished reset")) {
+			if (this.ballLeft == "right") {
+				this.leftPaddle.score++;
+				this.ball.directionOfMovement = -1;
+			} else if (this.ballLeft == "left") {
+				this.rightPaddle.score++;
+				this.ball.directionOfMovement = 1;
+			}
+			this.ballLeft = null;
+			this.ball.reset();
+			this.leftPaddle.reset();
+			this.rightPaddle.reset();
+		}
+	}
+}
+
+class Ball {
+	x: number;
+	y: number;
+	radius = BALL_RADIUS;
+	directionOfMovement = 1;
+	vectorX = BALL_SPEED;
+	vectorY = BALL_SPEED;
+
+	constructor(x: number, y: number) {
+		this.x = x;
+		this.y = y;
+	}
+
+	isTouchingCeiling(): boolean {
+		const ballTop = this.y + BALL_RADIUS;
+		return ballTop >= CEILING_BOTTOM_Y;
+	}
+
+	isTouchingGround(): boolean {
+		// Bottom edge of the paddle
+		const ballBottom = this.y - BALL_RADIUS / 2;
+		return ballBottom <= 0;
+	}
+
+	move(leftPaddle: Paddle, rightPaddle: Paddle): "right" | "left" | null {
+		this.x += this.vectorX;
+		this.y += this.vectorY;
+		if (this.isTouchingCeiling() || this.isTouchingGround()) {
+			this.vectorY = -this.vectorY;
+		}
+		let intersection = leftPaddle.getBallPaddleIntersection(this);
+		if (intersection) {
+			this.x -= this.vectorX;
+			this.y -= this.vectorY;
+			let angle = leftPaddle.calculateAngle(intersection);
+			this.vectorX = Math.cos(angle) * BALL_SPEED;
+			this.vectorY = Math.sin(angle) * BALL_SPEED;
+		} else {
+			intersection = rightPaddle.getBallPaddleIntersection(this);
+			if (intersection) {
+				this.x -= this.vectorX;
+				this.y -= this.vectorY;
+				let angle = rightPaddle.calculateAngle(intersection);
+				this.vectorX = Math.cos(angle) * BALL_SPEED;
+				this.vectorY = Math.sin(angle) * BALL_SPEED;
+			}
+
+		}
+		this.x += this.vectorX;
+		this.y += this.vectorY;
+		return this.isOutOfScreen();
+	}
+
+	isOutOfScreen() {
+		if (this.x > SCREENLIMIT) {
+			return ("right");
+		} else if (this.x < - SCREENLIMIT) {
+			return ("left");
+		}
+		return null;
+	}
+
+	reset() {
+		this.x = 0;
+		this.y = MIDDLEHEIGHT;
+		this.vectorX = this.directionOfMovement * BALL_SPEED;
+		this.vectorY = BALL_SPEED;
+	}
+}
+
+class Paddle {
+	width: number;
+	height: number;
+	x: number;
+	y: number;
+	score: number;
+	initialX: number;
+
+	constructor(width: number, height: number, x: number, y: number, score: number) {
+		this.width = width;
+		this.height = height;
+		this.x = x;
+		this.y = y;
+		this.score = score;
+		this.initialX = x;
+	}
+
+	isTouchingCeiling(): boolean {
+		const paddleTop = this.y + PADDLEHEIGHT / 2;
+		return paddleTop >= CEILING_BOTTOM_Y;
+	}
+
+	isTouchingGround(): boolean {
+		const paddleBottom = this.y - PADDLEHEIGHT / 2;
+		return paddleBottom <= 0;
+	}
+
+	moveUp() {
+		if (!this.isTouchingCeiling()) {
+			this.y += PADDLESSPEED;
+		}
+	}
+
+	moveDown() {
+		if (!this.isTouchingGround()) {
+			this.y -= PADDLESSPEED;
+		}
+	}
+
+	getBallPaddleIntersection(ball: Ball): { x: number, y: number } | null {
+
+		// Find the point on the paddle closest to the ball center
+		const closestX = clamp(ball.x, this.x - PADDLEWIDTH / 2, this.x + PADDLEWIDTH / 2);
+		const closestY = clamp(ball.y, this.y - PADDLEHEIGHT / 2, this.y + PADDLEHEIGHT / 2);
+
+		// Calculate distance between that point and the ball center
+		const distanceX = ball.x - closestX;
+		const distanceY = ball.y - closestY;
+		const distanceSquared = (distanceX * distanceX) + (distanceY * distanceY);
+
+		// Check if the distance is less than the ball's radius
+		if (distanceSquared <= (BALL_RADIUS * BALL_RADIUS)) {
+			return { x: closestX, y: closestY };
+		}
+
+		return null;
+	}
+
+	calculateAngle(intersection: { x: number, y: number }): number {
+		const dx = intersection.x - this.x;
+		const dy = intersection.y - this.y;
+		let angle = Math.atan2(dy, dx);
+
+		//prevent too vertical game
+		if (angle >= Math.PI / 4 && angle <= Math.PI / 2)
+			angle = Math.PI / 4;
+		else if (angle >= Math.PI / 2 && angle <= (3 * Math.PI) / 4)
+			angle = (3 * Math.PI) / 4;
+		else if (angle >= (-3 * Math.PI) / 4 && angle <= (-Math.PI) / 2)
+			angle = (-3 * Math.PI) / 4;
+		else if (angle >= (-Math.PI) / 2 && angle <= (-Math.PI) / 4)
+			angle = -Math.PI / 4;
+
+		console.log("angle = ", Math.atan2(dy, dx))
+		return angle;
+	}
+
+	reset() {
+		this.x = this.initialX;
+		this.y = MIDDLEHEIGHT;
+	}
+}
+
+// Helper to clamp a value between min and max
+function clamp(val: number, min: number, max: number): number {
+	return Math.max(min, Math.min(max, val));
+}

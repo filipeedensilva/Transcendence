@@ -4,17 +4,24 @@ import { startMainLoop } from "@/pages/game/main";
 import { initObjects } from "@/pages/game/objects"
 import { BrandBox } from '@/ui/brand'
 
-// Optional: if you can tweak startMainLoop, have it return { stop, firstFrame: Promise<void> }
-// and resolve that promise after the first successful draw.
+// Define what this page needs to work
+export type GamePageProps = {
+  user: any; // Or specific User type
+  lobbyId: string | undefined;
+}
 
 let leftScore: HTMLElement;
 let rightScore: HTMLElement;
 
-export function GamePageView(): HTMLElement {
+// Accept props argument
+export function GamePageView(props: GamePageProps): HTMLElement {
   const page = document.createElement("div");
   page.className = "relative flex flex-col items-center justify-center";
 
-  const brand = BrandBox();
+  // Fallback to 'default' if no lobbyId provided
+  const activeLobbyId = props.lobbyId || 'default';
+
+  const brand = BrandBox({ subtitle: `Lobby: ${activeLobbyId}` });
   page.appendChild(brand);
 
   const gameElements = document.createElement("div");
@@ -28,7 +35,7 @@ export function GamePageView(): HTMLElement {
   leftScore.textContent = "0";
   leftCard.appendChild(leftScore);
   gameElements.appendChild(leftCard);
-  
+
   // Canvas
   const canvas = document.createElement("canvas");
   canvas.className = "h-full max-w-[50vw] max-h-[60vh] aspect-video rounded-xl m-[5vh]";
@@ -43,20 +50,20 @@ export function GamePageView(): HTMLElement {
   rightCard.appendChild(rightScore);
   gameElements.appendChild(rightCard);
 
-  
+
   page.appendChild(gameElements);
-  
+
   //Chat card
   const chatCard = document.createElement('div')
   chatCard.className = 'card h-[20vh] w-[90vw]'
   chatCard.textContent = ""
   page.appendChild(chatCard);
-  
+
 
   // Veil (covers everything until first frame)
   const veil = document.createElement("div");
   veil.className = "pointer-events-none absolute inset-0 bg-black/80 backdrop-blur-sm grid place-items-center opacity-100 transition-opacity duration-300";
-  veil.textContent = "Loading game";
+  veil.textContent = "Loading game...";
   page.appendChild(veil);
 
   // --- HiDPI + responsive sizing ---
@@ -83,14 +90,11 @@ export function GamePageView(): HTMLElement {
   requestAnimationFrame(async () => {
     resizeCanvas();
 
-    // Init game state
-    const state = initGame(canvas);
+    // Init game state - Pass the lobbyId!
+    const state = initGame(canvas, activeLobbyId);
 
     // Inputs
     const detachKeyboard = attachKeyboard();
-
-    // Objects / assets (supports async)
-    initObjects();
 
     // Main loop (prefer exposing { stop, firstFrame } from your loop)
     const ret = startMainLoop(leftScore, rightScore);

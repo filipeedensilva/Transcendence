@@ -9,6 +9,7 @@ export type DashboardDeps = {
   user: User | null
   // username?: string
   avatarUrl?: string
+  onCreateLobby: (lobbyCode: string) => void
   // later: inject real data fetchers
 }
 
@@ -183,7 +184,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   playBtn.addEventListener('click', () => {
     const currentCode = codeInput.value.trim()
     if (!currentCode) return alert(messageKeyTranslator('DASHBOARD_ALERT_NEED_CODE'))
-    alert(messageKeyTranslator('DASHBOARD_ALERT_GO_TO_LOBBY').replace('{code}', currentCode))
+    deps.onCreateLobby(currentCode)
   })
 
   // optional: show a code immediately
