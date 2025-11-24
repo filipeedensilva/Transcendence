@@ -10,6 +10,8 @@ export const en = {
   PASSWORD_REQUIRED: 'Enter a password',
   PASSWORD_MISMATCH: 'Passwords do not match',
   PASSWORD_TOO_SHORT: 'Password must be at least 6 characters',
+  PASSWORD_TOO_BIG: 'Password must have maximum 72 characters',
+  PASSWORD_INVALID: 'Password must contain only standard keyboard characters',
   LOGIN_FAILED: 'Login failed.',
   SIGNUP_FAILED: 'Signup failed.',
   NETWORK_ERROR: 'Network error. Is the backend running?',

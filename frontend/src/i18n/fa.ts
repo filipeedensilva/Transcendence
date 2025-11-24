@@ -13,6 +13,8 @@ export const fa: Messages = {
   PASSWORD_REQUIRED: 'یک رمز عبور وارد کنید',
   PASSWORD_MISMATCH: 'رمزهای عبور یکسان نیستند',
   PASSWORD_TOO_SHORT: 'رمز عبور باید حداقل ۶ کاراکتر باشد',
+  PASSWORD_TOO_BIG: 'رمز عبور باید حداکثر ۷۲ کاراکتر داشته باشد',
+  PASSWORD_INVALID: 'رمز عبور باید فقط شامل کاراکترهای استاندارد صفحه کلید باشد',
   LOGIN_FAILED: 'ورود ناموفق بود.',
   SIGNUP_FAILED: 'ایجاد حساب ناموفق بود.',
   NETWORK_ERROR: 'خطای شبکه. آیا بک‌اند در حال اجراست؟',

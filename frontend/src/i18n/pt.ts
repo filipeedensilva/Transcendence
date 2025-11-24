@@ -12,6 +12,8 @@ export const pt: Messages = {
   PASSWORD_REQUIRED: 'Introduz uma palavra-passe',
   PASSWORD_MISMATCH: 'As palavras-passe não coincidem',
   PASSWORD_TOO_SHORT: 'A palavra-passe deve ter pelo menos 6 caracteres',
+  PASSWORD_TOO_BIG: 'A palavra-passe deve ter no máximo 72 caracteres',
+  PASSWORD_INVALID: 'A palavra-passe deve conter apenas caracteres padrão do teclado',
   LOGIN_FAILED: 'Falha no login.',
   SIGNUP_FAILED: 'Falha ao criar conta.',
   NETWORK_ERROR: 'Erro de rede. O backend está a correr?',
