@@ -3,7 +3,7 @@ import { BrandBox } from '@/ui/brand'
 import type { User } from '@/domain/types'
 import { segmented } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
-
+import { createSocket } from "@/pages/socket";
 
 export type DashboardDeps = {
   user: User | null
@@ -181,10 +181,14 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
     if (!currentCode) return
     try { await navigator.clipboard.writeText(currentCode) } catch {}
   })
-  playBtn.addEventListener('click', () => {
+  playBtn.addEventListener('click', async() => {
     const currentCode = codeInput.value.trim()
     if (!currentCode) return alert(messageKeyTranslator('DASHBOARD_ALERT_NEED_CODE'))
-    deps.onCreateLobby(currentCode)
+    const lobbyCreated = await createSocket(currentCode, deps.user?.username, true);
+    if (lobbyCreated)
+      deps.onCreateLobby(currentCode)
+    else
+      return alert(messageKeyTranslator('LOBBY_ALREADY_CREATED'))
   })
 
   // optional: show a code immediately

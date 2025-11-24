@@ -82,22 +82,6 @@ export function initGame(canvas: HTMLCanvasElement, lobbyCode: string) {
 	glowLayer.intensity = 0.4;
 
 	initObjects();
-
-	//Websocket communicating with the server
-	const socketURL = `wss://localhost/api/ws/game?id=${lobbyCode}`
-	socket = new WebSocket(socketURL);
-	socket.onopen = () => {
-		console.log("✅ WebSocket Connected!");
-	};
-
-	socket.onmessage = (event) => {
-		console.log("📩 Received from Server:", event.data);
-		client.parseMessage(event.data);
-	};
-
-	socket.onerror = (error) => {
-		console.error("❌ WebSocket Error:", error);
-	};
 }
 
 export function dimLights(dim: boolean): boolean {

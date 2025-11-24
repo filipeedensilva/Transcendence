@@ -94,6 +94,7 @@ export const en = {
   DASHBOARD_JOIN_LOBBY_BTN: "Join lobby",
   DASHBOARD_JOIN_CODE_INVALID: "Enter a valid code (4–8 chars)",
   DASHBOARD_ALERT_JOIN_LOBBY: "Join lobby {code}",
+  LOBBY_ALREADY_CREATED: "This lobby already exists!",
 
   // Dashboard: Local play
   DASHBOARD_LOCAL_PLAY: "Local play",

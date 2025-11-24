@@ -2,6 +2,7 @@ import { button, iconButton, input } from '@/ui/form'
 import { BrandBox } from '@/ui/brand'
 import { Card, Section, segmented } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
+import { closeSocket } from "@/pages/socket";
 
 export type LobbyPlayer = {
   id: string
@@ -14,7 +15,7 @@ export type LobbyDeps = {
   code?: string                // lobby code (optional in dev)
   meIsHost?: boolean
   players?: LobbyPlayer[]      // prefilled (until backend wiring)
-  onStart?: (settings: {maxScore: 5|7|10, difficulty: 'easy'|'medium'|'hard'}) => void
+  onStart?: (settings: { maxScore: 5 | 7 | 10, difficulty: 'easy' | 'medium' | 'hard' }) => void
   onLeave?: () => void
   onCopyCode?: (code: string) => void
 }
@@ -43,7 +44,9 @@ function PlayerRow(player: LobbyPlayer): HTMLElement {
   return rowEl
 }
 
+
 export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
+
   const rootEl = document.createElement('div')
   rootEl.className = 'mx-auto w-[min(96vw,1100px)] space-y-6'
 
@@ -52,7 +55,7 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
 
   // --- Lobby header (code + copy + leave) ---
   const headerCard = Card()
-  headerCard.classList.add('flex','items-center','justify-between','gap-4')
+  headerCard.classList.add('flex', 'items-center', 'justify-between', 'gap-4')
 
   const headerLeft = document.createElement('div')
   const titleEl = document.createElement('div')
@@ -75,12 +78,15 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
     try {
       await navigator.clipboard.writeText(code)
       deps.onCopyCode?.(code)
-    } catch {}
+    } catch { }
   })
 
   const leaveBtn = button(messageKeyTranslator('LOBBY_LEAVE'), 'ghost')
-  leaveBtn.classList.add('border-red-500/50','text-red-300','hover:bg-red-500/10')
-  leaveBtn.addEventListener('click', () => deps.onLeave?.())
+  leaveBtn.classList.add('border-red-500/50', 'text-red-300', 'hover:bg-red-500/10')
+  leaveBtn.addEventListener('click', async() => {
+    closeSocket();
+    deps.onLeave?.()
+  })
 
   actionGroup.append(copyBtn, leaveBtn)
   headerCard.append(headerLeft, actionGroup)
@@ -104,14 +110,14 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
   const settingsRow = document.createElement('div')
   settingsRow.className = 'mt-2 flex items-center gap-3 flex-nowrap overflow-x-auto whitespace-nowrap'
 
-  let maxScore: 5|7|10 = 7
-  let difficulty: 'easy'|'medium'|'hard' = 'medium'
+  let maxScore: 5 | 7 | 10 = 7
+  let difficulty: 'easy' | 'medium' | 'hard' = 'medium'
 
   const scoreControl = segmented({
     label: messageKeyTranslator('LOBBY_PLAY_TO'),
     values: [
-      { value: 5,  text: '5' },
-      { value: 7,  text: '7' },
+      { value: 5, text: '5' },
+      { value: 7, text: '7' },
       { value: 10, text: '10' },
     ],
     initial: maxScore,
@@ -121,9 +127,9 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
   const difficultyControl = segmented({
     label: messageKeyTranslator('LOBBY_DIFFICULTY'),
     values: [
-      { value:'easy', text: messageKeyTranslator('LOBBY_DIFF_EASY') },
-      { value:'medium', text: messageKeyTranslator('LOBBY_DIFF_MEDIUM') },
-      { value:'hard', text: messageKeyTranslator('LOBBY_DIFF_HARD') },
+      { value: 'easy', text: messageKeyTranslator('LOBBY_DIFF_EASY') },
+      { value: 'medium', text: messageKeyTranslator('LOBBY_DIFF_MEDIUM') },
+      { value: 'hard', text: messageKeyTranslator('LOBBY_DIFF_HARD') },
     ],
     initial: difficulty,
     onChange: v => (difficulty = v),
@@ -133,7 +139,7 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
   const spacer = document.createElement('div')
   spacer.className = 'grow'
 
-  const startBtn = iconButton('▶', messageKeyTranslator('DASHBOARD_LOCAL_START'), {width:'lg'})
+  const startBtn = iconButton('▶', messageKeyTranslator('DASHBOARD_LOCAL_START'), { width: 'lg' })
   startBtn.addEventListener('click', () => {
     // (Simple guard) need 2+ players
     const playerCount = playersListData.length

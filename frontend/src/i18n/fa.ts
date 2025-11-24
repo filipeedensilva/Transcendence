@@ -92,6 +92,7 @@ export const fa: Messages = {
   DASHBOARD_START_LOBBY: "شروع لابی",
   DASHBOARD_ALERT_NEED_CODE: "ابتدا یک کد لابی تولید کنید",
   DASHBOARD_ALERT_GO_TO_LOBBY: "رفتن به لابی {code}",
+  LOBBY_ALREADY_CREATED: "این لابی از قبل وجود دارد!",
 
   // Dashboard: Join lobby
   DASHBOARD_JOIN_LOBBY: "ورود به لابی",

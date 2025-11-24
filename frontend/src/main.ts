@@ -8,6 +8,8 @@ import { LobbyView } from '@/pages/lobby'
 import type { User } from '@/domain/types'
 import { AppFooter } from '@/ui/app_footer'
 
+
+
 let currentUser: User | null = null;
 let params: URLSearchParams;
 let codeFromUrl: string | null;
@@ -160,7 +162,10 @@ function render() {
           console.log('START', { maxScore, difficulty })
           navigate('game', `code=${codeFromUrl}`)
         },
-        onLeave: () => navigate('dashboard'),
+        onLeave: () => {
+          navigate('dashboard');
+        }
+          
       })
       break
 

@@ -89,6 +89,8 @@ export const pt: Messages = {
   DASHBOARD_START_LOBBY: "Iniciar sala",
   DASHBOARD_ALERT_NEED_CODE: "Gere um código de sala primeiro",
   DASHBOARD_ALERT_GO_TO_LOBBY: "Ir para a sala {code}",
+  LOBBY_ALREADY_CREATED: "Este lobby já existe!",
+  
 
   // Dashboard: Join lobby
   DASHBOARD_JOIN_LOBBY: "Entrar numa sala",

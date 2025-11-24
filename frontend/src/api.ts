@@ -1,4 +1,5 @@
-const API_BASE: string = import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:443'
+// Empty string means "use the same origin as the website"
+const API_BASE: string = import.meta.env.VITE_API_BASE_URL ?? ''
 
 export async function loginWithPassword(email: string, password: string) {
   return fetch(API_BASE + '/auth/login', {
