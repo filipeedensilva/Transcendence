@@ -363,7 +363,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
       const passwordError = validatePassword(passwordPrimaryValue)
       if (passwordError) { flashField(passwordPrimaryNoticeElement, passwordError); return }
       const passwordMatchError = validatePasswordMatch(passwordPrimaryValue, passwordConfirmValue)
-      if (passwordMatchError) { flashField(passwordConfirmNoticeElement, messageKeyTranslator('EMAIL_INVALID')); return }
+      if (passwordMatchError) { flashField(passwordConfirmNoticeElement, messageKeyTranslator('PASSWORD_MISMATCH')); return }
     }
 
     submitButton.disabled = true
@@ -379,8 +379,15 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
           const body = await response.json()
           const code = body?.code as string | undefined
           const msg = typeof body?.message === 'string' ? body.message : fallback
-          if (response.status === 409 && code === 'email') { flashField(emailNoticeElement, msg || messageKeyTranslator('EMAIL_EXISTS')); return }
-          if (response.status === 409 && code === 'username') { flashField(usernameNoticeElement, msg || messageKeyTranslator('USERNAME_EXISTS')); return }
+          if (response.status === 409 && code === 'email') {
+            flashField(emailNoticeElement, msg || messageKeyTranslator('EMAIL_EXISTS'))
+            return
+          }
+          if (response.status === 409 && code === 'username') {
+            show(usernameNoticeElement)
+            flashField(usernameNoticeElement, msg || messageKeyTranslator('USERNAME_EXISTS'))
+            return
+          }
           if (response.status === 400 && code === 'loginType') { flash(formNoticeElement, msg, 2500); return }
           flash(formNoticeElement, msg, 2500)
           return
