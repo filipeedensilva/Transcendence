@@ -9,6 +9,8 @@ import type { User } from '@/domain/types'
 import { AppFooter } from '@/ui/app_footer'
 
 let currentUser: User | null = null;
+let params: URLSearchParams;
+let codeFromUrl: string | null;
 
 const root = document.getElementById('app') as HTMLDivElement
 
@@ -68,7 +70,7 @@ function setLastAuthView(v: AppView | null) {
 }
 function getLastAuthView(): AuthView | null {
   const v = localStorage.getItem('lastView') as AuthView | null
-  return v && ['login','signup','guest'].includes(v) ? v : null
+  return v && ['login', 'signup', 'guest'].includes(v) ? v : null
 }
 
 // ---------------- Initial view ----------------
@@ -135,6 +137,10 @@ function render() {
     case 'dashboard':
       el = DashboardView({
         user: currentUser,
+        onCreateLobby: (lobbyCode) => {
+          console.log('Entered Lobby ', lobbyCode)
+          navigate('lobby', `code=${lobbyCode}`)
+        },
       })
       break
 
@@ -145,20 +151,27 @@ function render() {
       break
 
     case 'lobby':
+      params = new URLSearchParams(window.location.search)
+      codeFromUrl = params.get('code')
       el = LobbyView({
-        code: sessionStorage.getItem('pendingLobbyCode') || undefined,
+        code: codeFromUrl || undefined,
         meIsHost: true, // or false for joiner
-        onStart: ({maxScore, difficulty}) => {
-          console.log('START', {maxScore, difficulty})
-          navigate('game')
+        onStart: ({ maxScore, difficulty }) => {
+          console.log('START', { maxScore, difficulty })
+          navigate('game', `code=${codeFromUrl}`)
         },
         onLeave: () => navigate('dashboard'),
       })
-    break
+      break
 
 
     case 'game':
-      el = GamePageView()
+      params = new URLSearchParams(window.location.search)
+      codeFromUrl = params.get('code')
+      el = GamePageView({
+        user: currentUser,
+        lobbyId: codeFromUrl || undefined
+      })
       break
 
     default:
@@ -189,11 +202,16 @@ function render() {
 
 
 // ---------------- Navigation helpers ----------------
-export function navigate(to: AppView) {
-  if (to === current) return
+
+export function navigate(to: AppView, queryParams?: string) {
+  if (to === current && !queryParams) return
   current = to
   setLastAuthView(to)
-  history.pushState({ view: to }, '', pathFor(to))
+  let url = pathFor(to)
+  if (queryParams) {
+    url += '?' + queryParams
+  }
+  history.pushState({ view: to }, '', url)
   render()
 }
 
