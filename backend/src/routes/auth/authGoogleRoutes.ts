@@ -91,6 +91,13 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 						message: 'Account registered with different method'
 					});
 				}
+				if (user.twoFAEnabled) {
+					const tempToken = app.jwt.sign(
+						{ user_id: user.user_id, needs2FA: true },
+						{ expiresIn: '5m' }
+					);
+					return reply.send({ status: '2fa_required', tempToken });
+				}
 				// Issue session JWT for existing Google user
 				const jwtToken = app.jwt.sign(
 					{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType },

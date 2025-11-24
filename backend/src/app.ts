@@ -13,6 +13,8 @@ import { usersRoutes } from './routes/users/userRoutes';
 // import { newGoogleUserInfo, noUserResponse } from './routes/auth/authGoogleSchemas';
 import { googleAuthRoutes } from './routes/auth/authGoogleRoutes';
 import { fortyTwoAuthRoutes } from './routes/auth/auth42Routes';
+import twoFactorAuth from './plugins/twoFactorAuth';
+import { twoFactorAuthRoutes } from './routes/auth/twoFactorAuthRoutes';
 
 
 type BuildOptions = {
@@ -43,18 +45,11 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 
 	// TODO change secret when not in env
 	app.register(fastifyCookie, {
-		secret: process.env.COOKIE_SECRET || 'secretCookiekey',
-		hook: 'preHandler',
-		parseOptions: {
-			path: '/',
-			httpOnly: true,
-			secure: true,
-			sameSite: 'strict',
-			maxAge: 60 * 60,
-		},
+		secret: process.env.COOKIE_SECRET || 'secretCookiekey'
 	});
 
 	app.register(jwtAuthPlugin);
+	app.register(twoFactorAuth);
 
 	// ORIGIN/REFERER Validation for POST/PUT/DELETE
 	app.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
@@ -149,6 +144,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	app.register(usersRoutes);
 	app.register(googleAuthRoutes, {prefix: '/auth'});
 	app.register(fortyTwoAuthRoutes, {prefix: '/auth'});
+	app.register(twoFactorAuthRoutes);
 
 	return app;
 }

@@ -49,6 +49,127 @@ function setRememberFlag(on: boolean) {
   if (!on) localStorage.removeItem('lastView') // reload should go to Login
 }
 
+function maybePrompt2FASetup(user: User, onAuthenticated: AuthCallback) {
+	if (user.twoFAEnabled) {
+		return onAuthenticated(user)
+	}
+
+	const modal = document.createElement('div')
+	modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'
+
+	modal.innerHTML = `
+<div class="bg-base-100 rounded-xl p-8 max-w-md w-full shadow-2xl text-center space-y-6">
+	<div class="text-6xl">Shield</div>
+	<h2 class="text-2xl font-bold">Secure Your Account</h2>
+	<p class="text-base-content/70">Add two-factor authentication for extra protection. It only takes 30 seconds!</p>
+
+	<div class="flex gap-3 justify-center">
+		<button id="enable-2fa-btn" class="btn btn-primary">Enable 2FA</button>
+		<button id="skip-2fa-btn" class="btn btn-ghost">Skip for now</button>
+	</div>
+
+	<div id="qr-container" class="hidden space-y-4">
+		<img id="qr-img" class="mx-auto w-64 h-64" />
+		<input id="code-input" type="text" maxlength="6" placeholder="Enter 6-digit code"
+			class="input input-bordered w-full text-center text-2xl tracking-widest font-mono" />
+		<button id="verify-btn" class="btn btn-success w-full">Verify & Activate</button>
+		<p class="text-sm opacity-70">Open your authenticator app and scan the QR code</p>
+	</div>
+</div>
+`
+
+	document.body.appendChild(modal)
+
+	const enableBtn = modal.querySelector('#enable-2fa-btn') as HTMLButtonElement
+	const skipBtn = modal.querySelector('#skip-2fa-btn') as HTMLButtonElement
+	const qrContainer = modal.querySelector('#qr-container')!
+	const qrImg = modal.querySelector('#qr-img') as HTMLImageElement
+	const codeInput = modal.querySelector('#code-input') as HTMLInputElement
+	const verifyBtn = modal.querySelector('#verify-btn') as HTMLButtonElement
+
+	skipBtn.addEventListener('click', () => {
+		modal.remove()
+		onAuthenticated(user)
+	})
+
+	enableBtn.addEventListener('click', async () => {
+		enableBtn.disabled = true
+		enableBtn.textContent = 'Generating...'
+
+		try {
+			const res = await fetch('/auth/2fa/enable', {
+				method: 'POST',
+				credentials: 'include',
+			})
+
+			const data = await res.json()
+			if (!res.ok) throw data
+
+			qrImg.src = data.qrcode
+			qrContainer.classList.remove('hidden')
+			enableBtn.remove()
+			codeInput.focus()
+
+		} catch (err: any) {
+			alert(err?.message || 'Failed to enable 2FA.')
+			modal.remove()
+			onAuthenticated(user)
+		}
+	})
+
+	verifyBtn.addEventListener('click', async () => {
+		// 🔥 REMOVE SPACES + NON-DIGITS (your bug!)
+		let token = codeInput.value.replace(/\D/g, '')
+
+		if (token.length !== 6) {
+			alert('Enter a valid 6-digit code.')
+			return
+		}
+
+		verifyBtn.disabled = true
+		verifyBtn.textContent = 'Verifying...'
+
+		try {
+			const res = await fetch('/auth/2fa/verify', {
+				method: 'POST',
+				credentials: 'include',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ token }),
+			})
+
+			const data = await res.json()
+
+			if (!res.ok) {
+				alert(data.message || 'Invalid code')
+				verifyBtn.disabled = false
+				verifyBtn.textContent = 'Verify & Activate'
+				return
+			}
+
+			// 🔥 Backend sets cookie — no need for token in body
+			// Success!
+			modal.remove()
+
+			// Fetch updated user (with twoFAEnabled = true)
+			const meRes = await getCurrentUser()
+			const meJson = await meRes.json()
+			const updatedUser = extractUser(meJson)
+
+			onAuthenticated(updatedUser || user)
+
+		} catch (err) {
+			alert('Network error')
+			verifyBtn.disabled = false
+			verifyBtn.textContent = 'Verify & Activate'
+		}
+	})
+
+	codeInput.addEventListener('keyup', (e) => {
+		if (e.key === 'Enter') verifyBtn.click()
+	})
+}
+
+
 export function AuthCard(title: string, subtitle?: string): HTMLElement {
   const card = document.createElement('section')
   // use the themed "card" utility from index.css
@@ -167,7 +288,8 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
       const meJson = await meRes.json()
       const user: User | null = (meJson?.user as User | undefined) ?? null
       if (!user) { flash(pwNotice, messageKeyTranslator('LOGIN_FAILED')); return }
-      onAuthenticated(user)
+      // onAuthenticated(user)
+			maybePrompt2FASetup(user, onAuthenticated);
     } catch (err) {
       console.error(err)
       flash(pwNotice, messageKeyTranslator('NETWORK_ERROR'))
@@ -318,7 +440,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 
   // OAuth mode: prefill and lock email, suggest username; disable password inputs
   if (oauthParams) {
-    // Prefill email and lock
+    // Prefill email and lock;
     emailInputElement.value = oauthParams.email
     emailInputElement.readOnly = true
     emailInputElement.classList.add('opacity-70','cursor-not-allowed')
@@ -405,7 +527,8 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
         history.replaceState({}, '', location.pathname)
         localStorage.removeItem('lastView')
       }
-      onAuthenticated(user)
+      // onAuthenticated(user)
+			maybePrompt2FASetup(user, onAuthenticated)
     } catch (err) {
       console.error(err)
       flash(formNoticeElement, messageKeyTranslator('NETWORK_ERROR'), 2500)

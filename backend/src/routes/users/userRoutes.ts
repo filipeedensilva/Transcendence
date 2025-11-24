@@ -109,8 +109,8 @@ const userPasswordRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 				.setCookie('jwt', jwtToken, {
 					path: '/',
 					httpOnly: true,
-					secure: true,
-					sameSite: 'strict',
+					secure: false,
+					sameSite: 'lax',
 					maxAge: 60 * 60,
 				})
 				.code(201)
@@ -174,8 +174,8 @@ const userOAuthRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 				.setCookie('jwt', jwtToken, {
 					path: '/',
 					httpOnly: true,
-					secure: true,
-					sameSite: 'strict',
+					secure: false,
+					sameSite: 'lax',
 					maxAge: 60 * 60,
 				})
 				.code(201)
@@ -259,8 +259,8 @@ const userPasswordLoginOpts = (app: FastifyInstance): RouteOptions => ({
 			.setCookie('jwt', jwtToken, {
 				path: '/',
 				httpOnly: true,
-				secure: true,
-				sameSite: 'strict',
+				secure: false,
+				sameSite: 'lax',
 				maxAge: 60 * 60,
 			})
 			.send({ status: 'ok', jwt: jwtToken });

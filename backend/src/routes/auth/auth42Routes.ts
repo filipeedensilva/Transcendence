@@ -1,6 +1,7 @@
 import { FastifyInstance, FastifyReply, FastifyRequest, FastifyPluginCallback } from 'fastify';
 import { getUserByEmail } from '../../db/utils';
 import { User } from '../../domain/interfaces';
+
 export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _opts, done) => {
 	app.route({
 		method: 'GET',
