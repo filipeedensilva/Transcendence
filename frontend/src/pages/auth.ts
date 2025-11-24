@@ -50,124 +50,183 @@ function setRememberFlag(on: boolean) {
 }
 
 function maybePrompt2FASetup(user: User, onAuthenticated: AuthCallback) {
-	if (user.twoFAEnabled) {
-		return onAuthenticated(user)
-	}
+  if (user.twoFAEnabled) {
+    return onAuthenticated(user)
+  }
 
-	const modal = document.createElement('div')
-	modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'
+  // --- Overlay (blurred background) ---
+  const overlay = document.createElement('div')
+  overlay.className =
+    'fixed inset-0 z-50 flex items-center justify-center ' +
+    'bg-slate-950/70 backdrop-blur-sm p-4'
 
-	modal.innerHTML = `
-<div class="bg-base-100 rounded-xl p-8 max-w-md w-full shadow-2xl text-center space-y-6">
-	<div class="text-6xl">Shield</div>
-	<h2 class="text-2xl font-bold">Secure Your Account</h2>
-	<p class="text-base-content/70">Add two-factor authentication for extra protection. It only takes 30 seconds!</p>
+  // --- Modal card (same vibe as AuthCard) ---
+  const card = document.createElement('section')
+  card.className = 'card w-[min(92vw,420px)] p-6 space-y-5 text-center'
+  card.setAttribute('role', 'dialog')
+  card.setAttribute('aria-modal', 'true')
 
-	<div class="flex gap-3 justify-center">
-		<button id="enable-2fa-btn" class="btn btn-primary">Enable 2FA</button>
-		<button id="skip-2fa-btn" class="btn btn-ghost">Skip for now</button>
-	</div>
+  // Header icon / title
+  const iconWrap = document.createElement('div')
+  iconWrap.className =
+    'mx-auto mb-2 flex size-12 items-center justify-center rounded-2xl ' +
+    'bg-amber-500/15 text-2xl'
+  iconWrap.textContent = '🛡️'
 
-	<div id="qr-container" class="hidden space-y-4">
-		<img id="qr-img" class="mx-auto w-64 h-64" />
-		<input id="code-input" type="text" maxlength="6" placeholder="Enter 6-digit code"
-			class="input input-bordered w-full text-center text-2xl tracking-widest font-mono" />
-		<button id="verify-btn" class="btn btn-success w-full">Verify & Activate</button>
-		<p class="text-sm opacity-70">Open your authenticator app and scan the QR code</p>
-	</div>
-</div>
-`
+  const titleEl = document.createElement('h2')
+  titleEl.className = 'text-xl font-semibold'
+  titleEl.textContent = 'Secure your account'
 
-	document.body.appendChild(modal)
+  const descEl = document.createElement('p')
+  descEl.className = 'text-sm text-slate-300'
+  descEl.textContent =
+    'Add two-factor authentication for extra protection. It only takes a moment.'
 
-	const enableBtn = modal.querySelector('#enable-2fa-btn') as HTMLButtonElement
-	const skipBtn = modal.querySelector('#skip-2fa-btn') as HTMLButtonElement
-	const qrContainer = modal.querySelector('#qr-container')!
-	const qrImg = modal.querySelector('#qr-img') as HTMLImageElement
-	const codeInput = modal.querySelector('#code-input') as HTMLInputElement
-	const verifyBtn = modal.querySelector('#verify-btn') as HTMLButtonElement
+  // --- Primary actions row: Enable / Skip ---
+  const actionsRow = document.createElement('div')
+  actionsRow.className = 'flex flex-col gap-3 sm:flex-row sm:justify-center'
 
-	skipBtn.addEventListener('click', () => {
-		modal.remove()
-		onAuthenticated(user)
-	})
+  const enableBtn = button('Enable 2FA', 'solid')
+  // Override the default full width for a tighter look
+  enableBtn.classList.remove('w-full')
+  enableBtn.classList.add('px-4', 'sm:w-auto')
 
-	enableBtn.addEventListener('click', async () => {
-		enableBtn.disabled = true
-		enableBtn.textContent = 'Generating...'
+  const skipBtn = button('Skip for now', 'ghost')
+  skipBtn.classList.remove('w-full')
+  skipBtn.classList.add('px-4', 'sm:w-auto')
 
-		try {
-			const res = await fetch('/auth/2fa/enable', {
-				method: 'POST',
-				credentials: 'include',
-			})
+  actionsRow.append(enableBtn, skipBtn)
 
-			const data = await res.json()
-			if (!res.ok) throw data
+  // --- QR + code area (initially hidden) ---
+  const qrContainer = document.createElement('div')
+  qrContainer.className =
+    'hidden space-y-4 pt-4 border-t border-slate-700/60 mt-2'
 
-			qrImg.src = data.qrcode
-			qrContainer.classList.remove('hidden')
-			enableBtn.remove()
-			codeInput.focus()
+  const qrImg = document.createElement('img')
+  qrImg.className = 'mx-auto w-60 h-60 rounded-xl border border-slate-700/60 bg-slate-900/60 object-contain'
 
-		} catch (err: any) {
-			alert(err?.message || 'Failed to enable 2FA.')
-			modal.remove()
-			onAuthenticated(user)
-		}
-	})
+  const codeWrap = input({
+    id: 'twofa-code',
+    type: 'text',
+    placeholder: 'Enter 6-digit code',
+  })
+  const codeInput = codeWrap.querySelector('input') as HTMLInputElement
+  codeInput.maxLength = 6
+  codeInput.classList.add(
+    'text-center',
+    'text-2xl',
+    'tracking-[0.4em]',
+    'font-mono'
+  )
 
-	verifyBtn.addEventListener('click', async () => {
-		// 🔥 REMOVE SPACES + NON-DIGITS (your bug!)
-		let token = codeInput.value.replace(/\D/g, '')
+  const verifyBtn = button('Verify & activate', 'solid')
+  verifyBtn.classList.remove('w-full')
+  verifyBtn.classList.add('w-full')
 
-		if (token.length !== 6) {
-			alert('Enter a valid 6-digit code.')
-			return
-		}
+  const hint = document.createElement('p')
+  hint.className = 'text-xs text-slate-400'
+  hint.textContent = 'Open your authenticator app and scan the QR code.'
 
-		verifyBtn.disabled = true
-		verifyBtn.textContent = 'Verifying...'
+  qrContainer.append(qrImg, codeWrap, verifyBtn, hint)
 
-		try {
-			const res = await fetch('/auth/2fa/verify', {
-				method: 'POST',
-				credentials: 'include',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ token }),
-			})
+  // Assemble card
+  card.append(iconWrap, titleEl, descEl, actionsRow, qrContainer)
+  overlay.append(card)
+  document.body.appendChild(overlay)
 
-			const data = await res.json()
+  // --- Behavior ---
 
-			if (!res.ok) {
-				alert(data.message || 'Invalid code')
-				verifyBtn.disabled = false
-				verifyBtn.textContent = 'Verify & Activate'
-				return
-			}
+  // Close helper
+  function closeModal() {
+    overlay.remove()
+  }
 
-			// 🔥 Backend sets cookie — no need for token in body
-			// Success!
-			modal.remove()
+  skipBtn.addEventListener('click', () => {
+    closeModal()
+    onAuthenticated(user)
+  })
 
-			// Fetch updated user (with twoFAEnabled = true)
-			const meRes = await getCurrentUser()
-			const meJson = await meRes.json()
-			const updatedUser = extractUser(meJson)
+  enableBtn.addEventListener('click', async () => {
+    enableBtn.disabled = true
+    enableBtn.textContent = 'Generating...'
 
-			onAuthenticated(updatedUser || user)
+    try {
+      const res = await fetch('/auth/2fa/enable', {
+        method: 'POST',
+        credentials: 'include',
+      })
 
-		} catch (err) {
-			alert('Network error')
-			verifyBtn.disabled = false
-			verifyBtn.textContent = 'Verify & Activate'
-		}
-	})
+      const data = await res.json()
+      if (!res.ok) throw data
 
-	codeInput.addEventListener('keyup', (e) => {
-		if (e.key === 'Enter') verifyBtn.click()
-	})
+      qrImg.src = data.qrcode
+      qrContainer.classList.remove('hidden')
+      enableBtn.remove()
+      codeInput.focus()
+    } catch (err: any) {
+      alert(err?.message || 'Failed to enable 2FA.')
+      closeModal()
+      onAuthenticated(user)
+    }
+  })
+
+  verifyBtn.addEventListener('click', async () => {
+    let token = codeInput.value.replace(/\D/g, '')
+
+    if (token.length !== 6) {
+      alert('Enter a valid 6-digit code.')
+      return
+    }
+
+    verifyBtn.disabled = true
+    verifyBtn.textContent = 'Verifying...'
+
+    try {
+      const res = await fetch('/auth/2fa/verify', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        alert(data.message || 'Invalid code')
+        verifyBtn.disabled = false
+        verifyBtn.textContent = 'Verify & activate'
+        return
+      }
+
+      // Success → close modal and refresh user info
+      closeModal()
+
+      const meRes = await getCurrentUser()
+      const meJson = await meRes.json()
+      const updatedUser = extractUser(meJson)
+
+      onAuthenticated(updatedUser || user)
+    } catch (err) {
+      alert('Network error')
+      verifyBtn.disabled = false
+      verifyBtn.textContent = 'Verify & activate'
+    }
+  })
+
+  codeInput.addEventListener('keyup', (e) => {
+    if (e.key === 'Enter') verifyBtn.click()
+  })
+
+  // Optional: close on Escape (but not on background click, so users don’t
+  // accidentally skip 2FA by misclicking)
+  overlay.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      closeModal()
+      onAuthenticated(user)
+    }
+  })
 }
+
 
 
 export function AuthCard(title: string, subtitle?: string): HTMLElement {
