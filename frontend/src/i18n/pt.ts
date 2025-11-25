@@ -98,6 +98,7 @@ export const pt: Messages = {
   DASHBOARD_JOIN_LOBBY_BTN: "Entrar",
   DASHBOARD_JOIN_CODE_INVALID: "Introduza um código válido (4–8 caracteres)",
   DASHBOARD_ALERT_JOIN_LOBBY: "Entrar na sala {code}",
+  LOBBY_DOESNT_EXIST: "Este lobby não existe!",
 
   // Dashboard: Local play
   DASHBOARD_LOCAL_PLAY: "Jogo local",
@@ -131,6 +132,7 @@ export const pt: Messages = {
 
   // Lobby: Start validation
   LOBBY_NEED_TWO_PLAYERS: "São necessários pelo menos 2 jogadores para começar",
+  LOBBY_WAS_CLOSED: "O lobby foi fechado. Voltando à página principal…",
 
   // User: avatar & alias
   USER_AVATAR_ALT: "Avatar do utilizador",

@@ -1,4 +1,3 @@
-
 let activeLobbies: { [key: string]: Lobby } = {};
 
 export class Lobby {
@@ -27,9 +26,27 @@ export class Lobby {
 
 	destroyLobby() {
 		for (const player of Object.values(this.players)) {
-			player.socket.send(JSON.stringify({destroyLobby: true}));
+			player.socket.send(JSON.stringify({ destroyLobby: true }));
 		}
 		console.log("Lobby ", this.lobbyCode, " got destroyed!");
+		delete activeLobbies[this.lobbyCode];
+	}
+
+	removePlayer(username: string | undefined) {
+		if (username) {
+			delete this.players[username];
+			this.broadcastPlayers();
+		}
+	}
+
+	broadcastPlayers() {
+		const playersUsernamesList = Object.values(this.players).map(player => ({
+			username: player.username,
+			isHost: this.isHost(player.username)
+		}));
+		for (const player of Object.values(this.players)) {
+			player.socket.send(JSON.stringify({ playerList: playersUsernamesList }));
+		}
 	}
 }
 
@@ -58,6 +75,7 @@ export function handleConnection(message: string, socket: WebSocket): ['notConne
 			socket.send(JSON.stringify({ lobbyCreation: true }));
 			activeLobbies[lobbyCode].addPlayer(parsedMessage.username, socket);
 			activeLobbies[lobbyCode].makeHost(parsedMessage.username);
+			activeLobbies[lobbyCode].broadcastPlayers();
 			console.log("Active lobbies: ", Object.keys(activeLobbies))
 			return ['isInWaitingLobby', lobbyCode, parsedMessage.username];
 		}
@@ -70,8 +88,7 @@ export function handleConnection(message: string, socket: WebSocket): ['notConne
 		} else {
 			activeLobbies[lobbyCode].addPlayer(parsedMessage.username, socket);
 			socket.send(JSON.stringify({ lobbyJoining: true }));
-			activeLobbies[lobbyCode].addPlayer(parsedMessage.username, socket);
-			activeLobbies[lobbyCode].makeHost(parsedMessage.username);
+			activeLobbies[lobbyCode].broadcastPlayers();
 			console.log("Active lobbies: ", Object.keys(activeLobbies))
 			return ['isInWaitingLobby', lobbyCode, parsedMessage.username];
 		}

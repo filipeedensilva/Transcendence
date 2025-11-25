@@ -95,6 +95,7 @@ export const en = {
   DASHBOARD_JOIN_CODE_INVALID: "Enter a valid code (4–8 chars)",
   DASHBOARD_ALERT_JOIN_LOBBY: "Join lobby {code}",
   LOBBY_ALREADY_CREATED: "This lobby already exists!",
+  LOBBY_DOESNT_EXIST: "This lobby doesn't exist!",
 
   // Dashboard: Local play
   DASHBOARD_LOCAL_PLAY: "Local play",
@@ -128,6 +129,7 @@ export const en = {
 
   // Lobby: Start validation
   LOBBY_NEED_TWO_PLAYERS: "Need at least 2 players to start",
+  LOBBY_WAS_CLOSED: "Lobby was closed. Returning to dashboard…",
 
   // User: avatar & alias
   USER_AVATAR_ALT: "User avatar",

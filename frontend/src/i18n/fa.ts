@@ -100,6 +100,7 @@ export const fa: Messages = {
   DASHBOARD_JOIN_LOBBY_BTN: "ورود",
   DASHBOARD_JOIN_CODE_INVALID: "یک کد معتبر وارد کنید (۴ تا ۸ کاراکتر)",
   DASHBOARD_ALERT_JOIN_LOBBY: "ورود به لابی {code}",
+  LOBBY_DOESNT_EXIST: "این لابی وجود ندارد!",
 
   // Dashboard: Local play
   DASHBOARD_LOCAL_PLAY: "بازی محلی",
@@ -133,6 +134,7 @@ export const fa: Messages = {
 
   // Lobby: Start validation
   LOBBY_NEED_TWO_PLAYERS: "برای شروع حداقل ۲ بازیکن لازم است",
+  LOBBY_WAS_CLOSED: "لابی بسته بود بازگشت به داشبورد…",
 
   // User: avatar & alias
   USER_AVATAR_ALT: "آواتار کاربر",

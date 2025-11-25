@@ -39,9 +39,12 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 		//setInterval(() => gameHandler.calculateFrame(), 1000 / 60);
 		// Handle disconnect
 		socket.on('close', () => {
-			console.log('👋 Client disconnected');
+			console.log('👋 Client disconnected: ', username);
+			console.log('Client is host of lobby: ', Lobby.getLobby(lobbyCode)?.isHost(username))
 			if(active === 'isInWaitingLobby' && Lobby.getLobby(lobbyCode)?.isHost(username)){
 				Lobby.getLobby(lobbyCode)?.destroyLobby();
+			} else {
+				Lobby.getLobby(lobbyCode)?.removePlayer(username);
 			}
 			clearInterval(undefined);
 		});

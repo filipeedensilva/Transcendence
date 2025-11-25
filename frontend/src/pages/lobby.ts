@@ -2,7 +2,7 @@ import { button, iconButton, input } from '@/ui/form'
 import { BrandBox } from '@/ui/brand'
 import { Card, Section, segmented } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
-import { closeSocket } from "@/pages/socket";
+import { closeSocket, getLobbyPlayers } from "@/pages/socket"; // Import the getter
 
 export type LobbyPlayer = {
   id: string
@@ -12,9 +12,9 @@ export type LobbyPlayer = {
 }
 
 export type LobbyDeps = {
-  code?: string                // lobby code (optional in dev)
+  code?: string
   meIsHost?: boolean
-  players?: LobbyPlayer[]      // prefilled (until backend wiring)
+  players?: LobbyPlayer[]
   onStart?: (settings: { maxScore: 5 | 7 | 10, difficulty: 'easy' | 'medium' | 'hard' }) => void
   onLeave?: () => void
   onCopyCode?: (code: string) => void
@@ -26,6 +26,7 @@ function PlayerRow(player: LobbyPlayer): HTMLElement {
 
   const avatarImg = document.createElement('img')
   avatarImg.className = 'size-9 rounded-full object-cover ring-1 ring-white/10'
+  // Generate a consistent avatar based on the name
   avatarImg.src = player.avatarUrl ?? 'https://api.dicebear.com/9.x/shapes/svg?seed=' + encodeURIComponent(player.name)
   avatarImg.alt = `${player.name} avatar`
 
@@ -44,16 +45,14 @@ function PlayerRow(player: LobbyPlayer): HTMLElement {
   return rowEl
 }
 
-
 export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
 
   const rootEl = document.createElement('div')
   rootEl.className = 'mx-auto w-[min(96vw,1100px)] space-y-6'
 
-  // Brand at top
   rootEl.append(BrandBox({ subtitle: deps.code ? `Lobby • ${deps.code}` : undefined }))
 
-  // --- Lobby header (code + copy + leave) ---
+  // --- Header ---
   const headerCard = Card()
   headerCard.classList.add('flex', 'items-center', 'justify-between', 'gap-4')
 
@@ -91,21 +90,55 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
   actionGroup.append(copyBtn, leaveBtn)
   headerCard.append(headerLeft, actionGroup)
 
-  // --- Players list ---
+  // --- Players list container ---
   const playersCard = Card()
   const playersSection = Section(messageKeyTranslator('LOBBY_PLAYERS'))
   const playersListEl = document.createElement('div')
   playersListEl.className = 'space-y-2'
-
-  const playersListData = deps.players ?? [
-    { id: '1', name: 'PlayerOne', isHost: deps.meIsHost ?? true },
-    { id: '2', name: 'neo' },
-  ]
-  playersListData.forEach(player => playersListEl.appendChild(PlayerRow(player)))
+  
   playersSection.appendChild(playersListEl)
   playersCard.appendChild(playersSection)
 
-  // --- Match settings (one row; same options as Local Play) ---
+  // --- RENDER LOGIC ---
+  
+  const renderList = (list: {username: string; isHost: boolean}[]) => {
+    playersListEl.innerHTML = ''; // clear
+    if (list.length === 0) {
+        playersListEl.textContent = 'Waiting for players...';
+        return;
+    }
+    list.forEach(p => {
+        const uiPlayer: LobbyPlayer = {
+            id: p.username,
+            name: p.username,
+            isHost: p.isHost 
+        }
+        playersListEl.appendChild(PlayerRow(uiPlayer));
+    })
+  }
+
+  // 2. Initial Render: Get players immediately from socket state
+  renderList(getLobbyPlayers());
+
+  // 3. Listen for future updates
+  const onUpdate = (e: Event) => {
+    const customEvent = e as CustomEvent;
+    console.log("Lobby UI received update:", customEvent.detail);
+    renderList(customEvent.detail);
+  }
+  
+  window.addEventListener('lobby-players-updated', onUpdate);
+
+  // 4. Cleanup listener when this view is removed from DOM
+  const cleanupInterval = setInterval(() => {
+      if (!document.body.contains(rootEl)) {
+          window.removeEventListener('lobby-players-updated', onUpdate);
+          clearInterval(cleanupInterval);
+      }
+  }, 1000);
+
+
+  // --- Settings ---
   const settingsCard = Card()
   const settingsRow = document.createElement('div')
   settingsRow.className = 'mt-2 flex items-center gap-3 flex-nowrap overflow-x-auto whitespace-nowrap'
@@ -135,15 +168,14 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
     onChange: v => (difficulty = v),
   })
 
-
   const spacer = document.createElement('div')
   spacer.className = 'grow'
 
   const startBtn = iconButton('▶', messageKeyTranslator('DASHBOARD_LOCAL_START'), { width: 'lg' })
   startBtn.addEventListener('click', () => {
-    // (Simple guard) need 2+ players
-    const playerCount = playersListData.length
-    if (playerCount < 2)
+    // check cached length
+    const currentCount = getLobbyPlayers().length;
+    if (currentCount < 2)
       return alert(messageKeyTranslator('LOBBY_NEED_TWO_PLAYERS'))
     deps.onStart?.({ maxScore, difficulty })
   })
@@ -151,8 +183,6 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
   settingsRow.append(scoreControl, difficultyControl, spacer, startBtn)
   settingsCard.appendChild(settingsRow)
 
-  // Assemble
   rootEl.append(headerCard, playersCard, settingsCard)
   return rootEl
 }
-

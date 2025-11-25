@@ -3,7 +3,7 @@ import { BrandBox } from '@/ui/brand'
 import type { User } from '@/domain/types'
 import { segmented } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
-import { createSocket } from "@/pages/socket";
+import { createSocket, activeLobby } from "@/pages/socket";
 
 export type DashboardDeps = {
   user: User | null
@@ -46,7 +46,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
 
   // ---------- Top: user summary ----------
   const topCard = Card()
-  topCard.classList.add('flex','items-center','gap-4')
+  topCard.classList.add('flex', 'items-center', 'gap-4')
   const avatarImg = document.createElement('img')
   avatarImg.className = 'size-16 rounded-full ring-2 ring-white/10 object-cover'
   avatarImg.src = deps.avatarUrl ?? 'https://api.dicebear.com/9.x/shapes/svg?seed=ft_user'
@@ -61,7 +61,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   chips.append(pill('ELO 1240'), pill('W 18'), pill('L 7'))
   info.append(name, chips)
 
-    // LOGOUT BUTTON — redirects to login page after success
+  // LOGOUT BUTTON — redirects to login page after success
   const logoutBtn = document.createElement('button')
   logoutBtn.textContent = messageKeyTranslator('DASHBOARD_LOGOUT')
   logoutBtn.className =
@@ -73,10 +73,10 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
 
   if (!deps.user) {
     logoutBtn.disabled = true;
-    logoutBtn.classList.add('opacity-60','cursor-not-allowed');
+    logoutBtn.classList.add('opacity-60', 'cursor-not-allowed');
   } else {
     logoutBtn.disabled = false;
-    logoutBtn.classList.remove('opacity-60','cursor-not-allowed');
+    logoutBtn.classList.remove('opacity-60', 'cursor-not-allowed');
     logoutBtn.addEventListener('click', async () => {
       if (!confirm(messageKeyTranslator('DASHBOARD_LOGOUT_CONFIRM'))) return
       try {
@@ -103,20 +103,20 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   const tourSection = section(messageKeyTranslator('DASHBOARD_LATEST_TOURNAMENT'))
   const tournamentsList = document.createElement('ul')
   tournamentsList.className = 'space-y-2 text-sm'
-  ;[
-    { pos: '🏆 1st', label: 'Autumn Cup', date: '2025-10-15', note: 'Final: 2-1' },
-    { pos: 'SF',    label: 'Campus Open', date: '2025-09-30', note: 'Lost vs dan' },
-  ].forEach((tournament) => {
-    const li = document.createElement('li')
-    li.className = 'flex items-center justify-between rounded-lg bg-slate-800/40 border border-slate-700/60 px-3 py-2'
-    const left = document.createElement('div')
-    left.innerHTML = `<span class="font-medium">${tournament.pos}</span> · ${tournament.label}`
-    const right = document.createElement('div')
-    right.className = 'text-slate-300'
-    right.textContent = `${tournament.date}  •  ${tournament.note}`
-    li.append(left, right)
-    tournamentsList.appendChild(li)
-  })
+    ;[
+      { pos: '🏆 1st', label: 'Autumn Cup', date: '2025-10-15', note: 'Final: 2-1' },
+      { pos: 'SF', label: 'Campus Open', date: '2025-09-30', note: 'Lost vs dan' },
+    ].forEach((tournament) => {
+      const li = document.createElement('li')
+      li.className = 'flex items-center justify-between rounded-lg bg-slate-800/40 border border-slate-700/60 px-3 py-2'
+      const left = document.createElement('div')
+      left.innerHTML = `<span class="font-medium">${tournament.pos}</span> · ${tournament.label}`
+      const right = document.createElement('div')
+      right.className = 'text-slate-300'
+      right.textContent = `${tournament.date}  •  ${tournament.note}`
+      li.append(left, right)
+      tournamentsList.appendChild(li)
+    })
   tourSection.appendChild(tournamentsList)
   tourCard.appendChild(tourSection)
 
@@ -125,24 +125,24 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   const historySection = section(messageKeyTranslator('DASHBOARD_RECENT_MATCHES'))
   const matchesGrid = document.createElement('div')
   matchesGrid.className = 'grid grid-cols-3 gap-2 text-sm'
-  ;[
-    ['2025-10-28','vs. neo','W 11-8'],
-    ['2025-10-26','vs. dan','L 9-11'],
-    ['2025-10-25','vs. ray','W 11-7'],
-  ].forEach(row => {
-    row.forEach((cellText, cellIndex) => {
-      const cellEl = document.createElement('div')
-      cellEl.className = cellIndex===2 ? 'text-right' : ''
-      cellEl.textContent = cellText
-      matchesGrid.appendChild(cellEl)
+    ;[
+      ['2025-10-28', 'vs. neo', 'W 11-8'],
+      ['2025-10-26', 'vs. dan', 'L 9-11'],
+      ['2025-10-25', 'vs. ray', 'W 11-7'],
+    ].forEach(row => {
+      row.forEach((cellText, cellIndex) => {
+        const cellEl = document.createElement('div')
+        cellEl.className = cellIndex === 2 ? 'text-right' : ''
+        cellEl.textContent = cellText
+        matchesGrid.appendChild(cellEl)
+      })
     })
-  })
   historySection.appendChild(matchesGrid)
   historyCard.appendChild(historySection)
 
   // ---------- Bottom action bar ----------
   const actionBar = Card()
-  actionBar.classList.add('sticky','bottom-4','z-10')
+  actionBar.classList.add('sticky', 'bottom-4', 'z-10')
   const actionBarInner = document.createElement('div')
   actionBarInner.className = 'flex flex-col gap-4 md:flex-row md:items-center md:justify-between'
 
@@ -156,22 +156,22 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   startRow.className = 'flex gap-2 items-center'
 
   // readonly code box that expands
-  const codeBox = input({ id:'lobby-code', placeholder: messageKeyTranslator('DASHBOARD_LOBBY_CODE_PLACEHOLDER') })
+  const codeBox = input({ id: 'lobby-code', placeholder: messageKeyTranslator('DASHBOARD_LOBBY_CODE_PLACEHOLDER') })
   codeBox.classList.add('flex-1') // grow to leave room for the whole code
   const codeInput = codeBox.querySelector('input') as HTMLInputElement
   codeInput.readOnly = true
-  codeInput.classList.add('font-mono','tracking-widest','uppercase','text-lg')
+  codeInput.classList.add('font-mono', 'tracking-widest', 'uppercase', 'text-lg')
 
   // small consistent icon buttons
-  const genBtn  = iconButton('↺', messageKeyTranslator('DASHBOARD_GENERATE_CODE'), {width:'md'})
-  const copyBtn = iconButton('⧉', messageKeyTranslator('DASHBOARD_COPY_CODE'), {width:'md'})
-  const playBtn = iconButton('▶', messageKeyTranslator('DASHBOARD_START_LOBBY'), {width:'lg'})
+  const genBtn = iconButton('↺', messageKeyTranslator('DASHBOARD_GENERATE_CODE'), { width: 'md' })
+  const copyBtn = iconButton('⧉', messageKeyTranslator('DASHBOARD_COPY_CODE'), { width: 'md' })
+  const playBtn = iconButton('▶', messageKeyTranslator('DASHBOARD_START_LOBBY'), { width: 'lg' })
 
   // helpers
   function setCode(code: string) { codeInput.value = code }
   function makeCode(): string {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-    return Array.from({length: 6}, () => chars[Math.floor(Math.random()*chars.length)]).join('')
+    return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
   }
 
   // wire up
@@ -179,14 +179,16 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   copyBtn.addEventListener('click', async () => {
     const currentCode = codeInput.value.trim()
     if (!currentCode) return
-    try { await navigator.clipboard.writeText(currentCode) } catch {}
+    try { await navigator.clipboard.writeText(currentCode) } catch { }
   })
-  playBtn.addEventListener('click', async() => {
+  playBtn.addEventListener('click', async () => {
     const currentCode = codeInput.value.trim()
     if (!currentCode) return alert(messageKeyTranslator('DASHBOARD_ALERT_NEED_CODE'))
     const lobbyCreated = await createSocket(currentCode, deps.user?.username, true);
-    if (lobbyCreated)
+    if (lobbyCreated) {
+      activeLobby();
       deps.onCreateLobby(currentCode)
+    }
     else
       return alert(messageKeyTranslator('LOBBY_ALREADY_CREATED'))
   })
@@ -207,20 +209,27 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   const joinRow = document.createElement('div')
   joinRow.className = 'flex gap-2 items-center'
   const joinInputWrap = input({
-    id:'join-code',
+    id: 'join-code',
     placeholder: messageKeyTranslator('DASHBOARD_JOIN_CODE_PLACEHOLDER')
   })
   joinInputWrap.classList.add('flex-1') // grow
   const joinInput = joinInputWrap.querySelector('input') as HTMLInputElement
-  joinInput.classList.add('font-mono','tracking-widest','uppercase','text-lg')
+  joinInput.classList.add('font-mono', 'tracking-widest', 'uppercase', 'text-lg')
   joinInput.maxLength = 8
 
-  const joinBtn = iconButton('▶', messageKeyTranslator('DASHBOARD_JOIN_LOBBY_BTN'), {width:'lg'})
-  joinBtn.addEventListener('click', () => {
+  const joinBtn = iconButton('▶', messageKeyTranslator('DASHBOARD_JOIN_LOBBY_BTN'), { width: 'lg' })
+  joinBtn.addEventListener('click', async () => {
     const code = joinInput.value.trim().toUpperCase()
     if (!/^[A-Z0-9]{4,8}$/.test(code))
       return alert(messageKeyTranslator('DASHBOARD_JOIN_CODE_INVALID'))
-    alert(messageKeyTranslator('DASHBOARD_ALERT_JOIN_LOBBY').replace('{code}', code)) // TODO: navigate('/lobby/'+code)
+    if (!code) return alert(messageKeyTranslator('DASHBOARD_ALERT_NEED_CODE'))
+    const lobbyCreated = await createSocket(code, deps.user?.username, false);
+    if (lobbyCreated) {
+      activeLobby();
+      deps.onCreateLobby(code)
+    }
+    else
+      return alert(messageKeyTranslator('LOBBY_DOESNT_EXIST'))
   })
 
   joinRow.append(joinInputWrap, joinBtn)
@@ -230,65 +239,65 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   actionBar.appendChild(actionBarInner)
 
 
-// ---------- Local play (single row, same style as Lobby) ----------
-const localCard = Card()
+  // ---------- Local play (single row, same style as Lobby) ----------
+  const localCard = Card()
 
-const localTitle = document.createElement('div')
-localTitle.className = 'text-sm uppercase tracking-wide text-slate-300'
-localTitle.textContent = messageKeyTranslator('DASHBOARD_LOCAL_PLAY')
+  const localTitle = document.createElement('div')
+  localTitle.className = 'text-sm uppercase tracking-wide text-slate-300'
+  localTitle.textContent = messageKeyTranslator('DASHBOARD_LOCAL_PLAY')
 
-// Row: left = "Play to" segmented, middle = "Difficulty" segmented, right = ▶ button
-const localRow = document.createElement('div')
-localRow.className =
-  'mt-2 flex items-center gap-3 flex-nowrap overflow-x-auto whitespace-nowrap'
+  // Row: left = "Play to" segmented, middle = "Difficulty" segmented, right = ▶ button
+  const localRow = document.createElement('div')
+  localRow.className =
+    'mt-2 flex items-center gap-3 flex-nowrap overflow-x-auto whitespace-nowrap'
 
-// Selected values (same types as lobby)
-let playTo: 5|7|10 = 7
-let difficulty: 'easy'|'medium'|'hard' = 'medium'
+  // Selected values (same types as lobby)
+  let playTo: 5 | 7 | 10 = 7
+  let difficulty: 'easy' | 'medium' | 'hard' = 'medium'
 
-// Left: Play to — segmented
-const playToCtl = segmented({
-  label: messageKeyTranslator('DASHBOARD_PLAY_TO'),
-  values: [
-    { value: 5,  text: '5'  },
-    { value: 7,  text: '7'  },
-    { value: 10, text: '10' },
-  ],
-  initial: playTo,
-  onChange: v => (playTo = v),
-})
+  // Left: Play to — segmented
+  const playToCtl = segmented({
+    label: messageKeyTranslator('DASHBOARD_PLAY_TO'),
+    values: [
+      { value: 5, text: '5' },
+      { value: 7, text: '7' },
+      { value: 10, text: '10' },
+    ],
+    initial: playTo,
+    onChange: v => (playTo = v),
+  })
 
-// Middle: Difficulty — segmented
-const diffCtl = segmented({
-  label: messageKeyTranslator('DASHBOARD_DIFFICULTY'),
-  values: [
-    { value:'easy', text:messageKeyTranslator('DASHBOARD_DIFFICULTY_EASY') },
-    { value:'medium', text: messageKeyTranslator('DASHBOARD_DIFFICULTY_MEDIUM') },
-    { value:'hard', text: messageKeyTranslator('DASHBOARD_DIFFICULTY_HARD') },
-  ],
-  initial: difficulty,
-  onChange: v => (difficulty = v),
-})
+  // Middle: Difficulty — segmented
+  const diffCtl = segmented({
+    label: messageKeyTranslator('DASHBOARD_DIFFICULTY'),
+    values: [
+      { value: 'easy', text: messageKeyTranslator('DASHBOARD_DIFFICULTY_EASY') },
+      { value: 'medium', text: messageKeyTranslator('DASHBOARD_DIFFICULTY_MEDIUM') },
+      { value: 'hard', text: messageKeyTranslator('DASHBOARD_DIFFICULTY_HARD') },
+    ],
+    initial: difficulty,
+    onChange: v => (difficulty = v),
+  })
 
-// Right: ▶ Start button (same iconButton look as lobby)
-const startLocal = iconButton('▶', messageKeyTranslator('DASHBOARD_LOCAL_START'), {width:'lg'})
-startLocal.addEventListener('click', () => {
-  // You can map difficulty to speed here if you like:
-  // const speed = difficulty === 'easy' ? 1 : difficulty === 'medium' ? 1.5 : 2
-  alert(
-    messageKeyTranslator('DASHBOARD_LOCAL_ALERT')
-      .replace('{playTo}', String(playTo))
-      .replace('{difficulty}', difficulty)
-  )
-  // TODO: navigate('/game/local?to=' + playTo + '&difficulty=' + difficulty)
-})
+  // Right: ▶ Start button (same iconButton look as lobby)
+  const startLocal = iconButton('▶', messageKeyTranslator('DASHBOARD_LOCAL_START'), { width: 'lg' })
+  startLocal.addEventListener('click', () => {
+    // You can map difficulty to speed here if you like:
+    // const speed = difficulty === 'easy' ? 1 : difficulty === 'medium' ? 1.5 : 2
+    alert(
+      messageKeyTranslator('DASHBOARD_LOCAL_ALERT')
+        .replace('{playTo}', String(playTo))
+        .replace('{difficulty}', difficulty)
+    )
+    // TODO: navigate('/game/local?to=' + playTo + '&difficulty=' + difficulty)
+  })
 
-const spacer = document.createElement('div')
-spacer.className = 'grow'
+  const spacer = document.createElement('div')
+  spacer.className = 'grow'
 
-// Assemble one-line layout
-localRow.append(playToCtl, diffCtl, spacer, startLocal)
-localCard.append(localTitle, localRow)
+  // Assemble one-line layout
+  localRow.append(playToCtl, diffCtl, spacer, startLocal)
+  localCard.append(localTitle, localRow)
 
 
 
