@@ -19,3 +19,4 @@ export type TournamentRow = {
 	rounds: number | null;
 	created_at: string;
 }
+

@@ -1,8 +1,9 @@
 import { FastifyInstance, RouteOptions, FastifyRequest, FastifyReply, FastifyPluginCallback } from 'fastify';
-import { User, LoginRequest, UserCreationError, PasswordSignupBody, OAuthSignupBody  } from '../../domain/interfaces';
-import { createUser, getAllUsers, getUserByEmail, getUserByID, getUserByUsername } from '../../db/utils';
+import { User, LoginRequest, UserCreationError, PasswordSignupBody, OAuthSignupBody } from '../../domain/interfaces';
+import { createUser, getAllUsers, getUserByEmail, getUserByID, getUserByUsername, getUserFullProfile, setUserAlias } from '../../db/utils';
 import { LoginTypes, ValidationErrorCodes } from '../../domain/constants';
 import { genSalt, hash, compare } from "bcrypt-ts";
+import { getDb } from '../../db/db'
 
 // // Options for get all users
 const getAllUsersOpts = (app: FastifyInstance): RouteOptions => ({
@@ -20,6 +21,30 @@ const getCurrentUserOpts = (app: FastifyInstance): RouteOptions => ({
 	schema: { response: { 200: { $ref: 'CurrentUserResponse#' } } },
 	handler: (req, reply) => reply.send({ status: 'ok', user: req.user })
 });
+
+const getUserFullProfileOpts = (app: FastifyInstance): RouteOptions => ({
+  method: 'GET',
+  url: '/users/me/full',
+  preHandler: [app.jwtAuth],
+  // optional schema if/when you add JSON schema for this
+  // schema: {
+  //   response: {
+  //     200: { $ref: 'UserFullProfileResponse#' },
+  //     401: { $ref: 'ErrorResponse#' },
+  //   },
+  // },
+  handler: (req: FastifyRequest, reply: FastifyReply) => {
+    // jwtAuth already decoded the JWT; your colleague uses req.user in /auth/me
+    const authUser = (req as any).user as { user_id: number } | undefined;
+    if (!authUser) {
+      return reply.code(401).send({ status: 'error', message: 'Unauthorized' });
+    }
+
+    const data = getUserFullProfile(authUser.user_id);
+    return reply.send({ status: 'ok', data });
+  },
+});
+
 
 // Get user by ID
 const getUserByIdOpts: RouteOptions = {
@@ -276,10 +301,13 @@ export const usersRoutes: FastifyPluginCallback = (app: FastifyInstance, _option
 	app.route<{ Params: { username: string } }>(getUserByUsernameOpts);
 
 	app.route(getCurrentUserOpts(app));
+	app.route(getUserFullProfileOpts(app));
 
 	app.route(userPasswordRegisterOpts(app));
 	app.route(userPasswordLoginOpts(app));
 	app.route(userOAuthRegisterOpts(app));
+
+	app.route(updateMyAliasOpts(app))
 
 	// Password logout
 	app.post('/logout', (_request, reply) => {
@@ -293,3 +321,33 @@ export const usersRoutes: FastifyPluginCallback = (app: FastifyInstance, _option
 
 	done();
 }
+
+const updateMyAliasOpts = (app: FastifyInstance): RouteOptions => ({
+  method: 'PATCH',
+  url: '/users/me/alias',
+  preHandler: [app.jwtAuth],
+  schema: {
+    body: {
+      type: 'object',
+      required: ['alias'],
+      properties: {
+        alias: { type: 'string' },
+      },
+      additionalProperties: false,
+    },
+    response: {
+      200: { type: 'object' }, // or a proper $ref if you define one
+    },
+  },
+  handler: (req: FastifyRequest, reply: FastifyReply) => {
+    const { alias } = req.body as { alias: string }
+    const userId = (req.user as any).user_id
+
+    // empty string = clear alias
+    const normalized = alias.trim()
+    setUserAlias(userId, normalized === '' ? null : normalized)
+
+    const profile = getUserFullProfile(userId)
+    return reply.send({ status: 'ok', data: profile })
+  },
+})

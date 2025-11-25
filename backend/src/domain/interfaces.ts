@@ -88,3 +88,27 @@ export class UserCreationError extends Error {
 		this.message =  message;
 	}
 }
+
+export interface UserFullProfile {
+  user: User;
+
+  tournaments: {
+    tournament_id: number;
+    name: string;
+    created_at: string;
+  }[];
+
+  matches: {
+    match_id: number;
+    tournament_id: number;
+    tournament_name: string | null;
+
+    date: string;               // created_at
+    opponent_username: string;
+    opponent_alias?: string | null;
+
+    result: 'W' | 'L';
+    score_for: number;
+    score_against: number;
+  }[];
+}
