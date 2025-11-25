@@ -20,7 +20,19 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 		url: '/google/callback',
 		schema: {
 			response: {
-				200: { $ref: 'AuthTokenResponse#' },
+				200: {
+					oneOf: [
+						{ $ref: 'AuthTokenResponse#' },
+						{
+							type: 'object',
+							properties: {
+								status: { type: 'string' },
+								tempToken: { type: 'string' }
+							},
+							required: ['status', 'tempToken']
+						}
+					]
+				},
 				400: { $ref: 'ValidationErrorResponse#' },
 				// 404: { $ref: 'NoUserResponse#' },
 				500: { $ref: 'ErrorResponse#' }
@@ -93,10 +105,11 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 				}
 				if (user.twoFAEnabled) {
 					const tempToken = app.jwt.sign(
-						{ user_id: user.user_id, needs2FA: true },
+						{ user_id: user.user_id, username: user.username, needs2FA: true },
 						{ expiresIn: '5m' }
 					);
-					return reply.send({ status: '2fa_required', tempToken });
+					const redirectUrl = `https://localhost/login?from=${user.loginType}&2fa_required=1&token=${tempToken}`;
+					return reply.redirect(redirectUrl);
 				}
 				// Issue session JWT for existing Google user
 				const jwtToken = app.jwt.sign(

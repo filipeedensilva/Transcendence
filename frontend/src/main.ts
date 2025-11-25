@@ -7,6 +7,57 @@ import { GamePageView } from '@/pages/game'
 import { LobbyView } from '@/pages/lobby'
 import type { User } from '@/domain/types'
 import { AppFooter } from '@/ui/app_footer'
+import { show2FALoginModal } from '@/pages/auth'
+
+if (window.location.pathname === "/auth/google/callback") {
+  (async () => {
+    try {
+      const res = await fetch("/auth/google/callback", {
+        credentials: "include"
+      });
+
+      const data = await res.json();
+
+      // User has 2FA enabled → show OTP modal
+      if (data.status === "2fa_required") {
+        const { show2FALoginModal } = await import('@/pages/auth'); 
+        return show2FALoginModal(data.tempToken);
+      }
+
+      // Normal login → redirect to dashboard
+      if (data.status === "ok" || data.jwt) {
+        window.location.href = "/dashboard";
+        return;
+      }
+
+      alert("OAuth login failed.");
+    } catch (err) {
+      console.error(err);
+      alert("OAuth login failed.");
+    }
+  })();
+
+  // Prevent the SPA from booting under the modal
+  throw new Error("OAuth callback handled");
+}
+
+function getCookie(name: string): string | null {
+  const parts = document.cookie.split(";").map(c => c.trim());
+  for (const part of parts) {
+    if (part.startsWith(name + "=")) {
+      return part.substring(name.length + 1);
+    }
+  }
+  return null;
+}
+
+if (new URLSearchParams(location.search).get("from") === "google") {
+  const tempToken = getCookie("temp2fa");
+  if (tempToken) {
+    show2FALoginModal(tempToken);
+    document.cookie = "temp2fa=; Max-Age=0; path=/";
+  }
+}
 
 let currentUser: User | null = null;
 

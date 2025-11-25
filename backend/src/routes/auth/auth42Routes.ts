@@ -71,6 +71,14 @@ export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, 
 						message: 'Account registered with different method'
 					});
 				}
+				if (user.twoFAEnabled) {
+					const tempToken = app.jwt.sign(
+						{ user_id: user.user_id, username: user.username, needs2FA: true },
+						{ expiresIn: '5m' }
+					);
+					const redirectUrl = `https://localhost/login?from=${user.loginType}&2fa_required=1&token=${tempToken}`;
+					return reply.redirect(redirectUrl);
+				}
 				const jwtToken = app.jwt.sign(
 					{ user_id: user.user_id, username: user.username, email: user.email, loginType: '42' },
 					{ expiresIn: '1h' }

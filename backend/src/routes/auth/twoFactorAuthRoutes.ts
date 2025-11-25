@@ -22,9 +22,10 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 		},
 		handler: async (req: FastifyRequest, reply: FastifyReply) => {
 			const user_id = (req.user as any).user_id.toString();
+			const username = (req.user as any).username;
 			const secret = app.speakeasy.generateSecret({ 
 				length: 20,
-				name: `Transcendence:${user_id}`,
+				name: `Transcendence - ${username}`,
 			});
 			getDb()
 				.prepare('UPDATE users SET twoFASecret = ? WHERE user_id = ?')
@@ -40,7 +41,6 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 	app.route({
 		method: 'POST',
 		url: '/auth/2fa/verify',
-		preHandler: app.jwtAuth,
 		schema: {
 			response: {
 				200: { $ref: 'AuthTokenResponse#' },
@@ -50,13 +50,38 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 			}
 		},
 		handler: async (req: FastifyRequest, reply: FastifyReply) => {
-			const { token } = req.body as { token: string };
+			const { token, tempToken } = req.body as { token: string, tempToken: string };
+			if (!token) {
+				return reply.code(400).send({ status: 'error', message: "Missing OTP code" });
+			}
+			let user_id: number | null = null;
+			let mode: "login" | "setup" = "setup";
 			console.log(token);
-			const user_id = (req.user as any).user_id;
+			if (tempToken) {
+					const decoded = app.jwt.verify(tempToken) as any;
+					if (!decoded.needs2FA || !decoded.user_id) {
+						return reply.code(400).send({ status: "error", message: "Invalid or expired temp login token" });
+					}
+					user_id = decoded.user_id;
+					mode = "login";
+			}
+			else {
+				const jwtCookie = (req as any).cookies?.jwt;
+				if (!jwtCookie) {
+					return reply.code(401).send({ status: 'error', message: "Not authenticated" });
+				}
+				const decoded = app.jwt.verify(jwtCookie);
+				if (!decoded.user_id) {
+					return reply.code(401).send({ status: "error", message: "Invalid or expired temp login token" });
+				}
+
+				user_id = decoded.user_id;
+				mode = "setup";
+			}
 			const row = getDb()
-				.prepare('SELECT twoFASecret FROM users WHERE user_id = ?')
-				.get(user_id) as { twoFASecret: string } | undefined;
-			if (!row?.twoFASecret) {
+				.prepare('SELECT username, email, loginType, twoFASecret FROM users WHERE user_id = ?')
+				.get(user_id) as { username: string, email: string, loginType: string, twoFASecret: string } | undefined;
+			if (!row || !row.twoFASecret) {
 				return reply.code(400).send({ message: '2FA not set up' });
 			}
 			console.log({
@@ -74,24 +99,26 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 				window: 1
 			});
 			if (!valid) {
-				return reply.code(400).send({ status: 'error', code: 'INVALID_OTP', message: 'Invalid code' });
+				return reply.code(400).send({ status: 'error', code: 'INVALID_OTP', message: 'Invalid or expired authentication code' });
 			}
-			getDb()
-				.prepare('UPDATE users SET twoFAEnabled = 1 WHERE user_id = ?')
-				.run(user_id);
+			if (mode === "setup") {
+				getDb()
+					.prepare('UPDATE users SET twoFAEnabled = 1 WHERE user_id = ?')
+					.run(user_id);
+			}
 			const jwtToken = app.jwt.sign(
-				{ user_id: user_id, twoFAVerified: true },
+				{ user_id: user_id, username: row.username, email: row.email, loginType: row.loginType, twoFAVerified: true },
 				{ expiresIn: '1d' }
 			);
 			return reply
 				.setCookie("jwt", jwtToken, {
 					path: '/',
 					httpOnly: true,
-					secure: false,
-					sameSite: 'lax',
+					secure: true,
+					sameSite: 'none',
 					maxAge: 60 * 60
 				})
-				.send({ status: 'ok', jwt: jwtToken });
+				.send({ status: 'ok', jwt: jwtToken, mode });
 		}
 	});
 

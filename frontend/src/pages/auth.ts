@@ -66,7 +66,7 @@ function maybePrompt2FASetup(user: User, onAuthenticated: AuthCallback) {
   card.setAttribute('role', 'dialog')
   card.setAttribute('aria-modal', 'true')
 
-  // Header icon / title
+  // Headr icon / title
   const iconWrap = document.createElement('div')
   iconWrap.className =
     'mx-auto mb-2 flex size-12 items-center justify-center rounded-2xl ' +
@@ -227,6 +227,61 @@ function maybePrompt2FASetup(user: User, onAuthenticated: AuthCallback) {
   })
 }
 
+export function show2FALoginModal(tempToken) {
+  const modal = document.createElement('div');
+	modal.addEventListener('keydown', (e) => {
+		e.stopPropagation();
+	});
+  modal.className = "fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn";
+
+  modal.innerHTML = `
+  <div class="bg-base-100 rounded-xl p-8 max-w-sm w-full text-center shadow-lg animate-scaleIn space-y-6">
+    <h2 class="text-2xl font-bold">Two-Factor Authentication</h2>
+    <p class="opacity-70">Enter the 6-digit code from your authenticator app.</p>
+
+    <input id="otp" maxlength="6"
+      class="input input-bordered w-full text-center text-3xl tracking-widest font-mono" />
+
+    <button id="verify-otp-btn" class="btn btn-primary w-full">Verify</button>
+  </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  const otpInput = modal.querySelector("#otp") as HTMLInputElement;
+  const verifyBtn = modal.querySelector("#verify-otp-btn") as HTMLButtonElement;
+
+	otpInput.addEventListener("keydown", (e) => {
+		e.stopPropagation();
+		if (e.key === "Enter") {
+			e.preventDefault();
+			verifyBtn.click();
+		}
+	});
+
+  verifyBtn.addEventListener("click", async () => {
+    const token = otpInput.value.replace(/\D/g, "");
+
+    const res = await fetch("/auth/2fa/verify", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, tempToken })
+    });
+
+    const data = await res.json();
+
+    if (res.ok) {
+      modal.remove();
+      window.location.href = "/dashboard";
+    } else {
+      alert(data.message || "Invalid code");
+    }
+  });
+
+  otpInput.focus();
+}
+
 
 
 export function AuthCard(title: string, subtitle?: string): HTMLElement {
@@ -312,6 +367,17 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
   signIn.type = 'submit'
   signIn.addEventListener('click', (e) => { e.preventDefault(); handleLogin() })
 
+	const params = new URLSearchParams(location.search);
+
+	const fromAuth = params.get("from");
+	const tempToken = params.get("token");
+	const requires2FA = params.get("2fa_required");
+
+	if ((fromAuth === "google" || fromAuth === "42") && requires2FA === "1" && tempToken) {
+		show2FALoginModal(tempToken);
+		history.replaceState({}, '', '/login'); // Clean URL
+	}
+
   async function handleLogin() {
     const emailVal = emailInputElement?.value?.trim() ?? ''
     const pass = (passwordWrap.querySelector('input') as HTMLInputElement)?.value ?? ''
@@ -336,6 +402,11 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
         flash(pwNotice, msg)
         return
       }
+			const body = await res.json();
+			if (body.status === "2fa_required" && body.tempToken) {
+				show2FALoginModal(body.tempToken);
+				return ;
+			}
       // Success path: backend returns { jwt }; use it to hydrate via /auth/me.
       let jwt: string | null = null
       try {
@@ -348,7 +419,10 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
       const user: User | null = (meJson?.user as User | undefined) ?? null
       if (!user) { flash(pwNotice, messageKeyTranslator('LOGIN_FAILED')); return }
       // onAuthenticated(user)
-			maybePrompt2FASetup(user, onAuthenticated);
+			if (user.twoFAEnabled)
+				show2FALoginModal(body.tempToken);
+			else
+				onAuthenticated(user);
     } catch (err) {
       console.error(err)
       flash(pwNotice, messageKeyTranslator('NETWORK_ERROR'))

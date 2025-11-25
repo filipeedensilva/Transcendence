@@ -109,8 +109,8 @@ const userPasswordRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 				.setCookie('jwt', jwtToken, {
 					path: '/',
 					httpOnly: true,
-					secure: false,
-					sameSite: 'lax',
+					secure: true,
+					sameSite: 'none',
 					maxAge: 60 * 60,
 				})
 				.code(201)
@@ -174,8 +174,8 @@ const userOAuthRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 				.setCookie('jwt', jwtToken, {
 					path: '/',
 					httpOnly: true,
-					secure: false,
-					sameSite: 'lax',
+					secure: true,
+					sameSite: 'none',
 					maxAge: 60 * 60,
 				})
 				.code(201)
@@ -203,12 +203,24 @@ const userPasswordLoginOpts = (app: FastifyInstance): RouteOptions => ({
 			},
 			additionalProperties: false
 		},
-		    response: {
-			    200: { $ref: 'AuthTokenResponse#' },
-			    400: { $ref: 'ValidationErrorResponse#'},
-			    404: { $ref: 'ErrorResponse#'},
-			    500: { $ref: 'ErrorResponse#' }
-		    }
+		response: {
+			200: {
+				oneOf: [
+					{ $ref: 'AuthTokenResponse#' }, // normal login
+					{
+						type: 'object',
+						properties: {
+							status: { type: 'string' },       // "2fa_required"
+							tempToken: { type: 'string' }
+						},
+						required: ['status', 'tempToken']
+					}
+				]
+			},
+			400: { $ref: 'ValidationErrorResponse#'},
+			404: { $ref: 'ErrorResponse#'},
+			500: { $ref: 'ErrorResponse#' }
+		}
 	},
 	handler: async (req: FastifyRequest, reply: FastifyReply) => {
 		const { email, password } = req.body as LoginRequest;
@@ -250,6 +262,13 @@ const userPasswordLoginOpts = (app: FastifyInstance): RouteOptions => ({
 				message: 'Invalid password'
 			});
 		}
+		if (user.twoFAEnabled) {
+			const tempToken = app.jwt.sign(
+				{ user_id: user.user_id, username: user.username, needs2FA: true },
+				{ expiresIn: '5m' }
+			);
+			return reply.code(200).send({ status: "2fa_required", tempToken });
+		}
 		// Issue session JWT for existing password user (no redirect)
 		const jwtToken = app.jwt.sign(
 			{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType },
@@ -259,8 +278,8 @@ const userPasswordLoginOpts = (app: FastifyInstance): RouteOptions => ({
 			.setCookie('jwt', jwtToken, {
 				path: '/',
 				httpOnly: true,
-				secure: false,
-				sameSite: 'lax',
+				secure: true,
+				sameSite: 'none',
 				maxAge: 60 * 60,
 			})
 			.send({ status: 'ok', jwt: jwtToken });
