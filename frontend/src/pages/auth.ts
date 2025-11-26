@@ -49,6 +49,241 @@ function setRememberFlag(on: boolean) {
   if (!on) localStorage.removeItem('lastView') // reload should go to Login
 }
 
+export function maybePrompt2FASetup(user: User, onAuthenticated: AuthCallback) {
+  if (user.twoFAEnabled) {
+    return onAuthenticated(user)
+  }
+
+  // --- Overlay (blurred background) ---
+  const overlay = document.createElement('div')
+  overlay.className =
+    'fixed inset-0 z-50 flex items-center justify-center ' +
+    'bg-slate-950/70 backdrop-blur-sm p-4'
+
+  // --- Modal card (same vibe as AuthCard) ---
+  const card = document.createElement('section')
+  card.className = 'card w-[min(92vw,420px)] p-6 space-y-5 text-center'
+  card.setAttribute('role', 'dialog')
+  card.setAttribute('aria-modal', 'true')
+
+  // Headr icon / title
+  const iconWrap = document.createElement('div')
+  iconWrap.className =
+    'mx-auto mb-2 flex size-12 items-center justify-center rounded-2xl ' +
+    'bg-amber-500/15 text-2xl'
+  iconWrap.textContent = '🛡️'
+
+  const titleEl = document.createElement('h2')
+  titleEl.className = 'text-xl font-semibold'
+  titleEl.textContent = 'Secure your account'
+
+  const descEl = document.createElement('p')
+  descEl.className = 'text-sm text-slate-300'
+  descEl.textContent =
+    'Add two-factor authentication for extra protection. It only takes a moment.'
+
+  // --- Primary actions row: Enable / Skip ---
+  const actionsRow = document.createElement('div')
+  actionsRow.className = 'flex flex-col gap-3 sm:flex-row sm:justify-center'
+
+  const enableBtn = button('Enable 2FA', 'solid')
+  // Override the default full width for a tighter look
+  enableBtn.classList.remove('w-full')
+  enableBtn.classList.add('px-4', 'sm:w-auto')
+
+  const skipBtn = button('Skip for now', 'ghost')
+  skipBtn.classList.remove('w-full')
+  skipBtn.classList.add('px-4', 'sm:w-auto')
+
+  actionsRow.append(enableBtn, skipBtn)
+
+  // --- QR + code area (initially hidden) ---
+  const qrContainer = document.createElement('div')
+  qrContainer.className =
+    'hidden space-y-4 pt-4 border-t border-slate-700/60 mt-2'
+
+  const qrImg = document.createElement('img')
+  qrImg.className = 'mx-auto w-60 h-60 rounded-xl border border-slate-700/60 bg-slate-900/60 object-contain'
+
+  const codeWrap = input({
+    id: 'twofa-code',
+    type: 'text',
+    placeholder: 'Enter 6-digit code',
+  })
+  const codeInput = codeWrap.querySelector('input') as HTMLInputElement
+  codeInput.maxLength = 6
+  codeInput.classList.add(
+    'text-center',
+    'text-2xl',
+    'tracking-[0.4em]',
+    'font-mono'
+  )
+
+  const verifyBtn = button('Verify & activate', 'solid')
+  verifyBtn.classList.remove('w-full')
+  verifyBtn.classList.add('w-full')
+
+  const hint = document.createElement('p')
+  hint.className = 'text-xs text-slate-400'
+  hint.textContent = 'Open your authenticator app and scan the QR code.'
+
+  qrContainer.append(qrImg, codeWrap, verifyBtn, hint)
+
+  // Assemble card
+  card.append(iconWrap, titleEl, descEl, actionsRow, qrContainer)
+  overlay.append(card)
+  document.body.appendChild(overlay)
+
+  // --- Behavior ---
+
+  // Close helper
+  function closeModal() {
+    overlay.remove()
+  }
+
+  skipBtn.addEventListener('click', () => {
+    closeModal()
+    onAuthenticated(user)
+  })
+
+  enableBtn.addEventListener('click', async () => {
+    enableBtn.disabled = true
+    enableBtn.textContent = 'Generating...'
+
+    try {
+      const res = await fetch('/auth/2fa/enable', {
+        method: 'POST',
+        credentials: 'include',
+      })
+
+      const data = await res.json()
+      if (!res.ok) throw data
+
+      qrImg.src = data.qrcode
+      qrContainer.classList.remove('hidden')
+      enableBtn.remove()
+      codeInput.focus()
+    } catch (err: any) {
+      alert(err?.message || 'Failed to enable 2FA.')
+      closeModal()
+      onAuthenticated(user)
+    }
+  })
+
+  verifyBtn.addEventListener('click', async () => {
+    let token = codeInput.value.replace(/\D/g, '')
+
+    if (token.length !== 6) {
+      alert('Enter a valid 6-digit code.')
+      return
+    }
+
+    verifyBtn.disabled = true
+    verifyBtn.textContent = 'Verifying...'
+
+    try {
+      const res = await fetch('/auth/2fa/verify', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        alert(data.message || 'Invalid code')
+        verifyBtn.disabled = false
+        verifyBtn.textContent = 'Verify & activate'
+        return
+      }
+
+      // Success → close modal and refresh user info
+      closeModal()
+
+      const meRes = await getCurrentUser()
+      const meJson = await meRes.json()
+      const updatedUser = extractUser(meJson)
+
+      onAuthenticated(updatedUser || user)
+    } catch (err) {
+      alert('Network error')
+      verifyBtn.disabled = false
+      verifyBtn.textContent = 'Verify & activate'
+    }
+  })
+
+  codeInput.addEventListener('keyup', (e) => {
+    if (e.key === 'Enter') verifyBtn.click()
+  })
+
+  // Optional: close on Escape (but not on background click, so users don’t
+  // accidentally skip 2FA by misclicking)
+  overlay.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      closeModal()
+      onAuthenticated(user)
+    }
+  })
+}
+
+export function show2FALoginModal(tempToken) {
+  const modal = document.createElement('div');
+	modal.addEventListener('keydown', (e) => {
+		e.stopPropagation();
+	});
+  modal.className = "fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn";
+
+  modal.innerHTML = `
+  <div class="bg-base-100 rounded-xl p-8 max-w-sm w-full text-center shadow-lg animate-scaleIn space-y-6">
+    <h2 class="text-2xl font-bold">Two-Factor Authentication</h2>
+    <p class="opacity-70">Enter the 6-digit code from your authenticator app.</p>
+
+    <input id="otp" maxlength="6"
+      class="input input-bordered w-full text-center text-3xl tracking-widest font-mono" />
+
+    <button id="verify-otp-btn" class="btn btn-primary w-full">Verify</button>
+  </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  const otpInput = modal.querySelector("#otp") as HTMLInputElement;
+  const verifyBtn = modal.querySelector("#verify-otp-btn") as HTMLButtonElement;
+
+	otpInput.addEventListener("keydown", (e) => {
+		e.stopPropagation();
+		if (e.key === "Enter") {
+			e.preventDefault();
+			verifyBtn.click();
+		}
+	});
+
+  verifyBtn.addEventListener("click", async () => {
+    const token = otpInput.value.replace(/\D/g, "");
+
+    const res = await fetch("/auth/2fa/verify", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, tempToken })
+    });
+
+    const data = await res.json();
+
+    if (res.ok) {
+      modal.remove();
+      window.location.href = "/dashboard";
+    } else {
+      alert(data.message || "Invalid code");
+    }
+  });
+
+  otpInput.focus();
+}
+
+
+
 export function AuthCard(title: string, subtitle?: string): HTMLElement {
   const card = document.createElement('section')
   // use the themed "card" utility from index.css
@@ -113,6 +348,17 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
   signIn.type = 'submit'
   signIn.addEventListener('click', (e) => { e.preventDefault(); handleLogin() })
 
+	const params = new URLSearchParams(location.search);
+
+	const fromAuth = params.get("from");
+	const tempToken = params.get("token");
+	const requires2FA = params.get("2fa_required");
+
+	if ((fromAuth === "google" || fromAuth === "42") && requires2FA === "1" && tempToken) {
+		show2FALoginModal(tempToken);
+		history.replaceState({}, '', '/login'); // Clean URL
+	}
+
   async function handleLogin() {
     const emailVal = emailInputElement?.value?.trim() ?? ''
     const pass = (passwordWrap.querySelector('input') as HTMLInputElement)?.value ?? ''
@@ -137,6 +383,11 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
         flash(pwNotice, msg)
         return
       }
+			const body = await res.json();
+			if (body.status === "2fa_required" && body.tempToken) {
+				show2FALoginModal(body.tempToken);
+				return ;
+			}
       // Success path: backend returns { jwt }; use it to hydrate via /auth/me.
       let jwt: string | null = null
       try {
@@ -148,7 +399,11 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
       const meJson = await meRes.json()
       const user: User | null = (meJson?.user as User | undefined) ?? null
       if (!user) { flash(pwNotice, messageKeyTranslator('LOGIN_FAILED')); return }
-      onAuthenticated(user)
+      // onAuthenticated(user)
+			if (user.twoFAEnabled)
+				show2FALoginModal(body.tempToken);
+			else
+				onAuthenticated(user);
     } catch (err) {
       console.error(err)
       flash(pwNotice, messageKeyTranslator('NETWORK_ERROR'))
@@ -299,7 +554,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 
   // OAuth mode: prefill and lock email, suggest username; disable password inputs
   if (oauthParams) {
-    // Prefill email and lock
+    // Prefill email and lock;
     emailInputElement.value = oauthParams.email
     emailInputElement.readOnly = true
     emailInputElement.classList.add('opacity-70','cursor-not-allowed')
@@ -393,7 +648,8 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
         history.replaceState({}, '', location.pathname)
         localStorage.removeItem('lastView')
       }
-      onAuthenticated(user)
+      // onAuthenticated(user)
+			maybePrompt2FASetup(user, onAuthenticated)
     } catch (err) {
       console.error(err)
       flash(formNoticeElement, messageKeyTranslator('NETWORK_ERROR'), 2500)

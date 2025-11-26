@@ -243,19 +243,19 @@ export const testDatabase = async (): Promise<void> => {
 		}
 	}
 
-	try {
-		const testUser: User = createUser("F3K", "filipeedensilva@gmail.com", 'password', 'password');
-		console.log(testUser);
-	}
-	catch (error) {
-		if (error instanceof UserCreationError) {
-			console.log(`[UserCreationError:${error.code}] F3K -> ${error.message}`);
-		} else if (error instanceof Error) {
-			console.error('Unexpected error creating user F3K:', error.message);
-		} else {
-			console.error('Unknown error creating user F3K:', error);
-		}
-	}
+	// try {
+	// 	const testUser: User = createUser("F3K", "filipeedensilva@gmail.com", null, 'password');
+	// 	console.log(testUser);
+	// }
+	// catch (error) {
+	// 	if (error instanceof UserCreationError) {
+	// 		console.log(`[UserCreationError:${error.code}] F3K -> ${error.message}`);
+	// 	} else if (error instanceof Error) {
+	// 		console.error('Unexpected error creating user F3K:', error.message);
+	// 	} else {
+	// 		console.error('Unknown error creating user F3K:', error);
+	// 	}
+	// }
 
 	// try {
 	// 	const testUser2: User = createUser("Queijoo", "jqueijo-@student.42lisboa.com", null, '42');
@@ -285,19 +285,19 @@ export const testDatabase = async (): Promise<void> => {
 		}
 	}
 
-	try {
-		const testUser3: User = createUser("feden-pe", "feden-pe@student.42lisboa.com", null, '42');
-		console.log(testUser3);
-	}
-	catch (error) {
-		if (error instanceof UserCreationError) {
-			console.log(`[UserCreationError:${error.code}] Queijooo -> ${error.message}`);
-		} else if (error instanceof Error) {
-			console.error('Unexpected error creating user Queijooo:', error.message);
-		} else {
-			console.error('Unknown error creating user Queijooo:', error);
-		}
-	}
+	// try {
+	// 	const testUser3: User = createUser("feden-pe", "feden-pe@student.42lisboa.com", null, '42');
+	// 	console.log(testUser3);
+	// }
+	// catch (error) {
+	// 	if (error instanceof UserCreationError) {
+	// 		console.log(`[UserCreationError:${error.code}] Queijooo -> ${error.message}`);
+	// 	} else if (error instanceof Error) {
+	// 		console.error('Unexpected error creating user Queijooo:', error.message);
+	// 	} else {
+	// 		console.error('Unknown error creating user Queijooo:', error);
+	// 	}
+	// }
 
 	// Add users to tournament
 	const tournament = getTournamentByName(tournamentName);

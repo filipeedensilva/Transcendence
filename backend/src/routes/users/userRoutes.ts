@@ -127,7 +127,7 @@ const userPasswordRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 			const user: User = createUser(username, email, securePassword, loginType);
 			// Issue session JWT and return token (no redirect)
 			const jwtToken = app.jwt.sign(
-				{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType },
+				{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType, twoFAEnabled: user.twoFAEnabled  },
 				{ expiresIn: '1h' }
 			);
 			return reply
@@ -135,7 +135,7 @@ const userPasswordRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 					path: '/',
 					httpOnly: true,
 					secure: true,
-					sameSite: 'strict',
+					sameSite: 'none',
 					maxAge: 60 * 60,
 				})
 				.code(201)
@@ -192,7 +192,7 @@ const userOAuthRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 			const user: User = createUser(username, email, null, provider);
 			// Issue session JWT and return token (no redirect)
 			const jwtToken = app.jwt.sign(
-				{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType },
+				{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType, twoFAEnabled: user.twoFAEnabled },
 				{ expiresIn: '1h' }
 			);
 			return reply
@@ -200,7 +200,7 @@ const userOAuthRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 					path: '/',
 					httpOnly: true,
 					secure: true,
-					sameSite: 'strict',
+					sameSite: 'none',
 					maxAge: 60 * 60,
 				})
 				.code(201)
@@ -229,7 +229,19 @@ const userPasswordLoginOpts = (app: FastifyInstance): RouteOptions => ({
 			additionalProperties: false
 		},
 		response: {
-			200: { $ref: 'AuthTokenResponse#' },
+			200: {
+				oneOf: [
+					{ $ref: 'AuthTokenResponse#' }, // normal login
+					{
+						type: 'object',
+						properties: {
+							status: { type: 'string' },       // "2fa_required"
+							tempToken: { type: 'string' }
+						},
+						required: ['status', 'tempToken']
+					}
+				]
+			},
 			400: { $ref: 'ValidationErrorResponse#'},
 			404: { $ref: 'ErrorResponse#'},
 			500: { $ref: 'ErrorResponse#' }
@@ -275,9 +287,16 @@ const userPasswordLoginOpts = (app: FastifyInstance): RouteOptions => ({
 				message: 'Invalid password'
 			});
 		}
+		if (user.twoFAEnabled) {
+			const tempToken = app.jwt.sign(
+				{ user_id: user.user_id, username: user.username, needs2FA: true },
+				{ expiresIn: '5m' }
+			);
+			return reply.code(200).send({ status: "2fa_required", tempToken });
+		}
 		// Issue session JWT for existing password user (no redirect)
 		const jwtToken = app.jwt.sign(
-			{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType },
+			{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType, twoFAEnabled: user.twoFAEnabled },
 			{ expiresIn: '1h' }
 		);
 		return reply
@@ -285,7 +304,7 @@ const userPasswordLoginOpts = (app: FastifyInstance): RouteOptions => ({
 				path: '/',
 				httpOnly: true,
 				secure: true,
-				sameSite: 'strict',
+				sameSite: 'none',
 				maxAge: 60 * 60,
 			})
 			.send({ status: 'ok', jwt: jwtToken });

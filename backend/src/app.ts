@@ -1,7 +1,7 @@
 import Fastify, { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
-import cookie from '@fastify/cookie';
+import fastifyCookie from '@fastify/cookie';
 import jwtAuthPlugin from './plugins/jwtPlugin'
 import fastifyOauth2 from '@fastify/oauth2';
 import { indexRoutes } from './routes/index';
@@ -17,6 +17,8 @@ import { googleAuthRoutes } from './routes/auth/authGoogleRoutes';
 import { fortyTwoAuthRoutes } from './routes/auth/auth42Routes';
 import websocket from '@fastify/websocket';
 import { gameRoutes } from './routes/game/gameRoutes';
+import twoFactorAuth from './plugins/twoFactorAuth';
+import { twoFactorAuthRoutes } from './routes/auth/twoFactorAuthRoutes';
 
 
 
@@ -50,11 +52,12 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	});
 
 	// TODO change secret when not in env
-	app.register(cookie, {
+	app.register(fastifyCookie, {
 		secret: process.env.COOKIE_SECRET || 'secretCookiekey'
-	})
+	});
 
 	app.register(jwtAuthPlugin);
+	app.register(twoFactorAuth);
 
 	// ORIGIN/REFERER Validation for POST/PUT/DELETE
 	app.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
@@ -90,7 +93,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	});
 
 	// Build a safe default callback URI if env is missing
-	const fortyTwoCallbackUri = (
+	const fortyTwoCallbackUri: string = (
 		process.env.FORTYTWO_REDIRECT_URI &&
 		process.env.FORTYTWO_REDIRECT_URI.trim().length > 0
 	)
@@ -153,6 +156,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	app.register(matchesRoutes);
 	app.register(googleAuthRoutes, {prefix: '/auth'});
 	app.register(fortyTwoAuthRoutes, {prefix: '/auth'});
+	app.register(twoFactorAuthRoutes);
 	app.register(gameRoutes);
 
 	return app;
