@@ -1,6 +1,6 @@
 import { FastifyInstance, FastifyReply, FastifyRequest, FastifyPluginCallback } from 'fastify';
 import { OAuth2Client } from 'google-auth-library';
-import { getUserByEmail } from '../../db/utils';
+import { getUserByEmail } from '../../db/utilsUser';
 import { User } from '../../domain/interfaces';
 
 const client = new OAuth2Client(

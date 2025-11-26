@@ -9,7 +9,9 @@ export const en = {
   USERNAME_ALLOWED_HELP: 'Allowed: a–z, 0–9, dot, underscore, hyphen',
   PASSWORD_REQUIRED: 'Enter a password',
   PASSWORD_MISMATCH: 'Passwords do not match',
-  PASSWORD_TOO_SHORT: 'Password must be at least 6 characters',
+  PASSWORD_TOO_SHORT: 'Password must be at least 8 characters',
+  PASSWORD_TOO_BIG: 'Password must have maximum 72 characters',
+  PASSWORD_INVALID: 'Password must contain only standard keyboard characters',
   LOGIN_FAILED: 'Login failed.',
   SIGNUP_FAILED: 'Signup failed.',
   NETWORK_ERROR: 'Network error. Is the backend running?',
@@ -74,6 +76,14 @@ export const en = {
   DASHBOARD_LOGOUT_TOOLTIP: "Log out and return to login",
   DASHBOARD_LOGOUT_CONFIRM: "Log out and return to login?",
   DASHBOARD_LOGOUT_FAILED: "Logout failed — but clearing cookie anyway",
+  DASHBOARD_LOADING_GENERIC: 'Loading…',
+  DASHBOARD_TOURNAMENTS_EMPTY: 'No tournaments yet.',
+  DASHBOARD_MATCHES_EMPTY: 'No matches yet.',
+  DASHBOARD_TOURNAMENTS_ERROR: 'Failed to load tournaments.',
+  DASHBOARD_MATCHES_ERROR: 'Failed to load matches.',
+  DASHBOARD_MATCH_VS_PREFIX: 'vs. {opponent}',
+  DASHBOARD_CHIP_W: 'W {count}',
+  DASHBOARD_CHIP_L: 'L {count}',
 
   // Dashboard: Sections
   DASHBOARD_LATEST_TOURNAMENT: "Latest tournament",
@@ -94,6 +104,8 @@ export const en = {
   DASHBOARD_JOIN_LOBBY_BTN: "Join lobby",
   DASHBOARD_JOIN_CODE_INVALID: "Enter a valid code (4–8 chars)",
   DASHBOARD_ALERT_JOIN_LOBBY: "Join lobby {code}",
+  LOBBY_ALREADY_CREATED: "This lobby already exists!",
+  LOBBY_DOESNT_EXIST: "This lobby doesn't exist!",
 
   // Dashboard: Local play
   DASHBOARD_LOCAL_PLAY: "Local play",
@@ -127,24 +139,28 @@ export const en = {
 
   // Lobby: Start validation
   LOBBY_NEED_TWO_PLAYERS: "Need at least 2 players to start",
+  LOBBY_WAS_CLOSED: "Lobby was closed. Returning to dashboard…",
+  PLAYER_GOT_DISCONNECTED: "You got disconnected. Returning to dashboard…",
 
   // User: avatar & alias
   USER_AVATAR_ALT: "User avatar",
-  USER_CHANGE_AVATAR_ARIA: "Change avatar",
-  USER_CHANGE_AVATAR_ALERT: "Change avatar clicked (TODO: integrate backend upload)",
+  USER_AVATAR_CHANGE: "Change avatar",
+  USER_AVATAR_CHANGE_TODO: "Change avatar clicked (TODO: integrate backend upload)",
   USER_DEFAULT_ALIAS: "PlayerOne",
-  USER_ALIAS_EDIT_TOOLTIP: "Edit alias",
-  USER_ALIAS_PLACEHOLDER_NEW: "New alias",
-  USER_ALIAS_SAVE: "Save",
-  USER_ALIAS_CANCEL: "Cancel",
-  USER_ALIAS_EMPTY_ERROR: "Alias cannot be empty",
 
-  // User: actions
-  USER_CHANGE_PASSWORD_BUTTON: "Change password",
-  USER_DELETE_MY_ACCOUNT_BUTTON: "Delete my account",
+  USER_ALIAS_EDIT_BUTTON: 'Edit alias',
+  USER_ALIAS_MODAL_TITLE: 'Set display alias',
+  USER_ALIAS_MODAL_DESC: 'This name is optional and can be shown next to your username in games and leaderboards. Leave it empty to remove your alias.',
+  USER_ALIAS_MODAL_PLACEHOLDER: 'CoolNickname',
+  USER_ALIAS_MODAL_CANCEL: 'Cancel',
+  USER_ALIAS_MODAL_SAVE: 'Save',
+  USER_ALIAS_MODAL_ERROR: 'Failed to update alias.',
+
+  // User: actions (buttons in the header row)
+  USER_PW_SECTION_TITLE: "Change password",
+  USER_DELETE_SECTION_TITLE: "Delete account",
 
   // User: password section
-  USER_PW_SECTION_TITLE: "Change password",
   USER_PASSWORD_CURRENT_PLACEHOLDER: "Current password",
   USER_PASSWORD_NEW_PLACEHOLDER: "New password",
   USER_PASSWORD_NEW_REPEAT_PLACEHOLDER: "Re-type new password",
@@ -153,21 +169,22 @@ export const en = {
   USER_PASSWORD_UPDATED_MOCK: "Password updated (mock)",
 
   // User: delete account section
-  USER_DELETE_SECTION_TITLE: "Delete account",
   USER_DELETE_WARN_TEXT: "This action is permanent. Your data and history will be removed.",
   USER_DELETE_CONFIRM_PLACEHOLDER: "Type DELETE to confirm",
-  USER_DELETE_CONFIRM_BUTTON: "Delete account",
-  USER_DELETE_CONFIRM_ERROR: "Type DELETE to confirm",
+  USER_DELETE_ACCOUNT: "Delete account",
+  USER_DELETE_CONFIRM_ALERT: "Type DELETE to confirm",
   USER_DELETE_REQUESTED_MOCK: "Account deletion requested (mock)",
 
   // User: history section
-  USER_HISTORY_SECTION_TITLE: "Full game & tournament history",
-  USER_HISTORY_HEADER_DATE: "Date",
-  USER_HISTORY_HEADER_TYPE: "Type",
-  USER_HISTORY_HEADER_OPP_OR_TOURNAMENT: "Opponent / Tournament",
-  USER_HISTORY_HEADER_RESULT: "Result",
-  USER_HISTORY_TYPE_MATCH: "Match",
-  USER_HISTORY_TYPE_TOURNAMENT: "Tournament",
+  USER_HISTORY_TITLE: "Full game & tournament history",
+  USER_HISTORY_COL_DATE: "Date",
+  USER_HISTORY_COL_TOURNAMENT: "Tournament",
+  USER_HISTORY_COL_OPPONENT: "Opponent",
+  USER_HISTORY_COL_RESULT: "Result",
+  USER_HISTORY_LOADING: "Loading history…",
+  USER_HISTORY_EMPTY: "No matches yet.",
+  USER_HISTORY_ERROR: "Failed to load history.",
+
 
 
   // plus the dashboard / lobby / user keys we listed before

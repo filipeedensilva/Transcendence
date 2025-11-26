@@ -6,15 +6,11 @@ export const userSchema = {
 	properties: {
 		user_id: { type: 'integer' },
 		username: { type: 'string' },
+		alias: { type: 'string' },
 		email: { type: 'string' },
 		password: { type: 'string' },
 		loginType: { type: 'string', enum: LOGIN_TYPES },
 		twoFAEnabled: { type: 'boolean' },
-		alias: {
-			type: 'array',
-			items: { type: 'string' },
-			default: []
-		},
 		created_at: { type: 'string' }
 	},
 	required: ['user_id', 'username', 'email', 'loginType'],

@@ -1,10 +1,10 @@
-import { LoginTypes, TournamentStatus, UserErrors } from "./constants";
+import { LoginTypes, TournamentStatus, UserErrors, ValidTournamentSize } from "./constants";
 
 export interface Tournament {
 	tournament_id: number;
 	name: string;
 	status: TournamentStatus;
-	max_players: number;
+	size: ValidTournamentSize;
 	rounds: number | null;
 	players: User[];
 	created_at: string;
@@ -13,12 +13,12 @@ export interface Tournament {
 export interface User {
 	user_id: number;
 	username: string;
+	alias: string | null;
 	email: string;
 	password: string | null;
 	loginType: LoginTypes;
 	twoFASecret: string | null;
 	twoFAEnabled: boolean;
-	alias: string[];
 	created_at: string;
 }
 
@@ -31,14 +31,13 @@ export interface UserAlias {
 
 export interface Match {
 	match_id: number;
-	tournament_id: number;
 	player1_id: number;
 	player2_id: number;
+	tournament_id: number | null;
+	round: number | null;
 	winner_id: number | null;
 	score_p1: number | null;
 	score_p2: number | null;
-	round: number | null;
-	is_bye: number;
 	created_at: string;
 }
 
@@ -87,4 +86,28 @@ export class UserCreationError extends Error {
 		this.name = 'UserCreationError';
 		this.message =  message;
 	}
+}
+
+export interface UserFullProfile {
+	user: User;
+
+	tournaments: {
+		tournament_id: number;
+		name: string;
+		created_at: string;
+	}[];
+
+	matches: {
+		match_id: number;
+		tournament_id: number;
+		tournament_name: string | null;
+
+		date: string;               // created_at
+		opponent_username: string;
+		opponent_alias?: string | null;
+
+		result: 'W' | 'L';
+		score_for: number;
+		score_against: number;
+	}[];
 }

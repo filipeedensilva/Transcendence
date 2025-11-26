@@ -1,24 +1,25 @@
+import { socket } from './init'
+
+
 /*******************************
  Keyboard events handler
 ********************************/
 export const map: { [key: string]: boolean } = {};
 
-export function attachKeyboard(){
-  window.addEventListener("keydown", (evt) => {
-    map[evt.key] = true;
-  });
+export function attachKeyboard() {
+	window.addEventListener("keyup", sendKeyUp);
+	window.addEventListener("keydown", sendKeyDown);
 
-  window.addEventListener("keyup", (evt) => {
-    map[evt.key] = false;
-  });
+	return () => {
+		window.removeEventListener("keyup", sendKeyUp);
+		window.removeEventListener("keydown", sendKeyDown);
+	}
+}
 
-  return () => {
-    window.removeEventListener("keydown", (evt) => {
-      map[evt.key] = true;
-    });
+function sendKeyDown(event: KeyboardEvent){
+	socket.send(JSON.stringify({"down": event.key}));
+}
 
-    window.removeEventListener("keyup", (evt) => {
-      map[evt.key] = false;
-    });
-  }
+function sendKeyUp(event: KeyboardEvent){
+	socket.send(JSON.stringify({"up": event.key}));
 }
