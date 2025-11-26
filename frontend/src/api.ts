@@ -1,4 +1,4 @@
-const API_BASE: string = import.meta.env.VITE_API_BASE_URL ?? 'https://localhost:443'
+const API_BASE: string = import.meta.env.VITE_API_BASE_URL ?? '/api'
 
 export async function loginWithPassword(email: string, password: string) {
   return fetch(API_BASE + '/auth/login', {
@@ -43,5 +43,21 @@ export async function getCurrentUser(jwt?: string) {
     method: 'GET',
     credentials: 'include',
     headers
+  })
+}
+
+export async function getMyFullProfile() {
+  return fetch(API_BASE + '/users/me/full', {
+    method: 'GET',
+    credentials: 'include',
+  })
+}
+
+export async function updateMyAlias(alias: string) {
+  return fetch(API_BASE + '/users/me/alias', {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ alias }),
   })
 }
