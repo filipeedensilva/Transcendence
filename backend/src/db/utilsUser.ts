@@ -1,7 +1,7 @@
 import { getDb } from './db';
 import type { RunResult } from 'better-sqlite3';
-import { AliasRow, TournamentRow, UserRow } from './types';
-import { User, UserAlias, UserCreationError, UserFullProfile } from '../domain/interfaces';
+import { TournamentRow, UserRow } from './types';
+import { User, UserCreationError, UserFullProfile } from '../domain/interfaces';
 import { LoginTypes } from '../domain/constants';
 
 // ============================================================================

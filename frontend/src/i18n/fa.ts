@@ -11,7 +11,7 @@ export const fa: Messages = {
   USERNAME_ALLOWED_HELP: 'مجاز: a–z، 0–9، نقطه، زیرخط و خط تیره',
   PASSWORD_REQUIRED: 'یک رمز عبور وارد کنید',
   PASSWORD_MISMATCH: 'رمزهای عبور یکسان نیستند',
-  PASSWORD_TOO_SHORT: 'رمز عبور باید حداقل ۶ کاراکتر باشد',
+  PASSWORD_TOO_SHORT: 'رمز عبور باید حداقل ۸ کاراکتر باشد',
   PASSWORD_TOO_BIG: 'رمز عبور باید حداکثر ۷۲ کاراکتر باشد',
   PASSWORD_INVALID: 'رمز عبور باید فقط شامل کاراکترهای استاندارد صفحه‌کلید باشد',
   LOGIN_FAILED: 'ورود ناموفق بود.',

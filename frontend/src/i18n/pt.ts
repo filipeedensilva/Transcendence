@@ -10,7 +10,7 @@ export const pt: Messages = {
   USERNAME_ALLOWED_HELP: 'Permitido: a–z, 0–9, ponto, underscore e hífen',
   PASSWORD_REQUIRED: 'Introduz uma palavra-passe',
   PASSWORD_MISMATCH: 'As palavras-passe não coincidem',
-  PASSWORD_TOO_SHORT: 'A palavra-passe deve ter pelo menos 6 caracteres',
+  PASSWORD_TOO_SHORT: 'A palavra-passe deve ter pelo menos 8 caracteres',
   PASSWORD_TOO_BIG: 'A palavra-passe deve ter no máximo 72 caracteres',
   PASSWORD_INVALID: 'A palavra-passe deve conter apenas caracteres padrão do teclado',
   LOGIN_FAILED: 'Falha no início de sessão.',
@@ -99,7 +99,7 @@ export const pt: Messages = {
   DASHBOARD_ALERT_NEED_CODE: "Gere um código de sala primeiro",
   DASHBOARD_ALERT_GO_TO_LOBBY: "Ir para a sala {code}",
   LOBBY_ALREADY_CREATED: "Este lobby já existe!",
-  
+
 
   // Dashboard: Join lobby
   DASHBOARD_JOIN_LOBBY: "Entrar numa sala",

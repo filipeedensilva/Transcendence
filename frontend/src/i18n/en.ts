@@ -9,7 +9,7 @@ export const en = {
   USERNAME_ALLOWED_HELP: 'Allowed: a–z, 0–9, dot, underscore, hyphen',
   PASSWORD_REQUIRED: 'Enter a password',
   PASSWORD_MISMATCH: 'Passwords do not match',
-  PASSWORD_TOO_SHORT: 'Password must be at least 6 characters',
+  PASSWORD_TOO_SHORT: 'Password must be at least 8 characters',
   PASSWORD_TOO_BIG: 'Password must have maximum 72 characters',
   PASSWORD_INVALID: 'Password must contain only standard keyboard characters',
   LOGIN_FAILED: 'Login failed.',
