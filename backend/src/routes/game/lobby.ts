@@ -1,3 +1,5 @@
+import * as Game from './gameObjects'
+
 let activeLobbies: { [key: string]: Lobby } = {};
 
 export class Lobby {
@@ -47,6 +49,15 @@ export class Lobby {
 		for (const player of Object.values(this.players)) {
 			player.socket.send(JSON.stringify({ playerList: playersUsernamesList }));
 		}
+	}
+
+	/* 	The lobby knows all the players, and each Player object has its socket stored within him
+		Therefore, once we start the tournament, we just need to know what player is in which game,
+		and then send t
+		*/
+	startTournament() {
+		//let gameHandler: game.Game = new game.Game(socket);
+		//openGames[JSON.stringify(req.query)] = gameHandler;
 	}
 }
 

@@ -135,6 +135,7 @@ export const fa: Messages = {
   // Lobby: Start validation
   LOBBY_NEED_TWO_PLAYERS: "برای شروع حداقل ۲ بازیکن لازم است",
   LOBBY_WAS_CLOSED: "لابی بسته بود بازگشت به داشبورد…",
+  PLAYER_GOT_DISCONNECTED: "اتصال شما قطع شد. در حال بازگشت به داشبورد…",
 
   // User: avatar & alias
   USER_AVATAR_ALT: "آواتار کاربر",

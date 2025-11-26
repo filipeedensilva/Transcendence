@@ -130,6 +130,7 @@ export const en = {
   // Lobby: Start validation
   LOBBY_NEED_TWO_PLAYERS: "Need at least 2 players to start",
   LOBBY_WAS_CLOSED: "Lobby was closed. Returning to dashboard…",
+  PLAYER_GOT_DISCONNECTED: "You got disconnected. Returning to dashboard…",
 
   // User: avatar & alias
   USER_AVATAR_ALT: "User avatar",

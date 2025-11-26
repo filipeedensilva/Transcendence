@@ -3,7 +3,7 @@ import * as Lobby from './lobby'
 // We import the type, but we won't strictly enforce it at runtime until we verify
 import * as Game from './gameObjects'
 
-export const openGames: {[key: string]: Game.Game} = {}
+export const openGames: { [key: string]: Game.Game } = {}
 
 export function gameRoutes(app: FastifyInstance, _options: any, done: () => void) {
 	app.get('/ws/game', { websocket: true }, (connection: any, req: any) => {
@@ -11,6 +11,7 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 		let socket = connection.socket || connection;
 		let lobbyCode: string | undefined;
 		let username: string | undefined;
+		let pingInterval: number | undefined;
 
 		// Validate that we actually found a socket
 		if (!socket || typeof socket.on !== 'function') {
@@ -18,21 +19,27 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 			console.error('Received object:', connection);
 			return;
 		}
-		//let gameHandler: game.Game = new game.Game(socket);
-		//openGames[JSON.stringify(req.query)] = gameHandler;
 		let active: 'notConnected' | 'isInWaitingLobby' | 'isPlaying' = 'notConnected';
+		pingInterval = setInterval(() => {
+			if (socket.readyState === 1)
+				socket.send(JSON.stringify({ type: 'ping' }));
+		}, 30000);
 		// Handle incoming messages
 		socket.on('message', (message: any) => {
 			console.log(`📩 Client says: ${message}`);
-			if (active == 'notConnected'){
+			if (active == 'notConnected') {
 				let messageHandled = Lobby.handleConnection(message, socket);
 				active = messageHandled[0];
 				lobbyCode = messageHandled[1];
 				username = messageHandled[2];
-			} else if (active == 'isInWaitingLobby'){
-
-			} else {
-				//gameHandler.handleMessage(message);
+			} else if (active == 'isInWaitingLobby') {
+				if (JSON.parse(message).tournament){
+					let lobby = Lobby.getLobby(lobbyCode);
+						if (lobby){
+							lobby.startTournament();
+							active = 'isPlaying';
+						}
+				}
 			}
 		});
 
@@ -41,12 +48,12 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 		socket.on('close', () => {
 			console.log('👋 Client disconnected: ', username);
 			console.log('Client is host of lobby: ', Lobby.getLobby(lobbyCode)?.isHost(username))
-			if(active === 'isInWaitingLobby' && Lobby.getLobby(lobbyCode)?.isHost(username)){
+			clearInterval(pingInterval);
+			if (active === 'isInWaitingLobby' && Lobby.getLobby(lobbyCode)?.isHost(username)) {
 				Lobby.getLobby(lobbyCode)?.destroyLobby();
 			} else {
 				Lobby.getLobby(lobbyCode)?.removePlayer(username);
 			}
-			clearInterval(undefined);
 		});
 	});
 

@@ -3,7 +3,7 @@ import { BrandBox } from '@/ui/brand'
 import type { User } from '@/domain/types'
 import { segmented } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
-import { createSocket, activeLobby } from "@/pages/socket";
+import { createSocket, activeLobby, becomeHost, notHost } from "@/pages/socket";
 
 export type DashboardDeps = {
   user: User | null
@@ -11,6 +11,9 @@ export type DashboardDeps = {
   avatarUrl?: string
   onCreateLobby: (lobbyCode: string) => void
   // later: inject real data fetchers
+}
+
+export function meIsHost(isHost: boolean){
 }
 
 function section(title: string): HTMLElement {
@@ -186,6 +189,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
     if (!currentCode) return alert(messageKeyTranslator('DASHBOARD_ALERT_NEED_CODE'))
     const lobbyCreated = await createSocket(currentCode, deps.user?.username, true);
     if (lobbyCreated) {
+      becomeHost();
       activeLobby();
       deps.onCreateLobby(currentCode)
     }
@@ -225,6 +229,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
     if (!code) return alert(messageKeyTranslator('DASHBOARD_ALERT_NEED_CODE'))
     const lobbyCreated = await createSocket(code, deps.user?.username, false);
     if (lobbyCreated) {
+      notHost();
       activeLobby();
       deps.onCreateLobby(code)
     }

@@ -132,7 +132,8 @@ export const pt: Messages = {
 
   // Lobby: Start validation
   LOBBY_NEED_TWO_PLAYERS: "São necessários pelo menos 2 jogadores para começar",
-  LOBBY_WAS_CLOSED: "O lobby foi fechado. Voltando à página principal…",
+  LOBBY_WAS_CLOSED: "O lobby foi fechado. Voltando ao dashboard…",
+  PLAYER_GOT_DISCONNECTED: "Perdeu a conexão ao jogo. Voltando ao dashboard…",
 
   // User: avatar & alias
   USER_AVATAR_ALT: "Avatar do utilizador",

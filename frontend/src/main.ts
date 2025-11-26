@@ -7,7 +7,7 @@ import { GamePageView } from '@/pages/game'
 import { LobbyView } from '@/pages/lobby'
 import type { User } from '@/domain/types'
 import { AppFooter } from '@/ui/app_footer'
-import { closeSocket, isSocketOpen } from './pages/socket'
+import { closeSocket, isSocketOpen, isHost, playerLeftWithButton } from './pages/socket'
 import { messageKeyTranslator } from './i18n'
 
 
@@ -162,7 +162,7 @@ function render() {
       codeFromUrl = params.get('code')
       el = LobbyView({
         code: codeFromUrl || undefined,
-        meIsHost: true, // or false for joiner
+        meIsHost: isHost(), // or false for joiner
         onStart: ({ maxScore, difficulty }) => {
           console.log('START', { maxScore, difficulty })
           navigate('game', `code=${codeFromUrl}`)
@@ -238,6 +238,7 @@ window.addEventListener('popstate', (e) => {
   if (v !== current) {
     if (current === 'lobby'){
       closeSocket();
+      playerLeftWithButton();
     }
     current = v
     render()
@@ -289,6 +290,13 @@ async function hydrateSession() {
 
 window.addEventListener('lobby-closed', () => {
     alert(messageKeyTranslator('LOBBY_WAS_CLOSED'));
+    if (current !== 'dashboard') {
+        navigate('dashboard');
+    }
+});
+
+window.addEventListener('connection-lost', () => {
+    alert(messageKeyTranslator('PLAYER_GOT_DISCONNECTED'));
     if (current !== 'dashboard') {
         navigate('dashboard');
     }

@@ -2,7 +2,7 @@ import { button, iconButton, input } from '@/ui/form'
 import { BrandBox } from '@/ui/brand'
 import { Card, Section, segmented } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
-import { closeSocket, getLobbyPlayers } from "@/pages/socket"; // Import the getter
+import { closeSocket, getLobbyPlayers, playerLeftWithButton, sendMessageToServer } from "@/pages/socket"; // Import the getter
 
 export type LobbyPlayer = {
   id: string
@@ -83,6 +83,7 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
   const leaveBtn = button(messageKeyTranslator('LOBBY_LEAVE'), 'ghost')
   leaveBtn.classList.add('border-red-500/50', 'text-red-300', 'hover:bg-red-500/10')
   leaveBtn.addEventListener('click', async() => {
+    playerLeftWithButton();
     closeSocket();
     deps.onLeave?.()
   })
@@ -177,12 +178,16 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
     const currentCount = getLobbyPlayers().length;
     if (currentCount < 2)
       return alert(messageKeyTranslator('LOBBY_NEED_TWO_PLAYERS'))
+    sendMessageToServer(JSON.stringify({tournament: true}));
     deps.onStart?.({ maxScore, difficulty })
   })
 
   settingsRow.append(scoreControl, difficultyControl, spacer, startBtn)
   settingsCard.appendChild(settingsRow)
 
-  rootEl.append(headerCard, playersCard, settingsCard)
+  if (deps.meIsHost === true)
+    rootEl.append(headerCard, playersCard, settingsCard)
+  else
+    rootEl.append(headerCard, playersCard)
   return rootEl
 }

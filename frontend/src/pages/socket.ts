@@ -1,6 +1,24 @@
 import { messageKeyTranslator } from '@/i18n';
 
 let socket: WebSocket;
+let amIHost: boolean = false;
+let leftOnPurpose = false;
+
+export function isHost() {
+    return amIHost;
+}
+
+export function becomeHost() {
+    amIHost = true;
+}
+
+export function notHost() {
+    amIHost = false;
+}
+
+export function playerLeftWithButton(){
+    leftOnPurpose = true;
+}
 
 let lobbyState: { players: { username: string; isHost: boolean }[] } = {
     players: []
@@ -9,12 +27,12 @@ let lobbyState: { players: { username: string; isHost: boolean }[] } = {
 export function createSocket(lobbyCode: string | undefined, username: string | undefined, isHost: boolean | undefined): Promise<boolean> {
     return new Promise((resolve) => {
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const host = window.location.host; 
+        const host = window.location.host;
         const socketURL = `${protocol}//${host}/api/ws/game?id=${lobbyCode}`;
-        
+
         // Reset state on new connection
         lobbyState.players = [];
-        
+
         socket = new WebSocket(socketURL);
 
         socket.onopen = () => {
@@ -63,37 +81,43 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
 
 export function activeLobby() {
     if (!socket) return;
-    
+    let lobbyDestroyed = false;
+    leftOnPurpose = false;
+
     socket.onmessage = (event) => {
         try {
             console.log("Received message: ", event.data);
             let parsedMessage = JSON.parse(event.data);
-            
+
             if (parsedMessage.destroyLobby === true) {
+                lobbyDestroyed = true;
                 closeSocket();
                 window.dispatchEvent(new Event('lobby-closed'));
-            }
-            
-            // Update our local state and dispatch the event
-            if (parsedMessage.playerList) {
+            } else if (parsedMessage.playerList) {
                 lobbyState.players = parsedMessage.playerList; // Store it!
-                
+
                 const updateEvent = new CustomEvent('lobby-players-updated', {
                     detail: parsedMessage.playerList
                 });
                 window.dispatchEvent(updateEvent);
-            }
-        } catch(e) { console.error(e) }
+            } else if (parsedMessage.type === 'ping') { }
+        } catch (e) { console.error(e) }
     }
+
+    socket.onclose = () => {
+        if (lobbyDestroyed === false && leftOnPurpose === false) {
+            window.dispatchEvent(new Event('connection-lost'))
+        }
+    };
 }
 
 export function getLobbyPlayers() {
     return lobbyState.players;
 }
 
-export function sendMessageToServer() {
-    if (socket && socket.readyState === WebSocket.OPEN) {
-        socket.send('Bla');
+export function sendMessageToServer(message: string) {
+    if (socket && socket.readyState === 1) {
+        socket.send(message);
     }
 }
 
@@ -102,5 +126,5 @@ export function closeSocket() {
 }
 
 export function isSocketOpen(): boolean {
-    return socket && socket.readyState === WebSocket.OPEN;
+    return socket && socket.readyState === 1;
 }
