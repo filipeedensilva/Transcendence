@@ -16,7 +16,7 @@ export function notHost() {
     amIHost = false;
 }
 
-export function playerLeftWithButton(){
+export function playerLeftWithButton() {
     leftOnPurpose = true;
 }
 
@@ -86,7 +86,7 @@ export function activeLobby() {
 
     socket.onmessage = (event) => {
         try {
-            console.log("Received message: ", event.data);
+            console.log("Received message: ", event.data); // Optional: Comment out to reduce spam
             let parsedMessage = JSON.parse(event.data);
 
             if (parsedMessage.destroyLobby === true) {
@@ -94,12 +94,16 @@ export function activeLobby() {
                 closeSocket();
                 window.dispatchEvent(new Event('lobby-closed'));
             } else if (parsedMessage.playerList) {
-                lobbyState.players = parsedMessage.playerList; // Store it!
-
+                lobbyState.players = parsedMessage.playerList;
                 const updateEvent = new CustomEvent('lobby-players-updated', {
                     detail: parsedMessage.playerList
                 });
                 window.dispatchEvent(updateEvent);
+            } else if (parsedMessage.ball || parsedMessage.leftPaddle) {
+                const gameEvent = new CustomEvent('game-update', {
+                    detail: event.data
+                });
+                window.dispatchEvent(gameEvent);
             } else if (parsedMessage.type === 'ping') { }
         } catch (e) { console.error(e) }
     }

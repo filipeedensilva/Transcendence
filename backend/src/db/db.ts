@@ -19,7 +19,7 @@ export function getDb(): BetterSqlite3Database {
 				tournament_id INTEGER PRIMARY KEY AUTOINCREMENT,
 				name TEXT NOT NULL,
 				status TEXT DEFAULT 'open',
-				size INTEGER NOT NULL CHECK (size IN (4, 8)),
+				size INTEGER NOT NULL CHECK (size IN (2, 4, 8, 16)),
 				rounds INTEGER,
 				created_at TEXT DEFAULT CURRENT_TIMESTAMP
 			);

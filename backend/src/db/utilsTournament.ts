@@ -49,7 +49,7 @@ export const canStartTournament = (tournamentId: number): boolean => {
 
 export const createTournament = (name: string, size: ValidTournamentSize): Tournament => {
 	if (!isValidTournamentSize(size)) {
-		throw new Error(`Invalid tournament size. Must be 4 or 8 players, got ${size}`);
+		throw new Error(`Invalid tournament size. Must be 2, 4, 8 or 16 players, got ${size}`);
 	}
 
 	// Calculate number of rounds for single-elimination bracket

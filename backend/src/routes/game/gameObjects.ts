@@ -8,23 +8,34 @@ const PADDLESSPEED = 0.1;
 const SCREENLIMIT = 16;
 
 export class Game {
-	socket: WebSocket;
+	socketPlayer1: WebSocket;
+	socketPlayer2
 	leftPaddle: Paddle;
 	rightPaddle: Paddle;
 	ball: Ball;
 	ballLeft: "right" | "left" | null = null;
 	keysMap: { [key: string]: boolean };
+	frameCalculationInterval;
 
-	constructor(socket: WebSocket) {
+	constructor(socketPlayer1: WebSocket, socketPlayer2: WebSocket) {
 		let leftPaddle = new Paddle(PADDLEWIDTH, PADDLEHEIGHT, -14, MIDDLEHEIGHT, 0);
 		let rightPaddle = new Paddle(PADDLEWIDTH, PADDLEHEIGHT, 14, MIDDLEHEIGHT, 0);
 		this.leftPaddle = leftPaddle;
 		this.rightPaddle = rightPaddle;
 		let ball = new Ball(0, MIDDLEHEIGHT);
 		this.ball = ball;
-		this.socket = socket;
-		this.socket.send(JSON.stringify({ leftPaddle, rightPaddle, ball }));
+		this.socketPlayer1 = socketPlayer1;
+		this.socketPlayer2 = socketPlayer2;
+		this.socketPlayer1.send(JSON.stringify({ leftPaddle, rightPaddle, ball }));
+		this.socketPlayer2.send(JSON.stringify({ leftPaddle, rightPaddle, ball }));
 		this.keysMap = {}
+		this.frameCalculationInterval = setInterval(() => this.calculateFrame(), 1000 / 60);
+		this.socketPlayer1.onmessage = (event) => {
+			this.handleMessage(event.data, 1);
+		};
+		this.socketPlayer2.onmessage = (event) => {
+			this.handleMessage(event.data, 2);
+		};
 	}
 
 	calculateFrame() {
@@ -41,14 +52,38 @@ export class Game {
 			this.rightPaddle.moveUp();
 		}
 		this.ballLeft = this.ball.move(this.leftPaddle, this.rightPaddle);
-		this.socket.send(JSON.stringify({ leftPaddle:this.leftPaddle, rightPaddle:this.rightPaddle, ball:this.ball, ballLeft:this.ballLeft }));
+		this.socketPlayer1.send(JSON.stringify({ leftPaddle: this.leftPaddle, rightPaddle: this.rightPaddle, ball: this.ball, ballLeft: this.ballLeft }));
+		this.socketPlayer2.send(JSON.stringify({ leftPaddle: this.leftPaddle, rightPaddle: this.rightPaddle, ball: this.ball, ballLeft: this.ballLeft }));
 	}
 
-	handleMessage(message: string) {
+	handleMessage(message: string, player: number) {
 		const parsedMessage = JSON.parse(message);
-		if (parsedMessage.down) {
-			this.keysMap[parsedMessage.down] = true;
+		if (player == 1) {
+			if (parsedMessage.down && parsedMessage.down === "ArrowDown") {
+				this.keysMap["s"] = true;
+			} else if (parsedMessage.down && parsedMessage.down === "ArrowUp") {
+				this.keysMap["w"] = true;
+			}
+			if (parsedMessage.up && parsedMessage.down === "ArrowDown") {
+				this.keysMap["s"] = false;
+			} else if (parsedMessage.up && parsedMessage.down === "ArrowUp") {
+				this.keysMap["w"] = false;
+			}
 		}
+
+		if (player == 2) {
+			if (parsedMessage.down && parsedMessage.down === "ArrowDown") {
+				this.keysMap["ArrowDown"] = true;
+			} else if (parsedMessage.down && parsedMessage.down === "ArrowUp") {
+				this.keysMap["ArrowUp"] = true;
+			}
+			if (parsedMessage.up && parsedMessage.down === "ArrowDown") {
+				this.keysMap["ArrowDown"] = false;
+			} else if (parsedMessage.up && parsedMessage.down === "ArrowUp") {
+				this.keysMap["ArrowUp"] = false;
+			}
+		}
+
 		if (parsedMessage.up) {
 			this.keysMap[parsedMessage.up] = false;
 		}
@@ -65,6 +100,10 @@ export class Game {
 			this.leftPaddle.reset();
 			this.rightPaddle.reset();
 		}
+	}
+
+	closeGame() {
+		clearInterval(this.frameCalculationInterval);
 	}
 }
 

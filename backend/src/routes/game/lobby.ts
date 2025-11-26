@@ -1,3 +1,7 @@
+import { getMatchesByRound } from '../../db/utilsMatches';
+import { addUserToTournament, createTournament, isValidTournamentSize, startTournament } from '../../db/utilsTournament';
+import { VALID_TOURNAMENT_SIZES, ValidTournamentSize } from '../../domain/constants';
+import { Tournament } from '../../domain/interfaces';
 import * as Game from './gameObjects'
 
 let activeLobbies: { [key: string]: Lobby } = {};
@@ -6,18 +10,21 @@ export class Lobby {
 	lobbyCode: string;
 	players: { [key: string]: Player } = {};
 	host: Player | undefined;
+	tournament: Tournament | undefined;
+	games: Game.Game[] = [];
 
 	constructor(lobbyCode: string) {
 		this.lobbyCode = lobbyCode;
 		this.host = undefined;
+		this.tournament = undefined;
 	}
 
 	addPlayer(username: string, userId: number, socket: WebSocket) {
-		this.players[username] = new Player(username, userId, socket);
+		this.players[userId] = new Player(username, userId, socket);
 	}
 
-	makeHost(username: string) {
-		this.host = this.players[username];
+	makeHost(userId: number) {
+		this.host = this.players[userId];
 	}
 
 	isHost(username: string | undefined): boolean {
@@ -34,11 +41,9 @@ export class Lobby {
 		delete activeLobbies[this.lobbyCode];
 	}
 
-	removePlayer(username: string | undefined) {
-		if (username) {
-			delete this.players[username];
-			this.broadcastPlayers();
-		}
+	removePlayer(userId: number) {
+		delete this.players[userId];
+		this.broadcastPlayers();
 	}
 
 	broadcastPlayers() {
@@ -55,9 +60,30 @@ export class Lobby {
 		Therefore, once we start the tournament, we just need to know what player is in which game,
 		and then send t
 		*/
-	startTournament() {
-		//let gameHandler: game.Game = new game.Game(socket);
-		//openGames[JSON.stringify(req.query)] = gameHandler;
+	//TODO Finish startTournamentFunction
+	getTournamentStarted() {
+		const tournamentSize = Object.keys(this.players).length;
+		if (isValidTournamentSize(tournamentSize)) {
+			this.tournament = createTournament(this.lobbyCode, tournamentSize);
+			if (this.tournament != undefined)
+				//Now we need to add all the users to the tournament
+				for (const player of Object.values(this.players)) {
+					addUserToTournament(this.tournament.tournament_id, player.userId);
+				}
+			startTournament(this.tournament.tournament_id);
+			let round1Matches = getMatchesByRound(this.tournament.tournament_id, 1);
+			for (let i = 0; i < round1Matches.length; i++) {
+				//For each existing match, we need to create a new game. That game must know the 2 sockets
+				// that are associated with it.
+				let player1Id = round1Matches[i]?.player1_id;
+				let player2Id = round1Matches[i]?.player2_id;
+				if (player1Id != undefined && player2Id != undefined) {
+					this.games.concat(new Game.Game(this.players[player1Id]!.socket, this.players[player2Id]!.socket))
+				}
+			}
+		}
+
+		//TODO Deal with the case that the tournament has the wrong size
 	}
 }
 
@@ -87,7 +113,7 @@ export function handleConnection(message: string, socket: WebSocket): ['notConne
 			activeLobbies[lobbyCode] = new Lobby(lobbyCode);
 			socket.send(JSON.stringify({ lobbyCreation: true }));
 			activeLobbies[lobbyCode].addPlayer(parsedMessage.username, parsedMessage.user_id, socket);
-			activeLobbies[lobbyCode].makeHost(parsedMessage.username);
+			activeLobbies[lobbyCode].makeHost(parsedMessage.user_id);
 			activeLobbies[lobbyCode].broadcastPlayers();
 			console.log("Active lobbies: ", Object.keys(activeLobbies))
 			return ['isInWaitingLobby', lobbyCode, parsedMessage.username, parsedMessage.user_id];

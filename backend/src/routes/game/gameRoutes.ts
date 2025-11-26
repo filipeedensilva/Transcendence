@@ -38,15 +38,13 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 				if (JSON.parse(message).tournament){
 					let lobby = Lobby.getLobby(lobbyCode);
 						if (lobby){
-							//TODO: Implement start tournament function
-							lobby.startTournament();
+							lobby.getTournamentStarted();
 							active = 'isPlaying';
 						}
 				}
 			}
 		});
 
-		//setInterval(() => gameHandler.calculateFrame(), 1000 / 60);
 		// Handle disconnect
 		socket.on('close', () => {
 			console.log('👋 Client disconnected: ', username);
@@ -55,7 +53,7 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 			if (active === 'isInWaitingLobby' && Lobby.getLobby(lobbyCode)?.isHost(username)) {
 				Lobby.getLobby(lobbyCode)?.destroyLobby();
 			} else {
-				Lobby.getLobby(lobbyCode)?.removePlayer(username);
+				Lobby.getLobby(lobbyCode)?.removePlayer(userId);
 			}
 		});
 	});

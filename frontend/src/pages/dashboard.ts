@@ -269,7 +269,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
     if (!/^[A-Z0-9]{4,8}$/.test(code))
       return alert(messageKeyTranslator('DASHBOARD_JOIN_CODE_INVALID'))
     if (!code) return alert(messageKeyTranslator('DASHBOARD_ALERT_NEED_CODE'))
-    const lobbyCreated = await createSocket(code, deps.user?.username, false);
+    const lobbyCreated = await createSocket(code, deps.user?.username, deps.user?.user_id, false);
     if (lobbyCreated) {
       notHost();
       activeLobby();

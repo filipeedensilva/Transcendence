@@ -1,5 +1,4 @@
-import { socket } from './init'
-
+import { sendMessageToServer } from "../socket";
 
 /*******************************
  Keyboard events handler
@@ -17,9 +16,9 @@ export function attachKeyboard() {
 }
 
 function sendKeyDown(event: KeyboardEvent){
-	socket.send(JSON.stringify({"down": event.key}));
+	sendMessageToServer(JSON.stringify({"down": event.key}));
 }
 
 function sendKeyUp(event: KeyboardEvent){
-	socket.send(JSON.stringify({"up": event.key}));
+	sendMessageToServer(JSON.stringify({"up": event.key}))
 }
