@@ -3,12 +3,16 @@ import { BrandBox } from '@/ui/brand'
 import type { User } from '@/domain/types'
 import { segmented } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
+import { createSocket, activeLobby, becomeHost, notHost } from "@/pages/socket";
 import { getMyFullProfile } from '@/api'
 
 export type DashboardDeps = {
   user: User | null
   avatarUrl?: string
   onCreateLobby: (lobbyCode: string) => void
+}
+
+export function meIsHost(isHost: boolean){
 }
 
 function section(title: string): HTMLElement {
@@ -43,7 +47,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
 
   // ---------- Top: user summary ----------
   const topCard = Card()
-  topCard.classList.add('flex','items-center','gap-4')
+  topCard.classList.add('flex', 'items-center', 'gap-4')
   const avatarImg = document.createElement('img')
   avatarImg.className = 'size-16 rounded-full ring-2 ring-white/10 object-cover'
   avatarImg.src = deps.avatarUrl ?? 'https://api.dicebear.com/9.x/shapes/svg?seed=ft_user'
@@ -134,7 +138,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
 
   // ---------- Bottom action bar ----------
   const actionBar = Card()
-  actionBar.classList.add('sticky','bottom-4','z-10')
+  actionBar.classList.add('sticky', 'bottom-4', 'z-10')
   const actionBarInner = document.createElement('div')
   actionBarInner.className = 'flex flex-col gap-4 md:flex-row md:items-center md:justify-between'
 
@@ -151,7 +155,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   codeBox.classList.add('flex-1')
   const codeInput = codeBox.querySelector('input') as HTMLInputElement
   codeInput.readOnly = true
-  codeInput.classList.add('font-mono','tracking-widest','uppercase','text-lg')
+  codeInput.classList.add('font-mono', 'tracking-widest', 'uppercase', 'text-lg')
 
   const genBtn  = iconButton('↺', messageKeyTranslator('DASHBOARD_GENERATE_CODE'), {width:'md'})
   const copyBtn = iconButton('⧉', messageKeyTranslator('DASHBOARD_COPY_CODE'), {width:'md'})
@@ -160,19 +164,26 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   function setCode(code: string) { codeInput.value = code }
   function makeCode(): string {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-    return Array.from({length: 6}, () => chars[Math.floor(Math.random()*chars.length)]).join('')
+    return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
   }
 
   genBtn.addEventListener('click', () => setCode(makeCode()))
   copyBtn.addEventListener('click', async () => {
     const currentCode = codeInput.value.trim()
     if (!currentCode) return
-    try { await navigator.clipboard.writeText(currentCode) } catch {}
+    try { await navigator.clipboard.writeText(currentCode) } catch { }
   })
-  playBtn.addEventListener('click', () => {
+  playBtn.addEventListener('click', async () => {
     const currentCode = codeInput.value.trim()
     if (!currentCode) return alert(messageKeyTranslator('DASHBOARD_ALERT_NEED_CODE'))
-    deps.onCreateLobby(currentCode)
+    const lobbyCreated = await createSocket(currentCode, deps.user?.username, true);
+    if (lobbyCreated) {
+      becomeHost();
+      activeLobby();
+      deps.onCreateLobby(currentCode)
+    }
+    else
+      return alert(messageKeyTranslator('LOBBY_ALREADY_CREATED'))
   })
 
   setCode(makeCode())
@@ -189,20 +200,28 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   const joinRow = document.createElement('div')
   joinRow.className = 'flex gap-2 items-center'
   const joinInputWrap = input({
-    id:'join-code',
+    id: 'join-code',
     placeholder: messageKeyTranslator('DASHBOARD_JOIN_CODE_PLACEHOLDER')
   })
   joinInputWrap.classList.add('flex-1')
   const joinInput = joinInputWrap.querySelector('input') as HTMLInputElement
-  joinInput.classList.add('font-mono','tracking-widest','uppercase','text-lg')
+  joinInput.classList.add('font-mono', 'tracking-widest', 'uppercase', 'text-lg')
   joinInput.maxLength = 8
 
-  const joinBtn = iconButton('▶', messageKeyTranslator('DASHBOARD_JOIN_LOBBY_BTN'), {width:'lg'})
-  joinBtn.addEventListener('click', () => {
+  const joinBtn = iconButton('▶', messageKeyTranslator('DASHBOARD_JOIN_LOBBY_BTN'), { width: 'lg' })
+  joinBtn.addEventListener('click', async () => {
     const code = joinInput.value.trim().toUpperCase()
     if (!/^[A-Z0-9]{4,8}$/.test(code))
       return alert(messageKeyTranslator('DASHBOARD_JOIN_CODE_INVALID'))
-    alert(messageKeyTranslator('DASHBOARD_ALERT_JOIN_LOBBY').replace('{code}', code))
+    if (!code) return alert(messageKeyTranslator('DASHBOARD_ALERT_NEED_CODE'))
+    const lobbyCreated = await createSocket(code, deps.user?.username, false);
+    if (lobbyCreated) {
+      notHost();
+      activeLobby();
+      deps.onCreateLobby(code)
+    }
+    else
+      return alert(messageKeyTranslator('LOBBY_DOESNT_EXIST'))
   })
 
   joinRow.append(joinInputWrap, joinBtn)

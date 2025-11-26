@@ -91,20 +91,23 @@ export const pt: Messages = {
   DASHBOARD_RECENT_MATCHES: 'Partidas recentes',
 
   // Dashboard: Create lobby
-  DASHBOARD_CREATE_LOBBY: 'Criar sala',
-  DASHBOARD_LOBBY_CODE_PLACEHOLDER: 'Código da sala',
-  DASHBOARD_GENERATE_CODE: 'Gerar novo código',
-  DASHBOARD_COPY_CODE: 'Copiar código',
-  DASHBOARD_START_LOBBY: 'Iniciar sala',
-  DASHBOARD_ALERT_NEED_CODE: 'Gera primeiro um código de sala',
-  DASHBOARD_ALERT_GO_TO_LOBBY: 'Ir para a sala {code}',
+  DASHBOARD_CREATE_LOBBY: "Criar uma sala",
+  DASHBOARD_LOBBY_CODE_PLACEHOLDER: "Código da sala",
+  DASHBOARD_GENERATE_CODE: "Gerar novo código",
+  DASHBOARD_COPY_CODE: "Copiar código",
+  DASHBOARD_START_LOBBY: "Iniciar sala",
+  DASHBOARD_ALERT_NEED_CODE: "Gere um código de sala primeiro",
+  DASHBOARD_ALERT_GO_TO_LOBBY: "Ir para a sala {code}",
+  LOBBY_ALREADY_CREATED: "Este lobby já existe!",
+  
 
   // Dashboard: Join lobby
-  DASHBOARD_JOIN_LOBBY: 'Entrar numa sala',
-  DASHBOARD_JOIN_CODE_PLACEHOLDER: 'Introduzir código',
-  DASHBOARD_JOIN_LOBBY_BTN: 'Entrar',
-  DASHBOARD_JOIN_CODE_INVALID: 'Introduz um código válido (4–8 caracteres)',
-  DASHBOARD_ALERT_JOIN_LOBBY: 'Entrar na sala {code}',
+  DASHBOARD_JOIN_LOBBY: "Entrar numa sala",
+  DASHBOARD_JOIN_CODE_PLACEHOLDER: "Introduzir código",
+  DASHBOARD_JOIN_LOBBY_BTN: "Entrar",
+  DASHBOARD_JOIN_CODE_INVALID: "Introduza um código válido (4–8 caracteres)",
+  DASHBOARD_ALERT_JOIN_LOBBY: "Entrar na sala {code}",
+  LOBBY_DOESNT_EXIST: "Este lobby não existe!",
 
   // Dashboard: Local play
   DASHBOARD_LOCAL_PLAY: 'Jogo local',
@@ -120,17 +123,26 @@ export const pt: Messages = {
   LOBBY_TITLE: 'Sala',
   LOBBY_CODE_PREFIX: 'Código: {code}',
   LOBBY_NO_CODE: 'Sem código (local/dev)',
-  LOBBY_COPY_CODE: 'Copiar código',
-  LOBBY_LEAVE: 'Sair',
-  LOBBY_PLAYERS: 'Jogadores',
-  LOBBY_HOST_TAG: 'ANFITRIÃO',
 
-  LOBBY_PLAY_TO: 'Jogar até',
-  LOBBY_DIFFICULTY: 'Dificuldade',
-  LOBBY_DIFF_EASY: 'Fácil',
-  LOBBY_DIFF_MEDIUM: 'Médio',
-  LOBBY_DIFF_HARD: 'Difícil',
-  LOBBY_NEED_TWO_PLAYERS: 'São necessários pelo menos 2 jogadores para começar',
+  // Lobby: Buttons / Actions
+  LOBBY_COPY_CODE: "Copiar código",
+  LOBBY_LEAVE: "Sair",
+
+  // Lobby: Players list
+  LOBBY_PLAYERS: "Jogadores",
+  LOBBY_HOST_TAG: "ANFITRIÃO",
+
+  // Lobby: Settings
+  LOBBY_PLAY_TO: "Jogar até",
+  LOBBY_DIFFICULTY: "Dificuldade",
+  LOBBY_DIFF_EASY: "Fácil",
+  LOBBY_DIFF_MEDIUM: "Médio",
+  LOBBY_DIFF_HARD: "Difícil",
+
+  // Lobby: Start validation
+  LOBBY_NEED_TWO_PLAYERS: "São necessários pelo menos 2 jogadores para começar",
+  LOBBY_WAS_CLOSED: "O lobby foi fechado. Voltando ao dashboard…",
+  PLAYER_GOT_DISCONNECTED: "Perdeu a conexão ao jogo. Voltando ao dashboard…",
 
   // User: avatar & alias
   USER_AVATAR_ALT: 'Avatar do utilizador',

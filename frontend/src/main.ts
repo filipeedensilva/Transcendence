@@ -7,6 +7,9 @@ import { GamePageView } from '@/pages/game'
 import { LobbyView } from '@/pages/lobby'
 import type { User } from '@/domain/types'
 import { AppFooter } from '@/ui/app_footer'
+import { closeSocket, isSocketOpen, isHost, playerLeftWithButton } from './pages/socket'
+import { messageKeyTranslator } from './i18n'
+
 
 let currentUser: User | null = null;
 let params: URLSearchParams;
@@ -151,16 +154,23 @@ function render() {
       break
 
     case 'lobby':
+      if (!isSocketOpen()) {
+          navigate('dashboard');
+          return; 
+      }
       params = new URLSearchParams(window.location.search)
       codeFromUrl = params.get('code')
       el = LobbyView({
         code: codeFromUrl || undefined,
-        meIsHost: true, // or false for joiner
+        meIsHost: isHost(), // or false for joiner
         onStart: ({ maxScore, difficulty }) => {
           console.log('START', { maxScore, difficulty })
           navigate('game', `code=${codeFromUrl}`)
         },
-        onLeave: () => navigate('dashboard'),
+        onLeave: () => {
+          navigate('dashboard');
+        }
+          
       })
       break
 
@@ -226,6 +236,10 @@ history.replaceState({ view: current }, '', targetUrl)
 window.addEventListener('popstate', (e) => {
   const v = (e.state?.view as AppView | undefined) ?? viewFromPathname(location.pathname) ?? 'login'
   if (v !== current) {
+    if (current === 'lobby'){
+      closeSocket();
+      playerLeftWithButton();
+    }
     current = v
     render()
   }
@@ -273,3 +287,17 @@ async function hydrateSession() {
     if (current !== 'login') navigate('login')
   }
 }
+
+window.addEventListener('lobby-closed', () => {
+    alert(messageKeyTranslator('LOBBY_WAS_CLOSED'));
+    if (current !== 'dashboard') {
+        navigate('dashboard');
+    }
+});
+
+window.addEventListener('connection-lost', () => {
+    alert(messageKeyTranslator('PLAYER_GOT_DISCONNECTED'));
+    if (current !== 'dashboard') {
+        navigate('dashboard');
+    }
+});

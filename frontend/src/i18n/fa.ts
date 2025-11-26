@@ -99,12 +99,14 @@ export const fa: Messages = {
   DASHBOARD_START_LOBBY: "شروع لابی",
   DASHBOARD_ALERT_NEED_CODE: "ابتدا یک کد لابی ایجاد کنید",
   DASHBOARD_ALERT_GO_TO_LOBBY: "رفتن به لابی {code}",
+  LOBBY_ALREADY_CREATED: "این لابی از قبل وجود دارد!",
 
   DASHBOARD_JOIN_LOBBY: "ورود به لابی",
   DASHBOARD_JOIN_CODE_PLACEHOLDER: "کد را وارد کنید",
   DASHBOARD_JOIN_LOBBY_BTN: "ورود",
   DASHBOARD_JOIN_CODE_INVALID: "کد معتبر نیست (۴ تا ۸ کاراکتر)",
   DASHBOARD_ALERT_JOIN_LOBBY: "ورود به لابی {code}",
+  LOBBY_DOESNT_EXIST: "این لابی وجود ندارد!",
 
   // --- Local play ---
   DASHBOARD_LOCAL_PLAY: "بازی محلی",
@@ -134,6 +136,8 @@ export const fa: Messages = {
   LOBBY_DIFF_HARD: "سخت",
 
   LOBBY_NEED_TWO_PLAYERS: "برای شروع حداقل ۲ بازیکن لازم است",
+  LOBBY_WAS_CLOSED: "لابی بسته بود بازگشت به داشبورد…",
+  PLAYER_GOT_DISCONNECTED: "اتصال شما قطع شد. در حال بازگشت به داشبورد…",
 
   // --- User page ---
   USER_AVATAR_ALT: "آواتار کاربر",

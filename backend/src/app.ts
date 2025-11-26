@@ -34,7 +34,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 
 	// CORS Configuration
 	app.register(cors, {
-		origin: ALLOWED_ORIGIN,
+		origin: true,
 		credentials: true,
 		methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
 	});
