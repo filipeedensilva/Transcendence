@@ -107,7 +107,7 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 					.run(user_id);
 			}
 			const jwtToken = app.jwt.sign(
-				{ user_id: user_id, username: row.username, email: row.email, loginType: row.loginType, twoFAVerified: true },
+				{ user_id: user_id, username: row.username, email: row.email, loginType: row.loginType, twoFAEnabled: true },
 				{ expiresIn: '1d' }
 			);
 			return reply
@@ -122,5 +122,54 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 		}
 	});
 
+	app.route({
+		method: 'POST',
+		url: '/auth/2fa/disable',
+		preHandler: app.jwtAuth,
+		schema: {
+			response: {
+				200: {
+					type: "object",
+					properties: {
+						status: { type: "string" },
+						message: { type: "string" }
+					}
+				},
+				400: { $ref: 'ValidationErrorResponse#' },
+				// 404: { $ref: 'NoUserResponse#' },
+				500: { $ref: 'ErrorResponse#' }
+			}
+		},
+		handler: async (req: FastifyRequest, reply: FastifyReply) => {
+			const user_id = (req.user as any).user_id;
+
+			getDb()
+				.prepare("UPDATE users SET twoFAEnabled = 0, twoFASecret = NULL WHERE user_id = ?")
+				.run(user_id);
+
+			const row = getDb()
+				.prepare("SELECT username, email, loginType FROM users WHERE user_id = ?")
+				.get(user_id) as { username: string, email: string, loginType: string } | undefined;
+
+
+			if (!row)
+				return reply.code(500).send({ status: 'error', message: 'Internal error' });
+
+			const jwt = app.jwt.sign(
+				{ user_id: user_id, username: row.username, email: row.email, loginType: row.loginType, twoFAEnabled: false},
+				{ expiresIn: '1h' }
+			);
+
+			return reply
+				.setCookie("jwt", jwt, {
+					path: "/",
+					httpOnly: true,
+					secure: true,
+					sameSite: "none",
+					maxAge: 60 * 60,
+				})
+				.send({ status: 'ok', message: '2FA disabled', jwt: jwt });
+		},
+	});
 	done();
 };

@@ -134,7 +134,11 @@ function render() {
 
     case 'dashboard':
       el = DashboardView({
-        user: currentUser,
+				user: currentUser,
+				onUserChanged: async () => {
+					await refreshUser();
+					render();
+				}
       })
       break
 
@@ -253,5 +257,17 @@ async function hydrateSession() {
     render()
   } catch {
     if (current !== 'login') navigate('login')
+  }
+}
+
+async function refreshUser() {
+  try {
+    const res = await getCurrentUser();
+    if (!res.ok) return null;
+    const data = await res.json();
+    currentUser = data.user;
+    return currentUser;
+  } catch {
+    return null;
   }
 }

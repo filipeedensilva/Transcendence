@@ -102,7 +102,7 @@ const userPasswordRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 			const user: User = createUser(username, email, securePassword, loginType);
 			// Issue session JWT and return token (no redirect)
 			const jwtToken = app.jwt.sign(
-				{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType },
+				{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType, twoFAEnabled: user.twoFAEnabled  },
 				{ expiresIn: '1h' }
 			);
 			return reply
@@ -167,7 +167,7 @@ const userOAuthRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 			const user: User = createUser(username, email, null, provider);
 			// Issue session JWT and return token (no redirect)
 			const jwtToken = app.jwt.sign(
-				{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType },
+				{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType, twoFAEnabled: user.twoFAEnabled },
 				{ expiresIn: '1h' }
 			);
 			return reply
@@ -271,7 +271,7 @@ const userPasswordLoginOpts = (app: FastifyInstance): RouteOptions => ({
 		}
 		// Issue session JWT for existing password user (no redirect)
 		const jwtToken = app.jwt.sign(
-			{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType },
+			{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType, twoFAEnabled: user.twoFAEnabled },
 			{ expiresIn: '1h' }
 		);
 		return reply

@@ -9,6 +9,7 @@ export const userSchema = {
 		email: { type: 'string' },
 		password: { type: 'string' },
 		loginType: { type: 'string', enum: LOGIN_TYPES },
+		twoFAEnabled: { type: 'boolean' },
 		alias: {
 			type: 'array',
 			items: { type: 'string' },

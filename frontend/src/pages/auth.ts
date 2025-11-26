@@ -49,7 +49,7 @@ function setRememberFlag(on: boolean) {
   if (!on) localStorage.removeItem('lastView') // reload should go to Login
 }
 
-function maybePrompt2FASetup(user: User, onAuthenticated: AuthCallback) {
+export function maybePrompt2FASetup(user: User, onAuthenticated: AuthCallback) {
   if (user.twoFAEnabled) {
     return onAuthenticated(user)
   }

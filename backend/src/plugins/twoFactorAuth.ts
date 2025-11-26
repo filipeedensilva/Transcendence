@@ -12,7 +12,7 @@ export default fp(async function twoFactorAuth(app: FastifyInstance) {
 	app.decorate("require2FA", async (request: FastifyRequest, reply: FastifyReply) => {
 		try {
 			const payload = request.user as any;
-			if (payload.needs2FA || !payload.twoFAVerified) {
+			if (payload.needs2FA || !payload.twoFAEnabled) {
 				return reply.code(403).send({
 					status: "error",
 					code: "2FA_REQUIRED",

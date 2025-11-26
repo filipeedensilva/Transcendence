@@ -113,7 +113,7 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 				}
 				// Issue session JWT for existing Google user
 				const jwtToken = app.jwt.sign(
-					{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType },
+					{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType, twoFAEnabled: user.twoFAEnabled },
 					{ expiresIn: '1h' }
 				);
 				// Default: redirect to dashboard

@@ -80,7 +80,7 @@ export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, 
 					return reply.redirect(redirectUrl);
 				}
 				const jwtToken = app.jwt.sign(
-					{ user_id: user.user_id, username: user.username, email: user.email, loginType: '42' },
+					{ user_id: user.user_id, username: user.username, email: user.email, loginType: '42', twoFAEnabled: user.twoFAEnabled },
 					{ expiresIn: '1h' }
 				);
 				return reply
