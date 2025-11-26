@@ -231,7 +231,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   playBtn.addEventListener('click', async () => {
     const currentCode = codeInput.value.trim()
     if (!currentCode) return alert(messageKeyTranslator('DASHBOARD_ALERT_NEED_CODE'))
-    const lobbyCreated = await createSocket(currentCode, deps.user?.username, true);
+    const lobbyCreated = await createSocket(currentCode, deps.user?.username, deps.user?.user_id, true);
     if (lobbyCreated) {
       becomeHost();
       activeLobby();

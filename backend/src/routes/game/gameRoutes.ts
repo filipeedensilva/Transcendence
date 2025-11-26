@@ -12,6 +12,7 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 		let lobbyCode: string | undefined;
 		let username: string | undefined;
 		let pingInterval: number | undefined;
+		let userId: number;
 
 		// Validate that we actually found a socket
 		if (!socket || typeof socket.on !== 'function') {
@@ -32,10 +33,12 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 				active = messageHandled[0];
 				lobbyCode = messageHandled[1];
 				username = messageHandled[2];
+				userId = messageHandled[3];
 			} else if (active == 'isInWaitingLobby') {
 				if (JSON.parse(message).tournament){
 					let lobby = Lobby.getLobby(lobbyCode);
 						if (lobby){
+							//TODO: Implement start tournament function
 							lobby.startTournament();
 							active = 'isPlaying';
 						}

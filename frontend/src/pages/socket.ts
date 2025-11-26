@@ -24,7 +24,7 @@ let lobbyState: { players: { username: string; isHost: boolean }[] } = {
     players: []
 };
 
-export function createSocket(lobbyCode: string | undefined, username: string | undefined, isHost: boolean | undefined): Promise<boolean> {
+export function createSocket(lobbyCode: string | undefined, username: string | undefined, user_id: number | undefined, isHost: boolean | undefined): Promise<boolean> {
     return new Promise((resolve) => {
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         const host = window.location.host;
@@ -37,7 +37,7 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
 
         socket.onopen = () => {
             console.log("✅ WebSocket Connected! Verifying Lobby...");
-            socket.send(JSON.stringify({ isHost, lobbyCode, username }));
+            socket.send(JSON.stringify({ isHost, lobbyCode, username, user_id }));
         };
 
         socket.onmessage = (event) => {
