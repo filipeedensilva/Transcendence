@@ -109,25 +109,6 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
   const pwNotice = createNotice()
   passwordWrap.appendChild(pwNotice)
 
-  const row = document.createElement('div')
-  row.className = 'flex items-center justify-between'
-  const rem = checkbox('remember', messageKeyTranslator('AUTH_REMEMBER_ME'));
-  const remInput = rem.querySelector('input') as HTMLInputElement;
-
-  remInput.checked = localStorage.getItem('remember') === '1';
-
-  remInput.addEventListener('change', () => {
-    setRememberFlag(remInput.checked);
-  });
-
-  const formNotice = createNotice()
-  formNotice.className = 'text-center text-xs text-red-500 min-h-[1rem] hidden'
-  const forgot = subtleAction(messageKeyTranslator('AUTH_FORGOT_PASSWORD_LINK'), () => {
-    flash(formNotice, messageKeyTranslator('FORGOT_PASSWORD_PLACEHOLDER'), 2500)
-  })
-  forgot.addEventListener('click', (e) => { e.preventDefault(); flash(formNotice, messageKeyTranslator('FORGOT_PASSWORD_PLACEHOLDER'), 2500) })
-  row.append(rem, forgot)
-
   const signIn = button(messageKeyTranslator('AUTH_SIGN_IN_BUTTON'), 'solid')
   signIn.type = 'submit'
   signIn.addEventListener('click', (e) => { e.preventDefault(); handleLogin() })
@@ -198,7 +179,7 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
   const play   = subtleAction(messageKeyTranslator('AUTH_GUEST_PLAY_BUTTON'), () => onNavigate('guest'))
   line2.append(play)
 
-  form.append(emailLabel, emailWrap, pwLabel, passwordWrap, row, formNotice, signIn)
+  form.append(emailLabel, emailWrap, pwLabel, passwordWrap, signIn)
   footer.append(line1, line2)
   card.append(form, or, oauthRow, footer)
   return card
@@ -363,7 +344,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
       const passwordError = validatePassword(passwordPrimaryValue)
       if (passwordError) { flashField(passwordPrimaryNoticeElement, passwordError); return }
       const passwordMatchError = validatePasswordMatch(passwordPrimaryValue, passwordConfirmValue)
-      if (passwordMatchError) { flashField(passwordConfirmNoticeElement, messageKeyTranslator('EMAIL_INVALID')); return }
+      if (passwordMatchError) { flashField(passwordConfirmNoticeElement, messageKeyTranslator('PASSWORD_MISMATCH')); return }
     }
 
     submitButton.disabled = true
@@ -379,8 +360,15 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
           const body = await response.json()
           const code = body?.code as string | undefined
           const msg = typeof body?.message === 'string' ? body.message : fallback
-          if (response.status === 409 && code === 'email') { flashField(emailNoticeElement, msg || messageKeyTranslator('EMAIL_EXISTS')); return }
-          if (response.status === 409 && code === 'username') { flashField(usernameNoticeElement, msg || messageKeyTranslator('USERNAME_EXISTS')); return }
+          if (response.status === 409 && code === 'email') {
+            flashField(emailNoticeElement, msg || messageKeyTranslator('EMAIL_EXISTS'))
+            return
+          }
+          if (response.status === 409 && code === 'username') {
+            show(usernameNoticeElement)
+            flashField(usernameNoticeElement, msg || messageKeyTranslator('USERNAME_EXISTS'))
+            return
+          }
           if (response.status === 400 && code === 'loginType') { flash(formNoticeElement, msg, 2500); return }
           flash(formNoticeElement, msg, 2500)
           return

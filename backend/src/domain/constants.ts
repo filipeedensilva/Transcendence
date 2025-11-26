@@ -9,3 +9,27 @@ export type ValidationErrorCodes = (typeof VALIDATION_ERROR_CODES)[number];
 
 export const LOGIN_TYPES = ['password', 'google', '42'] as const;
 export type LoginTypes = (typeof LOGIN_TYPES)[number];
+
+// Tournament configuration for winner-stays-on format
+export const VALID_TOURNAMENT_SIZES = [4, 8, 16] as const;
+export type ValidTournamentSize = (typeof VALID_TOURNAMENT_SIZES)[number];
+
+export const TOURNAMENT_BRACKETS: Record<ValidTournamentSize, {
+	[key: string]: [number, number][]
+}> = {
+	4: {
+		round1: [[0, 3], [1, 2]],
+		round2: [[0, 1]]
+	},
+	8: {
+		round1: [[0, 7], [3, 4], [1, 6], [2, 5]],
+		round2: [[0, 1], [2, 3]],
+		round3: [[0, 1]]
+	},
+	16: {
+		round1: [[0, 15], [7, 8], [3, 12], [4, 11], [1, 14], [6, 9], [2, 13], [5, 10]],
+		round2: [[0, 1], [2, 3], [4, 5], [6, 7]],
+		round3: [[0, 1], [2, 3]],
+		round4: [[0, 1]]
+	}
+}

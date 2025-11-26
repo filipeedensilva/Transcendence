@@ -29,8 +29,8 @@ export function validateUsername(username: string): string | null {
 export function validatePassword(password: string): string | null {
   if (!password) return messageKeyTranslator('PASSWORD_REQUIRED')
   if (password.length < MIN_PASSWORD_LENGTH) return messageKeyTranslator('PASSWORD_TOO_SHORT')
-  if (password.length > MAX_PASSWORD_LENGTH) return MESSAGES.PASSWORD_TOO_BIG
-  if (!PASSWORD_REGEX.test(password)) return MESSAGES.PASSWORD_INVALID
+  if (password.length > MAX_PASSWORD_LENGTH) return messageKeyTranslator('PASSWORD_TOO_BIG')
+  if (!PASSWORD_REGEX.test(password)) return messageKeyTranslator('PASSWORD_INVALID')
   if (!password) return messageKeyTranslator('PASSWORD_REQUIRED')
   if (password.length < MIN_PASSWORD_LENGTH) return messageKeyTranslator('PASSWORD_TOO_SHORT')
   return null

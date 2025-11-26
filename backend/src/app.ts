@@ -10,6 +10,8 @@ import { getAllTournamentsResponse, tournamentSchema, getTournamentResponse } fr
 import { userSchema, getAllUsersResponse, getUserResponse, duplicateUserResponse, getCurrentUserResponse } from './routes/users/userSchemas';
 import { tournamentRoutes } from './routes/tournaments/tournamentRoutes';
 import { usersRoutes } from './routes/users/userRoutes';
+import { matchesRoutes } from './routes/matches/matchesRoutes';
+import { matchSchema, getMatchResponse, getAllMatchesResponse } from './routes/matches/matchesSchema';
 // import { newGoogleUserInfo, noUserResponse } from './routes/auth/authGoogleSchemas';
 import { googleAuthRoutes } from './routes/auth/authGoogleRoutes';
 import { fortyTwoAuthRoutes } from './routes/auth/auth42Routes';
@@ -136,6 +138,9 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	app.addSchema(testInfoResponse);
 	app.addSchema(validationErrorResponse);
 	app.addSchema(duplicateUserResponse);
+	app.addSchema(matchSchema);
+	app.addSchema(getMatchResponse);
+	app.addSchema(getAllMatchesResponse);
 	// app.addSchema(newGoogleUserInfo);
 	// app.addSchema(noUserResponse);
 	// app.addSchema(getGoogleUserResponse);
@@ -145,6 +150,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	app.register(indexRoutes);
 	app.register(tournamentRoutes);
 	app.register(usersRoutes);
+	app.register(matchesRoutes);
 	app.register(googleAuthRoutes, {prefix: '/auth'});
 	app.register(fortyTwoAuthRoutes, {prefix: '/auth'});
 	app.register(gameRoutes);

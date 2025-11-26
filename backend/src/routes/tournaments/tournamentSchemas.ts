@@ -7,7 +7,7 @@ export const tournamentSchema = {
 		tournament_id: { type: 'integer' },
 		name: { type: 'string' },
 		status: { type: 'string', enum: TOURNAMENT_STATUSES },
-		max_players: { type: 'integer' },
+		size: { type: 'integer' },
 		rounds: { type: ['integer', 'null'] },
 		players: {
 			type: 'array',
@@ -20,7 +20,7 @@ export const tournamentSchema = {
 		'tournament_id',
 		'name',
 		'status',
-		'max_players',
+		'size',
 		'rounds',
 		'players',
 		'created_at'
