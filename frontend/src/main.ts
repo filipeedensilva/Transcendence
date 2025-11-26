@@ -140,22 +140,22 @@ function render() {
     case 'dashboard':
       el = DashboardView({
 		user: currentUser,
-		onUserChanged: async () => {
-			await refreshUser();
-		    render();
-		}
-        onCreateLobby: (lobbyCode) => {
-            console.log('Entered Lobby ', lobbyCode)
-            navigate('lobby', `code=${lobbyCode}`)
-        },
-      })
-      break
+				onUserChanged: async () => {
+					await refreshUser();
+					render();
+				},
+				onCreateLobby: (lobbyCode) => {
+					console.log('Entered Lobby ', lobbyCode)
+					navigate('lobby', `code=${lobbyCode}`)
+				},
+			})
+			break
 
-    case 'me':
-      el = UserPageView({
-        username: currentUser?.username,
-      })
-      break
+		case 'me':
+			el = UserPageView({
+				username: currentUser?.username,
+			})
+			break
 
     case 'lobby':
       if (!isSocketOpen()) {

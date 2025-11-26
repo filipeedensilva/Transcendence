@@ -27,6 +27,8 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 				length: 20,
 				name: `Transcendence - ${username}`,
 			});
+
+			console.log("Stored secret:", secret.base32);
 			getDb()
 				.prepare('UPDATE users SET twoFASecret = ? WHERE user_id = ?')
 				.run(secret.base32, user_id);
@@ -51,12 +53,14 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 		},
 		handler: async (req: FastifyRequest, reply: FastifyReply) => {
 			const { token, tempToken } = req.body as { token: string, tempToken: string };
+
 			if (!token) {
 				return reply.code(400).send({ status: 'error', message: "Missing OTP code" });
 			}
+
 			let user_id: number | null = null;
 			let mode: "login" | "setup" = "setup";
-			console.log(token);
+
 			if (tempToken) {
 					const decoded = app.jwt.verify(tempToken) as any;
 					if (!decoded.needs2FA || !decoded.user_id) {
@@ -78,20 +82,14 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 				user_id = decoded.user_id;
 				mode = "setup";
 			}
+
 			const row = getDb()
 				.prepare('SELECT username, email, loginType, twoFASecret FROM users WHERE user_id = ?')
 				.get(user_id) as { username: string, email: string, loginType: string, twoFASecret: string } | undefined;
+
 			if (!row || !row.twoFASecret) {
 				return reply.code(400).send({ message: '2FA not set up' });
 			}
-			console.log({
-				secretFromDb: row.twoFASecret,
-				userProvidedToken: token,
-				serverGeneratedToken: app.speakeasy.totp({
-					secret: row.twoFASecret,
-					encoding: "base32"
-				})
-			});
 			const valid = app.speakeasy.totp.verify({
 				secret:  row.twoFASecret,
 				encoding: 'base32',
