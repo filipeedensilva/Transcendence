@@ -178,7 +178,7 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
     const currentCount = getLobbyPlayers().length;
     if (currentCount < 2)
       return alert(messageKeyTranslator('LOBBY_NEED_TWO_PLAYERS'))
-    sendMessageToServer(JSON.stringify({tournament: true}));
+    sendMessageToServer(JSON.stringify({tournament: true, maxScore, difficulty}));
     deps.onStart?.({ maxScore, difficulty })
   })
 

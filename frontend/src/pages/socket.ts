@@ -1,8 +1,11 @@
 import { messageKeyTranslator } from '@/i18n';
+import { setSocket } from './game/init';
 
 let socket: WebSocket;
 let amIHost: boolean = false;
 let leftOnPurpose = false;
+let tournamentIsRunning = false;
+let gameIsRunning = false;
 
 export function isHost() {
     return amIHost;
@@ -20,11 +23,16 @@ export function playerLeftWithButton() {
     leftOnPurpose = true;
 }
 
+export function tournamentRunning(): boolean {
+    return tournamentIsRunning
+}
+
 let lobbyState: { players: { username: string; isHost: boolean }[] } = {
     players: []
 };
 
 export function createSocket(lobbyCode: string | undefined, username: string | undefined, user_id: number | undefined, isHost: boolean | undefined): Promise<boolean> {
+    tournamentIsRunning = false;
     return new Promise((resolve) => {
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         const host = window.location.host;
@@ -38,6 +46,7 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
         socket.onopen = () => {
             console.log("✅ WebSocket Connected! Verifying Lobby...");
             socket.send(JSON.stringify({ isHost, lobbyCode, username, user_id }));
+            setSocket(socket);
         };
 
         socket.onmessage = (event) => {
@@ -75,6 +84,7 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
 
         socket.onclose = () => {
             resolve(false);
+
         };
     });
 }
@@ -86,7 +96,7 @@ export function activeLobby() {
 
     socket.onmessage = (event) => {
         try {
-            console.log("Received message: ", event.data); // Optional: Comment out to reduce spam
+            //console.log("Received message: ", event.data);
             let parsedMessage = JSON.parse(event.data);
 
             if (parsedMessage.destroyLobby === true) {
@@ -104,7 +114,15 @@ export function activeLobby() {
                     detail: event.data
                 });
                 window.dispatchEvent(gameEvent);
-            } else if (parsedMessage.type === 'ping') { }
+            } else if (parsedMessage.type === 'ping') {
+
+            } else if (parsedMessage.matchStarted && parsedMessage.matchStarted === true) {
+                window.dispatchEvent(new Event('game-started'));
+                tournamentIsRunning = true;
+                gameIsRunning = true;
+            } else if (parsedMessage.matchFinished && parsedMessage.matchFinished === true) {
+                gameIsRunning = false;
+            }
         } catch (e) { console.error(e) }
     }
 

@@ -12,6 +12,8 @@ export class Lobby {
 	host: Player | undefined;
 	tournament: Tournament | undefined;
 	games: Game.Game[] = [];
+	maxScore: 5 | 7 | 10 = 5;
+	difficulty: "easy" | "medium" | "hard" = "easy";
 
 	constructor(lobbyCode: string) {
 		this.lobbyCode = lobbyCode;
@@ -19,8 +21,8 @@ export class Lobby {
 		this.tournament = undefined;
 	}
 
-	addPlayer(username: string, userId: number, socket: WebSocket) {
-		this.players[userId] = new Player(username, userId, socket);
+	addPlayer(username: string, userId: number, socket: WebSocket, isHost: boolean) {
+		this.players[userId] = new Player(username, userId, socket, isHost);
 	}
 
 	makeHost(userId: number) {
@@ -77,8 +79,8 @@ export class Lobby {
 				// that are associated with it.
 				let player1Id = round1Matches[i]?.player1_id;
 				let player2Id = round1Matches[i]?.player2_id;
-				if (player1Id != undefined && player2Id != undefined) {
-					this.games.concat(new Game.Game(this.players[player1Id]!.socket, this.players[player2Id]!.socket))
+				if (player1Id != undefined && player2Id != undefined && this.players[player1Id] != undefined && this.players[player2Id] != undefined) {
+					this.games.concat(new Game.Game(this.players[player1Id], this.players[player2Id], this.maxScore, this.difficulty));
 				}
 			}
 		}
@@ -91,11 +93,13 @@ export class Player {
 	username: string;
 	socket: WebSocket;
 	userId: number;
+	isHost: boolean;
 
-	constructor(username: string, userId: number, socket: WebSocket) {
+	constructor(username: string, userId: number, socket: WebSocket, isHost: boolean) {
 		this.username = username;
 		this.socket = socket;
 		this.userId = userId;
+		this.isHost = isHost;
 	}
 }
 
@@ -112,7 +116,7 @@ export function handleConnection(message: string, socket: WebSocket): ['notConne
 		} else {
 			activeLobbies[lobbyCode] = new Lobby(lobbyCode);
 			socket.send(JSON.stringify({ lobbyCreation: true }));
-			activeLobbies[lobbyCode].addPlayer(parsedMessage.username, parsedMessage.user_id, socket);
+			activeLobbies[lobbyCode].addPlayer(parsedMessage.username, parsedMessage.user_id, socket, true);
 			activeLobbies[lobbyCode].makeHost(parsedMessage.user_id);
 			activeLobbies[lobbyCode].broadcastPlayers();
 			console.log("Active lobbies: ", Object.keys(activeLobbies))
@@ -125,7 +129,7 @@ export function handleConnection(message: string, socket: WebSocket): ['notConne
 			console.log("Active lobbies: ", Object.keys(activeLobbies))
 			return ['notConnected', lobbyCode, parsedMessage.username, parsedMessage.user_id];
 		} else {
-			activeLobbies[lobbyCode].addPlayer(parsedMessage.username, parsedMessage.user_id, socket);
+			activeLobbies[lobbyCode].addPlayer(parsedMessage.username, parsedMessage.user_id, socket, false);
 			socket.send(JSON.stringify({ lobbyJoining: true }));
 			activeLobbies[lobbyCode].broadcastPlayers();
 			console.log("Active lobbies: ", Object.keys(activeLobbies))
@@ -136,7 +140,7 @@ export function handleConnection(message: string, socket: WebSocket): ['notConne
 }
 
 export function getLobby(lobbyCode: string | undefined): Lobby | undefined {
-	if (lobbyCode == undefined)
+	if (lobbyCode === undefined)
 		return undefined;
 	return activeLobbies[lobbyCode];
 }

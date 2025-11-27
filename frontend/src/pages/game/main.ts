@@ -21,6 +21,8 @@ export function startMainLoop(leftScore: HTMLElement, rightScore: HTMLElement) {
 				console.log();
 				game.socket.send(JSON.stringify("Finished reset"));
 			}
+		} else {
+			game.dimLights(false);
 		}
 		if (keyboard.map["w"] || keyboard.map["W"]) {
 			obj.leftPaddle.moveUp();

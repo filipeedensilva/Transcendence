@@ -125,6 +125,8 @@ export const en = {
   // Lobby: Buttons / Actions
   LOBBY_COPY_CODE: "Copy code",
   LOBBY_LEAVE: "Leave",
+  LOBBY_ALERT_LEAVE: "If you go back, you will leave the lobby. Do you want to proceed?",
+  LOBBY_ALERT_DESTROY: "If you go back, you will close the lobby. Do you want to proceed?",
 
   // Lobby: Players list
   LOBBY_PLAYERS: "Players",

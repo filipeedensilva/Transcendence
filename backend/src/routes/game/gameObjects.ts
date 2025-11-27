@@ -1,9 +1,10 @@
+import { Player } from "./lobby";
+
 const MIDDLEHEIGHT = 8;
 const PADDLEWIDTH = 0.5;
 const PADDLEHEIGHT = 3.5;
 const CEILING_BOTTOM_Y = 15;
 const BALL_RADIUS = 0.5;
-const BALL_SPEED = 0.05;
 const PADDLESSPEED = 0.1;
 const SCREENLIMIT = 16;
 
@@ -16,16 +17,32 @@ export class Game {
 	ballLeft: "right" | "left" | null = null;
 	keysMap: { [key: string]: boolean };
 	frameCalculationInterval;
+	maxScore = 5;
+	ballSpeed = 0.05;
 
-	constructor(socketPlayer1: WebSocket, socketPlayer2: WebSocket) {
+
+	constructor(player1: Player, player2: Player, maxScore: 5 | 7 | 10, difficulty: "easy" | "medium" | "hard") {
+		switch (difficulty) {
+			case "easy":
+				this.ballSpeed = 0.05;
+				break;
+			case "medium":
+				this.ballSpeed = 0.07;
+				break;
+			case "hard":
+				this.ballSpeed = 0.09;
+				break;
+
+		}
+		this.maxScore = maxScore;
 		let leftPaddle = new Paddle(PADDLEWIDTH, PADDLEHEIGHT, -14, MIDDLEHEIGHT, 0);
 		let rightPaddle = new Paddle(PADDLEWIDTH, PADDLEHEIGHT, 14, MIDDLEHEIGHT, 0);
 		this.leftPaddle = leftPaddle;
 		this.rightPaddle = rightPaddle;
-		let ball = new Ball(0, MIDDLEHEIGHT);
+		let ball = new Ball(0, MIDDLEHEIGHT, this.ballSpeed);
 		this.ball = ball;
-		this.socketPlayer1 = socketPlayer1;
-		this.socketPlayer2 = socketPlayer2;
+		this.socketPlayer1 = player1!.socket;
+		this.socketPlayer2 = player2!.socket;
 		this.socketPlayer1.send(JSON.stringify({ leftPaddle, rightPaddle, ball }));
 		this.socketPlayer2.send(JSON.stringify({ leftPaddle, rightPaddle, ball }));
 		this.keysMap = {}
@@ -36,50 +53,61 @@ export class Game {
 		this.socketPlayer2.onmessage = (event) => {
 			this.handleMessage(event.data, 2);
 		};
+		if (!player1.isHost) {
+			this.socketPlayer1.send(JSON.stringify({ matchStarted: true }))
+		}
+		if (!player2.isHost) {
+			this.socketPlayer2.send(JSON.stringify({ matchStarted: true }))
+		}
 	}
 
 	calculateFrame() {
-		if ((this.keysMap["s"] && this.keysMap["s"] == true) || (this.keysMap["S"] && this.keysMap["S"] == true)) {
+		if ((this.keysMap["s"] && this.keysMap["s"] === true) || (this.keysMap["S"] && this.keysMap["S"] === true)) {
 			this.leftPaddle.moveDown();
 		}
-		if ((this.keysMap["w"] && this.keysMap["w"] == true) || (this.keysMap["W"] && this.keysMap["W"] == true)) {
+		if ((this.keysMap["w"] && this.keysMap["w"] === true) || (this.keysMap["W"] && this.keysMap["W"] === true)) {
 			this.leftPaddle.moveUp();
 		}
-		if ((this.keysMap["ArrowDown"] && this.keysMap["ArrowDown"] == true)) {
+		if ((this.keysMap["ArrowDown"] && this.keysMap["ArrowDown"] === true)) {
 			this.rightPaddle.moveDown();
 		}
-		if ((this.keysMap["ArrowUp"] && this.keysMap["ArrowUp"] == true)) {
+		if ((this.keysMap["ArrowUp"] && this.keysMap["ArrowUp"] === true)) {
 			this.rightPaddle.moveUp();
 		}
 		this.ballLeft = this.ball.move(this.leftPaddle, this.rightPaddle);
 		this.socketPlayer1.send(JSON.stringify({ leftPaddle: this.leftPaddle, rightPaddle: this.rightPaddle, ball: this.ball, ballLeft: this.ballLeft }));
 		this.socketPlayer2.send(JSON.stringify({ leftPaddle: this.leftPaddle, rightPaddle: this.rightPaddle, ball: this.ball, ballLeft: this.ballLeft }));
+		if (this.leftPaddle.score === this.maxScore || this.rightPaddle.score === this.maxScore) {
+			this.socketPlayer1.send(JSON.stringify({ matchFinished: true }));
+			this.socketPlayer2.send(JSON.stringify({ matchFinished: true }));
+			this.closeGame();
+		}
 	}
 
 	handleMessage(message: string, player: number) {
 		const parsedMessage = JSON.parse(message);
-		if (player == 1) {
+		if (player === 1) {
 			if (parsedMessage.down && parsedMessage.down === "ArrowDown") {
 				this.keysMap["s"] = true;
 			} else if (parsedMessage.down && parsedMessage.down === "ArrowUp") {
 				this.keysMap["w"] = true;
 			}
-			if (parsedMessage.up && parsedMessage.down === "ArrowDown") {
+			if (parsedMessage.up && parsedMessage.up === "ArrowDown") {
 				this.keysMap["s"] = false;
-			} else if (parsedMessage.up && parsedMessage.down === "ArrowUp") {
+			} else if (parsedMessage.up && parsedMessage.up === "ArrowUp") {
 				this.keysMap["w"] = false;
 			}
 		}
 
-		if (player == 2) {
+		if (player === 2) {
 			if (parsedMessage.down && parsedMessage.down === "ArrowDown") {
 				this.keysMap["ArrowDown"] = true;
 			} else if (parsedMessage.down && parsedMessage.down === "ArrowUp") {
 				this.keysMap["ArrowUp"] = true;
 			}
-			if (parsedMessage.up && parsedMessage.down === "ArrowDown") {
+			if (parsedMessage.up && parsedMessage.up === "ArrowDown") {
 				this.keysMap["ArrowDown"] = false;
-			} else if (parsedMessage.up && parsedMessage.down === "ArrowUp") {
+			} else if (parsedMessage.up && parsedMessage.up === "ArrowUp") {
 				this.keysMap["ArrowUp"] = false;
 			}
 		}
@@ -87,11 +115,11 @@ export class Game {
 		if (parsedMessage.up) {
 			this.keysMap[parsedMessage.up] = false;
 		}
-		if (message == JSON.stringify("Finished reset")) {
-			if (this.ballLeft == "right") {
+		if (parsedMessage === "Finished reset") {
+			if (this.ballLeft === "right") {
 				this.leftPaddle.score++;
 				this.ball.directionOfMovement = -1;
-			} else if (this.ballLeft == "left") {
+			} else if (this.ballLeft === "left") {
 				this.rightPaddle.score++;
 				this.ball.directionOfMovement = 1;
 			}
@@ -112,10 +140,14 @@ class Ball {
 	y: number;
 	radius = BALL_RADIUS;
 	directionOfMovement = 1;
-	vectorX = BALL_SPEED;
-	vectorY = BALL_SPEED;
+	vectorX;
+	vectorY;
+	speed = 0;
 
-	constructor(x: number, y: number) {
+	constructor(x: number, y: number, ballSpeed: number) {
+		this.vectorX = ballSpeed;
+		this.vectorY = ballSpeed;
+		this.speed = ballSpeed;
 		this.x = x;
 		this.y = y;
 	}
@@ -142,16 +174,16 @@ class Ball {
 			this.x -= this.vectorX;
 			this.y -= this.vectorY;
 			let angle = leftPaddle.calculateAngle(intersection);
-			this.vectorX = Math.cos(angle) * BALL_SPEED;
-			this.vectorY = Math.sin(angle) * BALL_SPEED;
+			this.vectorX = Math.cos(angle) * this.speed;
+			this.vectorY = Math.sin(angle) * this.speed;
 		} else {
 			intersection = rightPaddle.getBallPaddleIntersection(this);
 			if (intersection) {
 				this.x -= this.vectorX;
 				this.y -= this.vectorY;
 				let angle = rightPaddle.calculateAngle(intersection);
-				this.vectorX = Math.cos(angle) * BALL_SPEED;
-				this.vectorY = Math.sin(angle) * BALL_SPEED;
+				this.vectorX = Math.cos(angle) * this.speed;
+				this.vectorY = Math.sin(angle) * this.speed;
 			}
 
 		}
@@ -172,8 +204,8 @@ class Ball {
 	reset() {
 		this.x = 0;
 		this.y = MIDDLEHEIGHT;
-		this.vectorX = this.directionOfMovement * BALL_SPEED;
-		this.vectorY = BALL_SPEED;
+		this.vectorX = this.directionOfMovement * this.speed;
+		this.vectorY = this.speed;
 	}
 }
 

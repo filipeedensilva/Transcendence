@@ -28,16 +28,19 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 		// Handle incoming messages
 		socket.on('message', (message: any) => {
 			console.log(`📩 Client says: ${message}`);
-			if (active == 'notConnected') {
+			if (active === 'notConnected') {
 				let messageHandled = Lobby.handleConnection(message, socket);
 				active = messageHandled[0];
 				lobbyCode = messageHandled[1];
 				username = messageHandled[2];
 				userId = messageHandled[3];
-			} else if (active == 'isInWaitingLobby') {
+			} else if (active === 'isInWaitingLobby') {
 				if (JSON.parse(message).tournament){
 					let lobby = Lobby.getLobby(lobbyCode);
+
 						if (lobby){
+							lobby.maxScore = JSON.parse(message).maxScore;
+							lobby.difficulty = JSON.parse(message).difficulty;
 							lobby.getTournamentStarted();
 							active = 'isPlaying';
 						}

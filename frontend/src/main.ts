@@ -139,28 +139,30 @@ function render() {
 
     case 'dashboard':
       el = DashboardView({
-		user: currentUser,
-				onUserChanged: async () => {
-					await refreshUser();
-					render();
-				},
-				onCreateLobby: (lobbyCode) => {
-					console.log('Entered Lobby ', lobbyCode)
-					navigate('lobby', `code=${lobbyCode}`)
-				},
-			})
-			break
+        user: currentUser,
+        onUserChanged: async () => {
+          await refreshUser();
+          render();
+        },
+        onCreateLobby: (lobbyCode) => {
+          console.log('Entered Lobby ', lobbyCode)
+          navigate('lobby', `code=${lobbyCode}`)
+        },
+      })
+      break
 
-		case 'me':
-			el = UserPageView({
-				username: currentUser?.username,
-			})
-			break
+    case 'me':
+      el = UserPageView({
+        username: currentUser?.username,
+      })
+      break
 
     case 'lobby':
       if (!isSocketOpen()) {
-          navigate('dashboard');
-          return; 
+        history.replaceState({ view: 'dashboard' }, '', '/dashboard');
+        current = 'dashboard';
+        render();
+        return;
       }
       params = new URLSearchParams(window.location.search)
       codeFromUrl = params.get('code')
@@ -174,12 +176,18 @@ function render() {
         onLeave: () => {
           navigate('dashboard');
         }
-          
+
       })
       break
 
 
     case 'game':
+      if (!isSocketOpen()) {
+        history.replaceState({ view: 'dashboard' }, '', '/dashboard');
+        current = 'dashboard';
+        render();
+        return;
+      }
       params = new URLSearchParams(window.location.search)
       codeFromUrl = params.get('code')
       el = GamePageView({
@@ -237,10 +245,29 @@ const targetUrl = here === want ? `${want}${location.search}` : want
 history.replaceState({ view: current }, '', targetUrl)
 
 // Back/forward
-window.addEventListener('popstate', (e) => {
+window.addEventListener('popstate', async (e) => { // Mark as async to allow fetch
   const v = (e.state?.view as AppView | undefined) ?? viewFromPathname(location.pathname) ?? 'login'
+
+  // 1. Intercept Back Button: Dashboard -> Login
+  if (current === 'dashboard' && v === 'login') {
+    const confirmed = confirm(messageKeyTranslator('DASHBOARD_LOGOUT_CONFIRM'));
+    
+    if (!confirmed) {
+
+      history.pushState({ view: 'dashboard' }, '', '/dashboard');
+      return;
+    } else {
+
+      currentUser = null;
+      try {
+        await fetch('/auth/logout', { method: 'POST', credentials: 'include' });
+      } catch {}
+    }
+  }
+
+  // 2. Standard Navigation Logic
   if (v !== current) {
-    if (current === 'lobby'){
+    if (current === 'lobby' || current === 'game'){
       closeSocket();
       playerLeftWithButton();
     }
@@ -305,15 +332,19 @@ async function refreshUser() {
 }
 
 window.addEventListener('lobby-closed', () => {
-    alert(messageKeyTranslator('LOBBY_WAS_CLOSED'));
-    if (current !== 'dashboard') {
-        navigate('dashboard');
-    }
+  alert(messageKeyTranslator('LOBBY_WAS_CLOSED'));
+  if (current !== 'dashboard') {
+    navigate('dashboard');
+  }
 });
 
 window.addEventListener('connection-lost', () => {
-    alert(messageKeyTranslator('PLAYER_GOT_DISCONNECTED'));
-    if (current !== 'dashboard') {
-        navigate('dashboard');
-    }
+  alert(messageKeyTranslator('PLAYER_GOT_DISCONNECTED'));
+  if (current !== 'dashboard') {
+    navigate('dashboard');
+  }
+});
+
+window.addEventListener('game-started', () => {
+  navigate('game');
 });

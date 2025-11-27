@@ -127,6 +127,8 @@ export const pt: Messages = {
   // Lobby: Buttons / Actions
   LOBBY_COPY_CODE: "Copiar código",
   LOBBY_LEAVE: "Sair",
+  LOBBY_ALERT_LEAVE: "Se sair, sairá do lobby atual. Quer proceder?",
+  LOBBY_ALERT_DESTROY: "Se sair, fechará o lobby atual. Quer proceder?",
 
   // Lobby: Players list
   LOBBY_PLAYERS: "Jogadores",

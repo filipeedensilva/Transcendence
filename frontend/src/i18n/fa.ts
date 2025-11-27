@@ -125,6 +125,8 @@ export const fa: Messages = {
 
   LOBBY_COPY_CODE: "کپی کد",
   LOBBY_LEAVE: "خروج",
+  LOBBY_ALERT_LEAVE: "اگر برگردی، لابی را ترک خواهی کرد. می‌خواهی ادامه بدهی؟",
+  LOBBY_ALERT_DESTROY: "اگر برگردی، لابی را خواهی بست. می‌خواهی ادامه بدهی؟",
 
   LOBBY_PLAYERS: "بازیکنان",
   LOBBY_HOST_TAG: "میزبان",
