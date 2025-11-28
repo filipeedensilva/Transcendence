@@ -8,7 +8,7 @@ import { extractUser } from '@/domain/utils'
 export type View = 'login' | 'signup' | 'guest'
 
 type NavigateFn = (view: View) => void
-type AuthCallback = (user: User) => void
+type AuthCallback = (user: User | null) => void
 
 export interface AuthContext {
   onNavigate: NavigateFn
@@ -748,30 +748,9 @@ export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTML
     start.textContent = messageKeyTranslator('AUTH_GUEST_JOINING')
 
     try {
-      const res = await createGuest(val)
-
-      if (!res.ok) {
-        let msg = messageKeyTranslator('GUEST_FAILED')
-        try {
-          const body = await res.json()
-          if (body && typeof body.message === 'string') {
-            msg = body.message
-          }
-        } catch {
-          // ignore JSON parse error
-        }
-        flash(aliasNotice, msg, 2500)
-        return
-      }
-
-      const data = await res.json()
-      const user: User | null = extractUser(data);
-      console.log(data);
-      console.log(user);
-      if (!user) { flash(aliasNotice, messageKeyTranslator('GUEST_FAILED'), 2500); return }
-
-      // ✅ Tell main.ts: guest session is ready, treat as logged-in user
-      onAuthenticated(user)
+      const alias = val || messageKeyTranslator('USER_DEFAULT_ALIAS')
+      localStorage.setItem('guestAlias', alias)
+      onAuthenticated(null)
     } catch (err) {
       console.error(err)
       flash(aliasNotice, messageKeyTranslator('NETWORK_ERROR'), 2500)
@@ -780,6 +759,8 @@ export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTML
       start.textContent = originalText
     }
   })
+
+
 
   const back = document.createElement('div')
   back.className = 'text-center text-sm'
