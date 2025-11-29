@@ -1,0 +1,185 @@
+import { FastifyInstance, FastifyPluginCallback, FastifyReply, FastifyRequest, RouteOptions } from "fastify";
+import { FriendError, FriendRequest, Friends, UserFriendRequests } from "../../domain/interfaces";
+import { acceptFriendRequest, createFriendRequest, declineFriendRequest, deleteFriendship, getAllUserFriendRequests, getAllUserFriends } from "../../db/utilsFriends";
+import { getUserByUsername } from "../../db/utilsUser";
+import { FriendErrorCodes } from "../../domain/constants";
+
+const getAllUserFriendRequestsOpts = (app: FastifyInstance): RouteOptions => ({
+	method: 'GET',
+	url: '/friends/requests',
+	preHandler: [app.jwtAuth],
+	schema: { response: { 200: { $ref: 'AllUserFriendRequestsResponse#' } } },
+	handler: (req: FastifyRequest, reply: FastifyReply) => {
+		console.log(req);
+		const userId = (req.user as { user_id: number }).user_id;
+		const requests: UserFriendRequests = getAllUserFriendRequests(userId);
+		console.log(requests);
+		reply.send({ status: 'ok', data: requests});
+	}
+});
+
+const sendFriendRequestOpts = (app: FastifyInstance): RouteOptions => ({
+	method: 'POST',
+	url: '/friends/requests',
+	preHandler: [app.jwtAuth],
+	schema: {
+		body: {
+			type: 'object',
+			required: ['receiver_username'],
+			properties: {
+				receiver_username: { type: 'string' }
+			}
+		},
+		response: {
+			201: { $ref: 'FriendRequestResponse#' },
+			400: { $ref: 'FriendErrorResponse#'},
+			500: { $ref: 'ErrorResponse#' }
+		}
+	},
+	handler: (req: FastifyRequest, reply: FastifyReply) => {
+		try {
+			const sender_id = (req.user as { user_id: number }).user_id;
+			const receiver_username = (req.body as { receiver_username: string }).receiver_username;
+			const receiver = getUserByUsername(receiver_username);
+			if (!receiver) {
+				const errorCode: FriendErrorCodes = 'missingReceiver';
+				return reply.code(400).send({
+					status: 'error',
+					code: errorCode,
+				});
+			}
+			const friendRequest: FriendRequest = createFriendRequest(sender_id, receiver.user_id);
+			return reply.code(201).send({ status: 'ok', data: friendRequest });
+		} catch (err: any) {
+			if (err instanceof FriendError) {
+				return reply.code(400).send({ status: 'error', code: err.code });
+			}
+			return reply.code(500).send({ status: 'error', message: err.message });
+		}
+	}
+});
+
+const acceptFriendRequestOpts = (app: FastifyInstance): RouteOptions => ({
+	method: 'POST',
+	url: '/friends/requests/:request_id/accept',
+	preHandler: [app.jwtAuth],
+	schema: {
+		body: {
+			type: 'object',
+			required: ['request_id'],
+			properties: {
+				request_id: { type: 'number' }
+			}
+		},
+		response: {
+			201: { $ref: 'FriendsResponse#' },
+			400: { $ref: 'FriendErrorResponse#'},
+			500: { $ref: 'ErrorResponse#' }
+		}
+	},
+	handler: (req: FastifyRequest, reply: FastifyReply) => {
+		try {
+			const { request_id } = req.params as { request_id: number };
+			const friends: Friends = acceptFriendRequest(request_id);
+			return reply.code(201).send({ status: 'ok', data: friends });
+		} catch (err: any) {
+			if (err instanceof FriendError) {
+				return reply.code(400).send({ status: 'error', code: err.code });
+			}
+			return reply.code(500).send({ status: 'error', message: err.message });
+		}
+	}
+});
+
+const declineFriendRequestOpts = (app: FastifyInstance): RouteOptions => ({
+	method: 'DELETE',
+	url: '/friends/requests/:request_id',
+	preHandler: [app.jwtAuth],
+	schema: {
+		params: {
+			type: 'object',
+			required: ['request_id'],
+			properties: {
+				request_id: { type: 'number' }
+			}
+		},
+		response: {
+			200: { $ref: 'SuccessResponse#' },
+			400: { $ref: 'FriendErrorResponse#'},
+			500: { $ref: 'ErrorResponse#' }
+		}
+	},
+	handler: (req: FastifyRequest, reply: FastifyReply) => {
+		try {
+			const { request_id } = req.params as { request_id: number };
+			declineFriendRequest(request_id);
+			return reply.code(200).send({ status: 'ok' });
+		} catch (err: any) {
+			if (err instanceof FriendError) {
+				return reply.code(400).send({ status: 'error', code: err.code });
+			}
+			return reply.code(500).send({ status: 'error', message: err.message });
+		}
+	}
+});
+
+export const getAllUserFriendsOpts = (app: FastifyInstance): RouteOptions => ({
+	method: 'GET',
+	url: '/friends/myFriends',
+	preHandler: [app.jwtAuth],
+	schema: { response: { 200: { $ref: 'AllUserFriendsResponse#' } } },
+	handler: (req: FastifyRequest, reply: FastifyReply) => {
+		console.log(req);
+		const userId = (req.user as { user_id: number }).user_id;
+		const friends: Friends[] = getAllUserFriends(userId);
+		console.log(friends);
+		reply.send({ status: 'ok', data: friends});
+	}
+});
+
+const deleteFriendshipOpts = (app: FastifyInstance): RouteOptions => ({
+	method: 'DELETE',
+	url: '/friends/:friend_id',
+	preHandler: [app.jwtAuth],
+	schema: {
+		params: {
+			type: 'object',
+			required: ['friend_id'],
+			properties: {
+				friend_id: { type: 'number' }
+			}
+		},
+		response: {
+			200: { $ref: 'SuccessResponse#' },
+			400: { $ref: 'FriendErrorResponse#' },
+			500: { $ref: 'ErrorResponse#' }
+		}
+	},
+	handler: (req: FastifyRequest, reply: FastifyReply) => {
+		try {
+			const userId = (req.user as { user_id: number }).user_id;
+			const { friend_id } = req.params as { friend_id: number };
+
+			deleteFriendship(userId, friend_id);
+
+			return reply.code(200).send({ status: 'ok' });
+		} catch (err: any) {
+			if (err instanceof FriendError) {
+				return reply.code(400).send({ status: 'error', code: err.code });
+			}
+			return reply.code(500).send({ status: 'error', message: err.message });
+		}
+	}
+});
+
+export const userFriendsRoutes: FastifyPluginCallback = (app: FastifyInstance, _options, done) => {
+	app.route(getAllUserFriendRequestsOpts(app));
+	app.route(sendFriendRequestOpts(app));
+	app.route(acceptFriendRequestOpts(app));
+	app.route(declineFriendRequestOpts(app));
+
+	app.route(getAllUserFriendsOpts(app));
+	app.route(deleteFriendshipOpts(app));
+
+	done();
+}

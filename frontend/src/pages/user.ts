@@ -3,9 +3,10 @@ import { input, button, iconButton } from '@/ui/form'
 import { BrandBox } from '@/ui/brand'
 import { getMyFullProfile, updateMyAlias } from '@/api'
 import { messageKeyTranslator } from '@/i18n'
+import { User } from '@/domain/types'
 
 export type UserDeps = {
-  username?: string
+  user: User | null
   avatarUrl?: string
   // later: inject fetchers e.g. loadHistory(): Promise<HistoryItem[]>
 }
@@ -26,7 +27,7 @@ function Section(title: string): HTMLElement {
   return s
 }
 
-export function UserPageView(deps: UserDeps = {}): HTMLElement {
+export function UserPageView(deps: UserDeps): HTMLElement {
   const root = document.createElement('div')
   root.className = 'mx-auto w-[min(96vw,1000px)] space-y-8'
 
@@ -64,7 +65,7 @@ export function UserPageView(deps: UserDeps = {}): HTMLElement {
 
   const aliasText = document.createElement('div')
   aliasText.className = 'text-2xl font-bold break-all'
-  aliasText.textContent = deps.username ?? 'PlayerOne'
+  aliasText.textContent = deps.user?.username ?? 'PlayerOne'
 
   const editAliasBtn = iconButton('✎', messageKeyTranslator('USER_ALIAS_EDIT_BUTTON'), {
     style: 'ghost',
@@ -75,8 +76,8 @@ export function UserPageView(deps: UserDeps = {}): HTMLElement {
   aliasRow.append(aliasText, editAliasBtn)
 
   // We'll fill this from /users/me/full
-  let currentUsername: string = deps.username ?? 'PlayerOne'
-  let currentAlias: string | null = null
+  let currentUsername: string = deps.user?.username ?? 'PlayerOne';
+  let currentAlias: string | null = deps.user?.alias ?? null;
 
   function applyAliasDisplay() {
     aliasText.textContent = currentAlias
@@ -260,6 +261,8 @@ export function UserPageView(deps: UserDeps = {}): HTMLElement {
     delCard.classList.toggle('hidden')
   })
 
+  // ------------------ Friends (REAL, from backend) ------------------
+
   // ---------------- Full history (REAL, from backend) ----------------
   const histCard = Card()
   const histSec = Section(messageKeyTranslator('USER_HISTORY_TITLE'))
@@ -283,8 +286,8 @@ export function UserPageView(deps: UserDeps = {}): HTMLElement {
       if (!res.ok) throw new Error('Failed to fetch full profile')
       const json = await res.json()
       const profile = json.data as {
-        user: { username: string; alias?: string[] }
-        tournaments: { tournament_id: number; name: string; created_at: string }[]
+        user: User,
+        tournaments: { tournament_id: number; name: string; created_at: string }[],
         matches: {
           match_id: number
           tournament_id: number
@@ -298,10 +301,6 @@ export function UserPageView(deps: UserDeps = {}): HTMLElement {
         }[]
       }
 
-      // update alias / username from backend
-      currentUsername = profile.user.username
-      const aliases = (profile.user.alias ?? []) as string[]
-      currentAlias = aliases[0] ?? null
       applyAliasDisplay()
 
       const matches = profile.matches

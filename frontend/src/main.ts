@@ -162,7 +162,7 @@ function render() {
 
     case 'dashboard':
       el = DashboardView({
-		user: currentUser,
+		    user: currentUser,
 				onUserChanged: async () => {
 					await refreshUser();
 					render();
@@ -176,7 +176,7 @@ function render() {
 
 		case 'me':
 			el = UserPageView({
-				username: currentUser?.username,
+				user: currentUser
 			})
 			break
 

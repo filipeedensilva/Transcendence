@@ -22,6 +22,16 @@ export const errorResponse = {
 	additionalProperties: false
 }
 
+export const SuccessResponse = {
+	$id: 'SuccessResponse',
+	type: 'object',
+	properties: {
+		status: { type: 'string' },
+	},
+	required: ['status'],
+	additionalProperties: false
+}
+
 export const validationErrorResponse = {
 	$id: 'ValidationErrorResponse',
 	type: 'object',

@@ -4,6 +4,39 @@ import { User, UserCreationError } from '../domain/interfaces';
 import { createUser, getUserByUsername, getAllUsers, updateUserAlias } from './utilsUser';
 import { createTournament, getTournamentByName, getAllTournaments, addUserToTournament, updateTournamentStatus } from './utilsTournament';
 import { genSalt, hash } from "bcrypt-ts";
+import { acceptFriendRequest, createFriendRequest, getAllUserFriendRequests, getAllUserFriends } from './utilsFriends';
+
+export function testFriendsFlow(userA: number, userB: number) {
+	try {
+		console.log(`Creating friend request from ${userA} to ${userB}`);
+		const req = createFriendRequest(userA, userB);
+		console.log('Friend request created:', req);
+
+		console.log(`Getting all friend requests for user ${userA}`);
+		const requestsA = getAllUserFriendRequests(userA);
+		console.log('User A sent:', requestsA.sent);
+		console.log('User A received:', requestsA.received);
+
+		console.log(`Getting all friend requests for user ${userB}`);
+		const requestsB = getAllUserFriendRequests(userB);
+		console.log('User B sent:', requestsB.sent);
+		console.log('User B received:', requestsB.received);
+
+		console.log(`Accepting friend request ${req.request_id}`);
+		const friendship = acceptFriendRequest(req.request_id);
+		console.log('Friendship created:', friendship);
+
+		console.log(`Getting all friends for user ${userA}`);
+		const friendsA = getAllUserFriends(userA);
+		console.log('User A friends:', friendsA);
+
+		console.log(`Getting all friends for user ${userB}`);
+		const friendsB = getAllUserFriends(userB);
+		console.log('User B friends:', friendsB);
+	} catch (err) {
+		console.error('Test error:', err);
+	}
+}
 
 export const seedUiTestData = async (): Promise<void> => {
 	const db = getDb();
@@ -242,6 +275,15 @@ export const testDatabase = async (): Promise<void> => {
 			}
 		}
 	}
+
+	try {
+		createFriendRequest(4, 1);
+		createFriendRequest(1, 3);
+	} catch (err) {
+		console.log(err);
+	}
+	testFriendsFlow(1, 2);
+	testFriendsFlow(2, 1);
 
 	// try {
 	// 	const testUser: User = createUser("F3K", "filipeedensilva@gmail.com", null, 'password');
