@@ -7,11 +7,11 @@ export type LoginTypes = (typeof LOGIN_TYPES)[number];
 export interface User {
 	user_id: number;
 	username: string;
+	alias: string | null;
 	email: string;
 	password: string | null;
 	loginType: LoginTypes;
 	twoFASecret: string | null;
 	twoFAEnabled: boolean;
-	alias: string[];
 	created_at: string;
 }

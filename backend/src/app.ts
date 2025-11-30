@@ -5,9 +5,9 @@ import fastifyCookie from '@fastify/cookie';
 import jwtAuthPlugin from './plugins/jwtPlugin'
 import fastifyOauth2 from '@fastify/oauth2';
 import { indexRoutes } from './routes/index';
-import { testInfoResponse, errorResponse, validationErrorResponse, authTokenResponse } from './routes/indexSchemas';
+import { testInfoResponse, errorResponse, validationErrorResponse, authTokenResponse, SuccessResponse } from './routes/indexSchemas';
 import { getAllTournamentsResponse, tournamentSchema, getTournamentResponse } from './routes/tournaments/tournamentSchemas';
-import { userSchema, getAllUsersResponse, getUserResponse, duplicateUserResponse, getCurrentUserResponse } from './routes/users/userSchemas';
+import { userSchema, getAllUsersResponse, getUserResponse, duplicateUserResponse, getCurrentUserResponse, getAllUsersListResponse } from './routes/users/userSchemas';
 import { tournamentRoutes } from './routes/tournaments/tournamentRoutes';
 import { usersRoutes } from './routes/users/userRoutes';
 import { matchesRoutes } from './routes/matches/matchesRoutes';
@@ -19,6 +19,8 @@ import websocket from '@fastify/websocket';
 import { gameRoutes } from './routes/game/gameRoutes';
 import twoFactorAuth from './plugins/twoFactorAuth';
 import { twoFactorAuthRoutes } from './routes/auth/twoFactorAuthRoutes';
+import { friendErrorResponse, friendRequestSchema, friendsSchema, getAllUserFriendRequestsResponse, getAllUserFriendsResponse, getFriendRequestResponse, getFriendsResponse } from './routes/friends/friendsSchemas';
+import { userFriendsRoutes } from './routes/friends/friendsRoutes';
 
 
 
@@ -130,29 +132,35 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 
 	// Schemas
 	app.addSchema(userSchema);
-	app.addSchema(tournamentSchema);
-	app.addSchema(getAllTournamentsResponse);
-	app.addSchema(getTournamentResponse);
-	app.addSchema(getAllUsersResponse);
 	app.addSchema(getUserResponse);
 	app.addSchema(getCurrentUserResponse);
-	app.addSchema(authTokenResponse);
-	app.addSchema(errorResponse);
-	app.addSchema(testInfoResponse);
-	app.addSchema(validationErrorResponse);
+	app.addSchema(getAllUsersResponse);
+	app.addSchema(getAllUsersListResponse);
 	app.addSchema(duplicateUserResponse);
+	app.addSchema(friendRequestSchema);
+	app.addSchema(getFriendRequestResponse);
+	app.addSchema(getAllUserFriendRequestsResponse);
+	app.addSchema(friendsSchema);
+	app.addSchema(getFriendsResponse);
+	app.addSchema(getAllUserFriendsResponse);
+	app.addSchema(friendErrorResponse);
+	app.addSchema(tournamentSchema);
+	app.addSchema(getTournamentResponse);
+	app.addSchema(getAllTournamentsResponse);
 	app.addSchema(matchSchema);
 	app.addSchema(getMatchResponse);
 	app.addSchema(getAllMatchesResponse);
-	// app.addSchema(newGoogleUserInfo);
-	// app.addSchema(noUserResponse);
-	// app.addSchema(getGoogleUserResponse);
-	// app.addSchema(get42UserResponse);
+	app.addSchema(testInfoResponse);
+	app.addSchema(authTokenResponse);
+	app.addSchema(errorResponse);
+	app.addSchema(SuccessResponse);
+	app.addSchema(validationErrorResponse);
 
 	// Routes
 	app.register(indexRoutes);
-	app.register(tournamentRoutes);
 	app.register(usersRoutes);
+	app.register(userFriendsRoutes);
+	app.register(tournamentRoutes);
 	app.register(matchesRoutes);
 	app.register(googleAuthRoutes, {prefix: '/auth'});
 	app.register(fortyTwoAuthRoutes, {prefix: '/auth'});

@@ -62,11 +62,11 @@ export const createTournament = (name: string, size: ValidTournamentSize): Tourn
 	`);
 	const result: RunResult = query.run(name, size, rounds);
 	const selectQuery = db.prepare(`SELECT * FROM tournaments WHERE tournament_id = ?`);
-	const created = selectQuery.get(Number(result.lastInsertRowid)) as TournamentRow | undefined;
-	if (!created) {
+	const createdTournament = selectQuery.get(Number(result.lastInsertRowid)) as TournamentRow | undefined;
+	if (!createdTournament) {
 		throw new Error('Failed to fetch created tournament');
 	}
-	return rowToTournament(created);
+	return rowToTournament(createdTournament);
 }
 
 export const addUserToTournament = (tournamentId: number, userId: number): User => {

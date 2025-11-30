@@ -53,6 +53,20 @@ export const getAllUsersResponse = {
 	additionalProperties: false
 }
 
+export const getAllUsersListResponse = {
+	$id: 'AllUsersListResponse',
+	type: 'object',
+	properties: {
+		status: { type: 'string' },
+		data: {
+			type: 'array',
+			items: { type: 'string'}
+		}
+	},
+	required: ['status', 'data'],
+	additionalProperties: false
+}
+
 export const duplicateUserResponse = {
 	$id: 'DuplicateUserResponse',
 	type: 'object',

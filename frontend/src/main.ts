@@ -5,6 +5,7 @@ import { getCurrentUser } from '@/api'
 import { UserPageView } from '@/pages/user'
 import { GamePageView } from '@/pages/game'
 import { LobbyView } from '@/pages/lobby'
+import { GuestDashboardView } from '@/pages/guestDashboard'
 import type { User } from '@/domain/types'
 import { AppFooter } from '@/ui/app_footer'
 import { closeSocket, isSocketOpen, isHost, playerLeftWithButton } from './pages/socket'
@@ -18,13 +19,14 @@ let codeFromUrl: string | null;
 const root = document.getElementById('app') as HTMLDivElement
 
 // ---------------- Router types ----------------
-type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'me' | 'game' | 'lobby'
+type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'guestDashboard' | 'me' | 'game' | 'lobby'
 
 const routes: Record<AppView, string> = {
   login: '/login',
   signup: '/signup',
   guest: '/guest',
   dashboard: '/dashboard',
+  guestDashboard: '/guestDashboard',
   me: '/user',
   game: '/game',
   lobby: '/lobby'
@@ -125,21 +127,42 @@ function render() {
       break
 
     case 'guest':
+      currentUser = null
       el = GuestView({
         onNavigate: (v: AuthView) => navigate(v),
-        onAuthenticated: (user: User) => {
-          // ✅ this is the important part for us:
-          // GuestView will call the backend to create a temp player
-          // then call onAuthenticated(user) with that temp user.
-          currentUser = user
-          navigate('dashboard')
+        onAuthenticated: (user: User | null) => {
+          currentUser = user ?? null
+          navigate('guestDashboard')
         },
       })
       break
 
+
+	case 'guestDashboard': {
+	  const guestAlias = localStorage.getItem('guestAlias')?.trim()
+
+	  // If there is no guest alias, user didn't go through the guest flow
+	  if (!guestAlias) {
+	    navigate('login')
+	    return
+	  }
+
+	  el = GuestDashboardView({
+	    alias: guestAlias,
+	    onBackToLogin: () => {
+	      currentUser = null
+	      // optional: clear alias if you don't want it remembered
+	      // localStorage.removeItem('guestAlias')
+	      navigate('login')
+	    },
+	  })
+	  break
+	}
+
+
     case 'dashboard':
       el = DashboardView({
-		user: currentUser,
+		    user: currentUser,
 				onUserChanged: async () => {
 					await refreshUser();
 					render();
@@ -153,14 +176,14 @@ function render() {
 
 		case 'me':
 			el = UserPageView({
-				username: currentUser?.username,
+				user: currentUser
 			})
 			break
 
     case 'lobby':
       if (!isSocketOpen()) {
           navigate('dashboard');
-          return; 
+          return;
       }
       params = new URLSearchParams(window.location.search)
       codeFromUrl = params.get('code')
@@ -174,7 +197,7 @@ function render() {
         onLeave: () => {
           navigate('dashboard');
         }
-          
+
       })
       break
 
@@ -269,6 +292,8 @@ render()
 hydrateSession()
 
 async function hydrateSession() {
+  // Do not override the anonymous guest flow with a remembered JWT session
+  if (current === 'guest' || current === 'guestDashboard') return
   if (currentUser) return
   // If we are on the login page and no jwt cookie, skip calling /auth/me (avoid expected 401 noise)
   const hasJwtCookie = document.cookie.split(';').some(c => c.trim().startsWith('jwt='))

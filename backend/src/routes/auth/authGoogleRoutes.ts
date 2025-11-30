@@ -105,7 +105,7 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 				}
 				if (user.twoFAEnabled) {
 					const tempToken = app.jwt.sign(
-						{ user_id: user.user_id, username: user.username, needs2FA: true },
+						{ user_id: user.user_id, username: user.username, alias: user.alias, needs2FA: true },
 						{ expiresIn: '5m' }
 					);
 					const redirectUrl = `https://localhost/login?from=${user.loginType}&2fa_required=1&token=${tempToken}`;
@@ -113,7 +113,14 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 				}
 				// Issue session JWT for existing Google user
 				const jwtToken = app.jwt.sign(
-					{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType, twoFAEnabled: user.twoFAEnabled },
+					{
+						user_id: user.user_id,
+						username: user.username,
+						alias: user.alias,
+						email: user.email,
+						loginType: user.loginType,
+						twoFAEnabled: user.twoFAEnabled
+					},
 					{ expiresIn: '1h' }
 				);
 				// Default: redirect to dashboard
