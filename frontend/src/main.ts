@@ -9,6 +9,7 @@ import type { User } from '@/domain/types'
 import { AppFooter } from '@/ui/app_footer'
 import { closeSocket, isSocketOpen, isHost, playerLeftWithButton } from './pages/socket'
 import { messageKeyTranslator } from './i18n'
+import { TournamentView } from './pages/tournamentBrackets'
 
 
 let currentUser: User | null = null;
@@ -18,7 +19,7 @@ let codeFromUrl: string | null;
 const root = document.getElementById('app') as HTMLDivElement
 
 // ---------------- Router types ----------------
-type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'me' | 'game' | 'lobby'
+type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'me' | 'game' | 'lobby' | 'tournamentBrackets'
 
 const routes: Record<AppView, string> = {
   login: '/login',
@@ -27,7 +28,8 @@ const routes: Record<AppView, string> = {
   dashboard: '/dashboard',
   me: '/user',
   game: '/game',
-  lobby: '/lobby'
+  lobby: '/lobby',
+  tournamentBrackets: '/tournamentBrackets'
 }
 
 /**
@@ -180,6 +182,12 @@ function render() {
       })
       break
 
+    case 'tournamentBrackets':
+      // No socket check here because the page creates its own listener, 
+      // but ideally socket should be open from Dashboard.
+      el = TournamentView()
+      break
+
 
     case 'game':
       if (!isSocketOpen()) {
@@ -251,7 +259,7 @@ window.addEventListener('popstate', async (e) => { // Mark as async to allow fet
   // 1. Intercept Back Button: Dashboard -> Login
   if (current === 'dashboard' && v === 'login') {
     const confirmed = confirm(messageKeyTranslator('DASHBOARD_LOGOUT_CONFIRM'));
-    
+
     if (!confirmed) {
 
       history.pushState({ view: 'dashboard' }, '', '/dashboard');
@@ -261,13 +269,13 @@ window.addEventListener('popstate', async (e) => { // Mark as async to allow fet
       currentUser = null;
       try {
         await fetch('/auth/logout', { method: 'POST', credentials: 'include' });
-      } catch {}
+      } catch { }
     }
   }
 
   // 2. Standard Navigation Logic
   if (v !== current) {
-    if (current === 'lobby' || current === 'game'){
+    if (current === 'lobby' || current === 'game') {
       closeSocket();
       playerLeftWithButton();
     }
@@ -345,6 +353,21 @@ window.addEventListener('connection-lost', () => {
   }
 });
 
-window.addEventListener('game-started', () => {
+window.addEventListener('starting-matches', () => {
   navigate('game');
+});
+
+
+window.addEventListener('tournament-update', (e) => {
+  const data = (e as CustomEvent).detail;
+  
+  // 1. Ensure we are on the correct page (Synchronous render)
+  navigate('tournamentBrackets');
+  
+  // 2. Dispatch the specific event that the view is waiting for
+  // Since navigate() is synchronous, the view is now in the DOM and listening.
+  const infoEvent = new CustomEvent('tournament-info', {
+      detail: data
+  });
+  window.dispatchEvent(infoEvent);
 });

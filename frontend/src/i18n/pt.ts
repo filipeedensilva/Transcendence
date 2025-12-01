@@ -108,6 +108,7 @@ export const pt: Messages = {
   DASHBOARD_JOIN_CODE_INVALID: "Introduza um código válido (4–8 caracteres)",
   DASHBOARD_ALERT_JOIN_LOBBY: "Entrar na sala {code}",
   LOBBY_DOESNT_EXIST: "Este lobby não existe!",
+  LOBBY_ALERT_ALREADY_IN_TOURNAMENT: "Este lobby encontra-se a meio de um torneio!",
 
   // Dashboard: Local play
   DASHBOARD_LOCAL_PLAY: 'Jogo local',
@@ -145,6 +146,13 @@ export const pt: Messages = {
   LOBBY_NEED_TWO_PLAYERS: "São necessários pelo menos 2 jogadores para começar",
   LOBBY_WAS_CLOSED: "O lobby foi fechado. Voltando ao dashboard…",
   PLAYER_GOT_DISCONNECTED: "Perdeu a conexão ao jogo. Voltando ao dashboard…",
+  LOBBY_ALERT_INVALID_PLAYER_NUMBER: "Número de jogadores inválido! O torneio tem de ter 2, 4, 8 ou 16 jogadores!",
+
+  //Tournament Brackets
+  SEMI_FINALS: "Semi-finais",
+  FINALS: "Finais",
+  TOURNAMENT_BRACKET: "Diagrama do torneio",
+  STARTING: "Começando…",
 
   // User: avatar & alias
   USER_AVATAR_ALT: 'Avatar do utilizador',

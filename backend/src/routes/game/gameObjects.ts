@@ -1,4 +1,5 @@
 import { Player } from "./lobby";
+import { WebSocket } from 'ws';
 
 const MIDDLEHEIGHT = 8;
 const PADDLEWIDTH = 0.5;
@@ -10,7 +11,7 @@ const SCREENLIMIT = 16;
 
 export class Game {
 	socketPlayer1: WebSocket;
-	socketPlayer2
+	socketPlayer2: WebSocket;
 	leftPaddle: Paddle;
 	rightPaddle: Paddle;
 	ball: Ball;
@@ -47,18 +48,14 @@ export class Game {
 		this.socketPlayer2.send(JSON.stringify({ leftPaddle, rightPaddle, ball }));
 		this.keysMap = {}
 		this.frameCalculationInterval = setInterval(() => this.calculateFrame(), 1000 / 60);
-		this.socketPlayer1.onmessage = (event) => {
-			this.handleMessage(event.data, 1);
-		};
-		this.socketPlayer2.onmessage = (event) => {
-			this.handleMessage(event.data, 2);
-		};
-		if (!player1.isHost) {
-			this.socketPlayer1.send(JSON.stringify({ matchStarted: true }))
-		}
-		if (!player2.isHost) {
-			this.socketPlayer2.send(JSON.stringify({ matchStarted: true }))
-		}
+		this.socketPlayer1.on('message', (data: any) => {
+			this.handleMessage(data.toString(), 1);
+		});
+		this.socketPlayer2.on('message', (data: any) => {
+			this.handleMessage(data.toString(), 2);
+		});
+		this.socketPlayer1.send(JSON.stringify({ matchStarted: true }))
+		this.socketPlayer2.send(JSON.stringify({ matchStarted: true }))
 	}
 
 	calculateFrame() {

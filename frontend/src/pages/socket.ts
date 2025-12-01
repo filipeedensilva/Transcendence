@@ -31,12 +31,13 @@ let lobbyState: { players: { username: string; isHost: boolean }[] } = {
     players: []
 };
 
-export function createSocket(lobbyCode: string | undefined, username: string | undefined, user_id: number | undefined, isHost: boolean | undefined): Promise<boolean> {
+export function createSocket(lobbyCode: string | undefined, username: string | undefined, user_id: number | undefined, isHost: boolean | undefined): Promise<string> {
     tournamentIsRunning = false;
     return new Promise((resolve) => {
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         const host = window.location.host;
         const socketURL = `${protocol}//${host}/api/ws/game?id=${lobbyCode}`;
+        let success = 'Error';
 
         // Reset state on new connection
         lobbyState.players = [];
@@ -51,30 +52,40 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
 
         socket.onmessage = (event) => {
             console.log("📩 Received handshake:", event.data);
+
             try {
                 const message = JSON.parse(event.data);
-                let success = false;
 
                 if (isHost === true) {
-                    if (message.lobbyCreation === true) success = true;
-                    else console.error(`Lobby ${lobbyCode} already exists.`);
+                    if (message.lobbyCreation === true) success = 'Successful';
+                    else {
+                        console.error(`Lobby ${lobbyCode} already exists.`);
+                        success = 'Already exists'
+                    }
                 } else {
-                    if (message.lobbyJoining === true) success = true;
-                    else console.error(`Lobby ${lobbyCode} does not exist.`);
+                    if (message.lobbyJoining === 'Successful') success = 'Successful';
+                    else if (message.lobbyJoining === 'Already in tournament') {
+                        console.error(`Lobby ${lobbyCode} is already in a tournament.`)
+                        success = 'Already in tournament'
+                    }
+                    else {
+                        console.error(`Lobby ${lobbyCode} does not exist.`)
+                        success = 'Non existent'
+                    }
                 }
 
-                if (success) {
+                if (success === 'Successful') {
                     // Start listening for game/lobby messages immediately
                     activeLobby();
-                    resolve(true);
                 } else {
                     socket.close();
-                    resolve(false);
                 }
+                resolve(success);
+
             } catch (e) {
                 console.error("Error parsing handshake:", e);
                 socket.close();
-                resolve(false);
+                resolve(success);
             }
         };
 
@@ -83,8 +94,7 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
         };
 
         socket.onclose = () => {
-            resolve(false);
-
+            resolve(success);
         };
     });
 }
@@ -117,11 +127,18 @@ export function activeLobby() {
             } else if (parsedMessage.type === 'ping') {
 
             } else if (parsedMessage.matchStarted && parsedMessage.matchStarted === true) {
-                window.dispatchEvent(new Event('game-started'));
+                window.dispatchEvent(new Event('starting-matches'));
                 tournamentIsRunning = true;
                 gameIsRunning = true;
             } else if (parsedMessage.matchFinished && parsedMessage.matchFinished === true) {
                 gameIsRunning = false;
+            } else if (parsedMessage.invalidNumberOfPlayers) {
+                alert(messageKeyTranslator('LOBBY_ALERT_INVALID_PLAYER_NUMBER'))
+            } else if (parsedMessage.type === 'tournament-update') {
+                const tourEvent = new CustomEvent('tournament-update', {
+                    detail: parsedMessage // { tournament, matches, players }
+                });
+                window.dispatchEvent(tourEvent);
             }
         } catch (e) { console.error(e) }
     }

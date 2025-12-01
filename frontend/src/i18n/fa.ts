@@ -107,6 +107,7 @@ export const fa: Messages = {
   DASHBOARD_JOIN_CODE_INVALID: "کد معتبر نیست (۴ تا ۸ کاراکتر)",
   DASHBOARD_ALERT_JOIN_LOBBY: "ورود به لابی {code}",
   LOBBY_DOESNT_EXIST: "این لابی وجود ندارد!",
+  LOBBY_ALERT_ALREADY_IN_TOURNAMENT: "این لابی در حال حاضر در وسط مسابقات است!",
 
   // --- Local play ---
   DASHBOARD_LOCAL_PLAY: "بازی محلی",
@@ -140,6 +141,13 @@ export const fa: Messages = {
   LOBBY_NEED_TWO_PLAYERS: "برای شروع حداقل ۲ بازیکن لازم است",
   LOBBY_WAS_CLOSED: "لابی بسته بود بازگشت به داشبورد…",
   PLAYER_GOT_DISCONNECTED: "اتصال شما قطع شد. در حال بازگشت به داشبورد…",
+  LOBBY_ALERT_INVALID_PLAYER_NUMBER: "تعداد بازیکنان نامعتبر است! مسابقات باید 2، 4، 8 یا 16 بازیکن داشته باشد!",
+
+  //Tournament Brackets
+  SEMI_FINALS: "نیمه نهایی",
+  FINALS: "فینال‌ها",
+  TOURNAMENT_BRACKET: "جدول رده‌بندی مسابقات",
+  STARTING: "شروع…",
 
   // --- User page ---
   USER_AVATAR_ALT: "آواتار کاربر",

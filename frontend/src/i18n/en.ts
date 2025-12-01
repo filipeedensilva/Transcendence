@@ -106,6 +106,7 @@ export const en = {
   DASHBOARD_ALERT_JOIN_LOBBY: "Join lobby {code}",
   LOBBY_ALREADY_CREATED: "This lobby already exists!",
   LOBBY_DOESNT_EXIST: "This lobby doesn't exist!",
+  LOBBY_ALERT_ALREADY_IN_TOURNAMENT: "This lobby is already in the middle of a tournament!",
 
   // Dashboard: Local play
   DASHBOARD_LOCAL_PLAY: "Local play",
@@ -143,6 +144,13 @@ export const en = {
   LOBBY_NEED_TWO_PLAYERS: "Need at least 2 players to start",
   LOBBY_WAS_CLOSED: "Lobby was closed. Returning to dashboard…",
   PLAYER_GOT_DISCONNECTED: "You got disconnected. Returning to dashboard…",
+  LOBBY_ALERT_INVALID_PLAYER_NUMBER: "Invalid number of players! The tournament must have 2, 4, 8 or 16 players!",
+
+  //Tournament Brackets
+  SEMI_FINALS: "Semi-finals",
+  FINALS: "Finals",
+  TOURNAMENT_BRACKET: "Tournament bracket",
+  STARTING: "Starting…",
 
   // User: avatar & alias
   USER_AVATAR_ALT: "User avatar",
