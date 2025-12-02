@@ -301,6 +301,10 @@ export function UserPageView(deps: UserDeps): HTMLElement {
         }[]
       }
 
+      // Hydrate alias/username from backend (JWT in /auth/me may be stale)
+      currentUsername = profile.user.username
+      // Some typings allow undefined; normalize to null when empty
+      currentAlias = (profile.user as any).alias ? (profile.user as any).alias : null
       applyAliasDisplay()
 
       const matches = profile.matches
