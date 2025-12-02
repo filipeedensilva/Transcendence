@@ -7,6 +7,16 @@ export type UserErrors = (typeof USER_ERRORS)[number];
 export const VALIDATION_ERROR_CODES = ['credentials', 'loginType'] as const;
 export type ValidationErrorCodes = (typeof VALIDATION_ERROR_CODES)[number];
 
+export const FRIEND_ERROR_CODES = [
+	'missingReceiver',
+	'sameUsers',
+	'alreadyExists',
+	'missingRequest',
+	'alreadyFriends',
+	'missingFriends'
+] as const;
+export type FriendErrorCodes = (typeof FRIEND_ERROR_CODES)[number];
+
 export const LOGIN_TYPES = ['password', 'google', '42'] as const;
 export type LoginTypes = (typeof LOGIN_TYPES)[number];
 

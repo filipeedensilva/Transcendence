@@ -1,11 +1,11 @@
-import { LoginTypes, TournamentStatus, UserErrors, ValidTournamentSize } from "./constants";
+import { FriendErrorCodes, LoginTypes, TournamentStatus, UserErrors, ValidTournamentSize } from "./constants";
 
 export interface Tournament {
 	tournament_id: number;
 	name: string;
 	status: TournamentStatus;
 	size: ValidTournamentSize;
-	rounds: number | null;
+	rounds: number;
 	players: User[];
 	created_at: string;
 }
@@ -22,13 +22,6 @@ export interface User {
 	created_at: string;
 }
 
-export interface UserAlias {
-	alias_id: number;
-	user_id: number;
-	alias: string;
-	created_at: string;
-}
-
 export interface Match {
 	match_id: number;
 	player1_id: number;
@@ -41,29 +34,36 @@ export interface Match {
 	created_at: string;
 }
 
+export interface FriendRequest {
+	request_id: number;
+	sender_id: number;
+	sender_username: string;
+	sender_alias: string | null;
+	receiver_id: number;
+	receiver_username: string;
+	receiver_alias: string | null;
+	created_at: string;
+}
+
+export interface UserFriendRequests {
+	sent: FriendRequest[];
+	received: FriendRequest[];
+}
+
+export interface Friends {
+	user_id_1: number;
+	user_id_1_username: string;
+	user_id_1_alias: string | null;
+	user_id_2: number;
+	user_id_2_username: string;
+	user_id_2_alias: string | null;
+	created_at: string;
+}
+
 export interface LoginRequest {
 	email: string;
 	password: string;
 }
-
-// export interface NewGoogleUserInfo {
-// 	id: string;
-// 	name: string;
-// 	email: string;
-// }
-
-// export interface New42UserInfo {
-// 	id: string;
-// 	name: string;
-// 	email: string;
-// }
-
-// export interface OAuthSignupParams {
-// 	email: string;
-// 	username: string;
-// 	// oauthId: string;
-// 	provider: 'google' | '42';
-// }
 
 export interface PasswordSignupBody {
 	username: string;
@@ -72,9 +72,9 @@ export interface PasswordSignupBody {
 }
 
 export interface OAuthSignupBody {
-  username: string;
-  email: string;
-  provider: 'google' | '42';
+	username: string;
+	email: string;
+	provider: 'google' | '42';
 }
 
 export class UserCreationError extends Error {
@@ -85,6 +85,16 @@ export class UserCreationError extends Error {
 		this.code = code;
 		this.name = 'UserCreationError';
 		this.message =  message;
+	}
+}
+
+export class FriendError extends Error {
+	code: FriendErrorCodes;
+
+	constructor(code: FriendErrorCodes) {
+		super(code);
+		this.code = code;
+		this.name = 'FriendError';
 	}
 }
 

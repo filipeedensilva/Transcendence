@@ -70,6 +70,29 @@ export function getDb(): BetterSqlite3Database {
 				FOREIGN KEY (player_id) REFERENCES users(user_id) ON DELETE CASCADE
 			);
 		`);
+
+		db.exec(`
+			CREATE TABLE IF NOT EXISTS friend_requests (
+				request_id INTEGER PRIMARY KEY AUTOINCREMENT,
+				sender_id INTEGER NOT NULL,
+				receiver_id INTEGER NOT NULL,
+				created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+				UNIQUE(sender_id, receiver_id),
+				FOREIGN KEY (sender_id) REFERENCES users(user_id) ON DELETE CASCADE,
+				FOREIGN KEY (receiver_id) REFERENCES users(user_id) ON DELETE CASCADE
+			);
+		`);
+
+		db.exec(`
+			CREATE TABLE IF NOT EXISTS friends (
+				user_id_1 INTEGER NOT NULL,
+				user_id_2 INTEGER NOT NULL,
+				created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+				PRIMARY KEY (user_id_1, user_id_2),
+				FOREIGN KEY (user_id_1) REFERENCES users(user_id) ON DELETE CASCADE,
+				FOREIGN KEY (user_id_2) REFERENCES users(user_id) ON DELETE CASCADE
+			);
+		`);
 	}
 	return db;
 }

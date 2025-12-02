@@ -5,6 +5,7 @@ import { getCurrentUser } from '@/api'
 import { UserPageView } from '@/pages/user'
 import { GamePageView } from '@/pages/game'
 import { LobbyView } from '@/pages/lobby'
+import { GuestDashboardView } from '@/pages/guestDashboard'
 import type { User } from '@/domain/types'
 import { AppFooter } from '@/ui/app_footer'
 import { closeSocket, isSocketOpen, isHost, playerLeftWithButton } from './pages/socket'
@@ -19,13 +20,14 @@ let codeFromUrl: string | null;
 const root = document.getElementById('app') as HTMLDivElement
 
 // ---------------- Router types ----------------
-type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'me' | 'game' | 'lobby' | 'tournamentBrackets'
+type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'guestDashboard' | 'me' | 'game' | 'lobby' | 'tournamentBrackets'
 
 const routes: Record<AppView, string> = {
   login: '/login',
   signup: '/signup',
   guest: '/guest',
   dashboard: '/dashboard',
+  guestDashboard: '/guestDashboard',
   me: '/user',
   game: '/game',
   lobby: '/lobby',
@@ -107,8 +109,9 @@ function render() {
     case 'login':
       el = LoginView({
         onNavigate: (v: AuthView) => navigate(v),
-        onAuthenticated: (user: User) => {
+        onAuthenticated: (user: User | null) => {
           // backend confirmed normal login
+          if (!user) { navigate('login'); return }
           currentUser = user
           navigate('dashboard')
         },
@@ -118,8 +121,9 @@ function render() {
     case 'signup':
       el = SignupView({
         onNavigate: (v: AuthView) => navigate(v),
-        onAuthenticated: (user: User) => {
+        onAuthenticated: (user: User | null) => {
           // backend confirmed signup and created a user
+          if (!user) { navigate('login'); return }
           currentUser = user
           navigate('dashboard')
         },
@@ -127,44 +131,63 @@ function render() {
       break
 
     case 'guest':
+      currentUser = null
       el = GuestView({
         onNavigate: (v: AuthView) => navigate(v),
-        onAuthenticated: (user: User) => {
-          // ✅ this is the important part for us:
-          // GuestView will call the backend to create a temp player
-          // then call onAuthenticated(user) with that temp user.
-          currentUser = user
-          navigate('dashboard')
+        onAuthenticated: (user: User | null) => {
+          currentUser = user ?? null
+          navigate('guestDashboard')
         },
       })
       break
+
+
+	case 'guestDashboard': {
+	  const guestAlias = localStorage.getItem('guestAlias')?.trim()
+
+	  // If there is no guest alias, user didn't go through the guest flow
+	  if (!guestAlias) {
+	    navigate('login')
+	    return
+	  }
+
+	  el = GuestDashboardView({
+	    alias: guestAlias,
+	    onBackToLogin: () => {
+	      currentUser = null
+	      // optional: clear alias if you don't want it remembered
+	      // localStorage.removeItem('guestAlias')
+	      navigate('login')
+	    },
+	  })
+	  break
+	}
+
 
     case 'dashboard':
       el = DashboardView({
-        user: currentUser,
-        onUserChanged: async () => {
-          await refreshUser();
-          render();
-        },
-        onCreateLobby: (lobbyCode) => {
-          console.log('Entered Lobby ', lobbyCode)
-          navigate('lobby', `code=${lobbyCode}`)
-        },
-      })
-      break
+		    user: currentUser,
+				onUserChanged: async () => {
+					await refreshUser();
+					render();
+				},
+				onCreateLobby: (lobbyCode) => {
+					console.log('Entered Lobby ', lobbyCode)
+					navigate('lobby', `code=${lobbyCode}`)
+				},
+			})
+			break
 
-    case 'me':
-      el = UserPageView({
-        username: currentUser?.username,
-      })
-      break
+		case 'me':
+			el = UserPageView({
+				user: currentUser
+			})
+			break
 
     case 'lobby':
       if (!isSocketOpen()) {
-        history.replaceState({ view: 'dashboard' }, '', '/dashboard');
-        current = 'dashboard';
-        render();
-        return;
+          navigate('dashboard');
+          return;
       }
       params = new URLSearchParams(window.location.search)
       codeFromUrl = params.get('code')
@@ -183,7 +206,7 @@ function render() {
       break
 
     case 'tournamentBrackets':
-      // No socket check here because the page creates its own listener, 
+      // No socket check here because the page creates its own listener,
       // but ideally socket should be open from Dashboard.
       el = TournamentView()
       break
@@ -207,7 +230,8 @@ function render() {
     default:
       el = LoginView({
         onNavigate: (v: AuthView) => navigate(v),
-        onAuthenticated: (user: User) => {
+        onAuthenticated: (user: User | null) => {
+          if (!user) { navigate('login'); return }
           currentUser = user
           navigate('dashboard')
         },
@@ -304,6 +328,8 @@ render()
 hydrateSession()
 
 async function hydrateSession() {
+  // Do not override the anonymous guest flow with a remembered JWT session
+  if (current === 'guest' || current === 'guestDashboard') return
   if (currentUser) return
   // If we are on the login page and no jwt cookie, skip calling /auth/me (avoid expected 401 noise)
   const hasJwtCookie = document.cookie.split(';').some(c => c.trim().startsWith('jwt='))
@@ -360,10 +386,10 @@ window.addEventListener('starting-matches', () => {
 
 window.addEventListener('tournament-update', (e) => {
   const data = (e as CustomEvent).detail;
-  
+
   // 1. Ensure we are on the correct page (Synchronous render)
   navigate('tournamentBrackets');
-  
+
   // 2. Dispatch the specific event that the view is waiting for
   // Since navigate() is synchronous, the view is now in the DOM and listening.
   const infoEvent = new CustomEvent('tournament-info', {

@@ -9,7 +9,38 @@ const getAllUsersOpts = (app: FastifyInstance): RouteOptions => ({
 	url: '/users',
 	preHandler: [app.jwtAuth],
 	schema: { response: { 200: { $ref: 'AllUsersResponse#' } } },
-	handler: (_req, reply) => reply.send({ status: 'ok', data: getAllUsers() })
+	handler: (_req: FastifyRequest, reply: FastifyReply) => reply.send({ status: 'ok', data: getAllUsers() })
+});
+
+const getAllUsersListOpts = (app: FastifyInstance): RouteOptions => ({
+	method: 'GET',
+	url: '/users/list',
+	preHandler: [app.jwtAuth],
+	schema: { response: { 200: { $ref: 'AllUsersListResponse#' } } },
+	handler: (req: FastifyRequest, reply: FastifyReply) => {
+		// Get all users from DB
+		const allUsers: User[] = getAllUsers();
+
+		// Get search string from query params, default to empty string
+		const search: string = (req.query as any)?.search ?? '';
+
+		// Get current user's username from JWT
+		const currentUsername: string = (req.user as any)?.username;
+
+		// Map to usernames only
+		const allUsernames: string[] = allUsers.map(u => u.username);
+
+		// Exclude current user
+		const otherUsernames: string[] = allUsernames.filter(username => username !== currentUsername);
+
+		// Filter by search string (case-insensitive, partial match)
+		const filteredUsernames: string[] = search
+			? otherUsernames.filter(username => username.toLowerCase().includes(search))
+			: otherUsernames;
+
+		// Send response
+		reply.send({ status: 'ok', data: filteredUsernames });
+	}
 });
 
 const getCurrentUserOpts = (app: FastifyInstance): RouteOptions => ({
@@ -127,7 +158,14 @@ const userPasswordRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 			const user: User = createUser(username, email, securePassword, loginType);
 			// Issue session JWT and return token (no redirect)
 			const jwtToken = app.jwt.sign(
-				{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType, twoFAEnabled: user.twoFAEnabled  },
+				{
+					user_id: user.user_id,
+					username: user.username,
+					alias: user.alias,
+					email: user.email,
+					loginType: user.loginType,
+					twoFAEnabled: user.twoFAEnabled
+				},
 				{ expiresIn: '1h' }
 			);
 			return reply
@@ -192,7 +230,14 @@ const userOAuthRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 			const user: User = createUser(username, email, null, provider);
 			// Issue session JWT and return token (no redirect)
 			const jwtToken = app.jwt.sign(
-				{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType, twoFAEnabled: user.twoFAEnabled },
+				{
+					user_id: user.user_id,
+					username: user.username,
+					alias: user.alias,
+					email: user.email,
+					loginType: user.loginType,
+					twoFAEnabled: user.twoFAEnabled
+				},
 				{ expiresIn: '1h' }
 			);
 			return reply
@@ -289,14 +334,14 @@ const userPasswordLoginOpts = (app: FastifyInstance): RouteOptions => ({
 		}
 		if (user.twoFAEnabled) {
 			const tempToken = app.jwt.sign(
-				{ user_id: user.user_id, username: user.username, needs2FA: true },
+				{ user_id: user.user_id, username: user.username, alias: user.alias, needs2FA: true },
 				{ expiresIn: '5m' }
 			);
 			return reply.code(200).send({ status: "2fa_required", tempToken });
 		}
 		// Issue session JWT for existing password user (no redirect)
 		const jwtToken = app.jwt.sign(
-			{ user_id: user.user_id, username: user.username, email: user.email, loginType: user.loginType, twoFAEnabled: user.twoFAEnabled },
+			{ user_id: user.user_id, username: user.username, alias: user.alias, email: user.email, loginType: user.loginType, twoFAEnabled: user.twoFAEnabled },
 			{ expiresIn: '1h' }
 		);
 		return reply
@@ -343,6 +388,7 @@ const updateMyAliasOpts = (app: FastifyInstance): RouteOptions => ({
 export const usersRoutes: FastifyPluginCallback = (app: FastifyInstance, _options, done) => {
 	// List users
 	app.route(getAllUsersOpts(app));
+	app.route(getAllUsersListOpts(app));
 	// Get by id
 	app.route(getUserByIdOpts(app));
 	// Get by username

@@ -195,8 +195,6 @@ export const en = {
   USER_HISTORY_EMPTY: "No matches yet.",
   USER_HISTORY_ERROR: "Failed to load history.",
 
-
-
   // plus the dashboard / lobby / user keys we listed before
 
   LANGUAGE_LABEL: 'Language',

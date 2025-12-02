@@ -369,7 +369,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
           tournament_name: string | null
           date: string
           opponent_username: string
-		  opponent_alias?: string | null
+		      opponent_alias?: string | null
           result: 'W' | 'L'
           score_for: number
           score_against: number
