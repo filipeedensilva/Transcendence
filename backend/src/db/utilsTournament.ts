@@ -1,10 +1,11 @@
 import { getDb } from './db';
 import type { RunResult } from 'better-sqlite3';
-import { TournamentRow, UserRow } from './types';
-import { Tournament, User } from '../domain/interfaces';
+import { AdvanceTournamentOutcome, TournamentRow, UserRow } from './types';
+import { Match, Tournament, User } from '../domain/interfaces';
 import { ValidTournamentSize, VALID_TOURNAMENT_SIZES, TournamentStatus } from '../domain/constants';
 import { getUserByID, rowToUser } from './utilsUser';
-import { generateRoundOneMatches } from './utilsTournamentHelpers';
+import { finishTournament, generateNextRoundMatches, generateRoundOneMatches } from './utilsTournamentHelpers';
+import { getMatchesByTournament } from './utilsMatches';
 
 // ============================================================================
 // MAPPERS
@@ -41,6 +42,16 @@ export const canStartTournament = (tournamentId: number): boolean => {
 	}
 	const playerCount = getTournamentPlayerCount(tournamentId);
 	return playerCount === tournament.size;
+}
+
+export const isRoundFinished = (roundMatches: Match[]): boolean => {
+	if (roundMatches.length === 0) {
+		return false;
+	}
+	if (roundMatches.some(match => !match.winner_id)) {
+		return false;
+	}
+	return true;
 }
 
 // ============================================================================
@@ -232,12 +243,39 @@ export const startTournament = (tournamentId: number): Tournament => {
 	}
 
 	// Fetch and return updated tournament
-	const updatedTournament = getTournamentByID(tournamentId);
+	const updatedTournament: Tournament | null = getTournamentByID(tournamentId);
 	if (!updatedTournament) {
 		throw new Error('Failed to fetch updated tournament');
 	}
 
 	return updatedTournament;
+}
+
+export const advanceTournament = (tournamentId: number): AdvanceTournamentOutcome => {
+	const tournament: Tournament | null = getTournamentByID(tournamentId);
+
+	if (!tournament) {
+		throw new Error(`Tournament with ID ${tournamentId} not found`);
+	}
+	if (tournament.status !== 'in_progress') {
+		return { kind: 'noop', tournament, reason: `Status is ${tournament.status}` };
+	}
+	const allMatches: Match[] = getMatchesByTournament(tournamentId);
+	if (allMatches.length === 0) {
+		throw new Error('No matches found; round one should have been generated already');
+	}
+	let currentRound = 0;
+	for (const match of allMatches) {
+		const round = match.round ?? 0;
+		if (round > currentRound) {
+			currentRound = round;
+		}
+	}
+	const numberOfRounds: number = tournament.rounds;
+	if (currentRound === numberOfRounds) {
+		return finishTournament(tournamentId, currentRound);
+	}
+	return generateNextRoundMatches(tournamentId, currentRound);
 }
 
 // ============================================================================

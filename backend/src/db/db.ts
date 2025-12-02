@@ -20,7 +20,7 @@ export function getDb(): BetterSqlite3Database {
 				name TEXT NOT NULL,
 				status TEXT DEFAULT 'open',
 				size INTEGER NOT NULL CHECK (size IN (4, 8)),
-				rounds INTEGER,
+				rounds INTEGER NOT NULL,
 				created_at TEXT DEFAULT CURRENT_TIMESTAMP
 			);
 		`);

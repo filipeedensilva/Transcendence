@@ -5,7 +5,7 @@ export interface Tournament {
 	name: string;
 	status: TournamentStatus;
 	size: ValidTournamentSize;
-	rounds: number | null;
+	rounds: number;
 	players: User[];
 	created_at: string;
 }
