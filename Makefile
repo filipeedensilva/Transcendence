@@ -4,6 +4,8 @@
 DOCKER_COMPOSE	:= docker-compose.yml
 PROJECT_NAME	:= transcendence
 SQLITE_DIR		:= ./backend/sqlite
+DATABASE_DIR	:= ./backend/sqlite/db
+AVATARS_DIR		:= ./backend/sqlite/avatars
 
 COMPOSE := docker compose -p $(PROJECT_NAME) -f $(DOCKER_COMPOSE)
 
@@ -16,6 +18,8 @@ COMPOSE := docker compose -p $(PROJECT_NAME) -f $(DOCKER_COMPOSE)
 # Bring up the stack (ensure certs exist first)
 up: certs
 	@mkdir -p $(SQLITE_DIR)
+	@mkdir -p $(DATABASE_DIR)
+	@mkdir -p $(AVATARS_DIR)
 	$(COMPOSE) up -d --build
 
 down:
@@ -88,6 +92,17 @@ fclean: clean
 re: clean up
 
 # -----------------------------
+# Database utilities
+# -----------------------------
+# Recreate SQLite database: stop backend, delete DB files, start backend
+database:
+	$(COMPOSE) stop backend || true
+	rm -rf $(DATABASE_DIR)
+	mkdir -p $(DATABASE_DIR)
+	$(COMPOSE) up -d --build backend
+	@echo "→ Database recreated. Tail backend logs with: make logs/backend"
+
+# -----------------------------
 # Help
 # -----------------------------
 help:
@@ -107,6 +122,7 @@ help:
 	@echo "  clean         Down & remove built images (keeps volumes)"
 	@echo "  fclean        Clean & remove SQLite Directory"
 	@echo "  re            Clean & Up"
+	@echo "  database      Recreate SQLite DB (restart backend only)"
 	@echo ""
 	@echo "Variables:"
 	@echo "  DOCKER_COMPOSE=$(DOCKER_COMPOSE)"

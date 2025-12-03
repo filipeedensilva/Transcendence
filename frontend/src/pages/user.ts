@@ -4,6 +4,7 @@ import { BrandBox } from '@/ui/brand'
 import { getMyFullProfile, updateMyAlias } from '@/api'
 import { messageKeyTranslator } from '@/i18n'
 import { User } from '@/domain/types'
+import { createFriendsSection } from '@/pages/friends'
 
 export type UserDeps = {
   user: User | null
@@ -66,7 +67,6 @@ export function UserPageView(deps: UserDeps): HTMLElement {
   const aliasText = document.createElement('div')
   aliasText.className = 'text-2xl font-bold break-all'
   aliasText.textContent = deps.user?.username ?? 'PlayerOne'
-
   const editAliasBtn = iconButton('✎', messageKeyTranslator('USER_ALIAS_EDIT_BUTTON'), {
     style: 'ghost',
     width: 'sm',
@@ -78,6 +78,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
   // We'll fill this from /users/me/full
   let currentUsername: string = deps.user?.username ?? 'PlayerOne';
   let currentAlias: string | null = deps.user?.alias ?? null;
+  let currentUserId: number = deps.user?.user_id ?? -1;
 
   function applyAliasDisplay() {
     aliasText.textContent = currentAlias
@@ -213,8 +214,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
       alert(messageKeyTranslator('USER_PASSWORD_MISMATCH_ERROR'))
       return
     }
-    // TODO: real backend call
-    alert(messageKeyTranslator('USER_PASSWORD_UPDATED_MOCK'))
+        // TODO: real backend call
     ;(cur.querySelector('input') as HTMLInputElement).value = ''
     ;(n1.querySelector('input') as HTMLInputElement).value = ''
     ;(n2.querySelector('input') as HTMLInputElement).value = ''
@@ -261,7 +261,8 @@ export function UserPageView(deps: UserDeps): HTMLElement {
     delCard.classList.toggle('hidden')
   })
 
-  // ------------------ Friends (REAL, from backend) ------------------
+  // ------------------ Friends (separate module) ------------------
+  const friendsCard = createFriendsSection({ getCurrentUserId: () => currentUserId })
 
   // ---------------- Full history (REAL, from backend) ----------------
   const histCard = Card()
@@ -303,6 +304,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 
       // Hydrate alias/username from backend (JWT in /auth/me may be stale)
       currentUsername = profile.user.username
+      currentUserId = profile.user.user_id
       // Some typings allow undefined; normalize to null when empty
       currentAlias = (profile.user as any).alias ? (profile.user as any).alias : null
       applyAliasDisplay()
@@ -363,7 +365,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
   }
 
   // ---------------- Assemble ----------------
-  root.append(brand, profileCard, pwCard, delCard, histCard)
+  root.append(brand, profileCard, pwCard, delCard, friendsCard, histCard)
   return root
 }
 

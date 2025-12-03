@@ -1,6 +1,5 @@
 // Centralized validation utilities for auth flows
 import { messageKeyTranslator } from '@/i18n'
-import { MESSAGES } from './messages'
 
 
 // Regex & constraints

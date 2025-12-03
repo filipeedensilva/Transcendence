@@ -107,7 +107,7 @@ function render() {
     case 'login':
       el = LoginView({
         onNavigate: (v: AuthView) => navigate(v),
-        onAuthenticated: (user: User) => {
+        onAuthenticated: (user: User | null) => {
           // backend confirmed normal login
           currentUser = user
           navigate('dashboard')
@@ -118,7 +118,7 @@ function render() {
     case 'signup':
       el = SignupView({
         onNavigate: (v: AuthView) => navigate(v),
-        onAuthenticated: (user: User) => {
+        onAuthenticated: (user: User | null) => {
           // backend confirmed signup and created a user
           currentUser = user
           navigate('dashboard')
@@ -214,7 +214,7 @@ function render() {
     default:
       el = LoginView({
         onNavigate: (v: AuthView) => navigate(v),
-        onAuthenticated: (user: User) => {
+        onAuthenticated: (user: User | null) => {
           currentUser = user
           navigate('dashboard')
         },

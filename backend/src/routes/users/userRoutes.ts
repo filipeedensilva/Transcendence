@@ -47,8 +47,25 @@ const getCurrentUserOpts = (app: FastifyInstance): RouteOptions => ({
 	method: 'GET',
 	url: '/auth/me',
 	preHandler: [app.jwtAuth],
-	schema: { response: { 200: { $ref: 'CurrentUserResponse#' } } },
-	handler: (req, reply) => reply.send({ status: 'ok', user: req.user })
+	schema: {
+		response: {
+			200: { $ref: 'CurrentUserResponse#' },
+			401: { $ref: 'ErrorResponse#' },
+			404: { $ref: 'ErrorResponse#' },
+		},
+	},
+	handler: (req: FastifyRequest, reply: FastifyReply) => {
+		const userId = (req as any)?.user?.user_id;
+		if (!userId) {
+			return reply.code(401).send({ status: 'error', message: 'Unauthorized' });
+		}
+
+		const user = getUserByID(Number(userId));
+		if (!user) {
+			return reply.code(404).send({ status: 'error', message: 'User not found' });
+		}
+		return reply.send({ status: 'ok', user });
+	}
 });
 
 const getUserFullProfileOpts = (app: FastifyInstance): RouteOptions => ({
@@ -66,7 +83,7 @@ const getUserFullProfileOpts = (app: FastifyInstance): RouteOptions => ({
 		// jwtAuth already decoded the JWT; your colleague uses req.user in /auth/me
 		const authUser = (req as any).user as { user_id: number } | undefined;
 		if (!authUser) {
-		return reply.code(401).send({ status: 'error', message: 'Unauthorized' });
+			return reply.code(401).send({ status: 'error', message: 'Unauthorized' });
 		}
 
 		const data = getUserFullProfile(authUser.user_id);
