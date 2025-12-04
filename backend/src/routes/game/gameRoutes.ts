@@ -61,7 +61,7 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 					let lobby = getLobby(lobbyCode);
 					
 					if (lobby){
-						lobby.startCountdown();
+						lobby.tournamentFlow();
 						active = 'isPlaying';
 					}
 				}
@@ -73,10 +73,10 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 			console.log('👋 Client disconnected: ', username);
 			console.log('Client is host of lobby: ', getLobby(lobbyCode)?.isHost(username))
 			clearInterval(pingInterval);
-			if (active === 'isInWaitingLobby' && getLobby(lobbyCode)?.isHost(username)) {
+			if ((active === 'isInWaitingLobby' || active === 'insideTournamentNotPlaying') && getLobby(lobbyCode)?.isHost(username)) {
 				getLobby(lobbyCode)?.destroyLobby();
-			} else {
-				getLobby(lobbyCode)?.removePlayer(userId);
+			} else if (lobbyCode) {
+				getLobby(lobbyCode)!.players[userId]!.disconnected = true;
 				getLobby(lobbyCode)?.ifNoPlayersDestroyLobby();
 			}
 		});

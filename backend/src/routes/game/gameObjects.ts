@@ -117,7 +117,15 @@ export class Game {
 			updateMatchResult(this.matchId, winner.userId, this.leftPaddle.score, this.rightPaddle.score);
 			this.socketPlayer1.send(JSON.stringify({ matchFinished: true }));
 			this.socketPlayer2.send(JSON.stringify({ matchFinished: true }));
-			this.closeGame();
+			this.closeGame(undefined);
+		} else if (!this.lobby.playerInGame(this.player1)) {
+			const winner = this.player2;
+			updateMatchResult(this.matchId, winner.userId, 0, 3);
+			this.closeGame(1);
+		} else if (!this.lobby.playerInGame(this.player2)) {
+			const winner = this.player1;
+			updateMatchResult(this.matchId, winner.userId, 3, 0);
+			this.closeGame(2);
 		}
 	}
 
@@ -154,9 +162,18 @@ export class Game {
 		}
 	}
 
-	closeGame() {
+	closeGame(playerDisconnected: number | undefined) {
 		clearInterval(this.frameCalculationInterval);
-		this.lobby.goToBracketsPageFor2PlayerSockets(this.socketPlayer1, this.socketPlayer2);
+		if (playerDisconnected === undefined) {
+			this.lobby.goToBrackets(false, this.player1, false);
+			this.lobby.goToBrackets(false, this.player2, false);
+		} else if (playerDisconnected === 1) {
+			this.lobby.goToBrackets(false, this.player1, false);
+			this.lobby.goToBrackets(false, this.player2, true);
+		} else if (playerDisconnected === 2) {
+			this.lobby.goToBrackets(false, this.player1, true);
+			this.lobby.goToBrackets(false, this.player2, false);
+		}
 		this.lobby.broadcastTournamentState();
 		this.lobby.startNextRound();
 	}

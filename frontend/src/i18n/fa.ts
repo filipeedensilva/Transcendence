@@ -149,6 +149,9 @@ export const fa: Messages = {
   TOURNAMENT_BRACKET: "جدول رده‌بندی مسابقات",
   STARTING: "شروع…",
 
+  //Game
+  ALERT_OTHER_DISCONNECTED_WON_AUTOMATICALLY: "حریف ارتباطش را قطع کرد. شما به طور خودکار این مسابقه را بردید! به صفحه براکت‌ها می‌رویم...",
+
   // --- User page ---
   USER_AVATAR_ALT: "آواتار کاربر",
   USER_AVATAR_CHANGE: "تغییر آواتار",

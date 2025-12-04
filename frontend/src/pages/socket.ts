@@ -141,7 +141,12 @@ export function activeLobby() {
                 });
                 window.dispatchEvent(tourEvent);
             } else if (parsedMessage.goToBracketsPage !== undefined){
-                window.dispatchEvent(new CustomEvent('go-to-brackets'));
+                if(parsedMessage.otherDisconnected === false && parsedMessage.showHost === true)
+                    window.dispatchEvent(new CustomEvent('go-to-brackets-host'));
+                else if (parsedMessage.otherDisconnected === false && parsedMessage.showHost === false)
+                    window.dispatchEvent(new CustomEvent('go-to-brackets'))
+                else if (parsedMessage.otherDisconnected === true)
+                    window.dispatchEvent(new CustomEvent('go-to-brackets-other-disconnected'));
             } else if (parsedMessage.type === 'match-countdown') {
                 const event = new CustomEvent('match-countdown', { 
                     detail: parsedMessage.seconds 

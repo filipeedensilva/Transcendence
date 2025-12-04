@@ -153,6 +153,9 @@ export const pt: Messages = {
   FINALS: "Finais",
   TOURNAMENT_BRACKET: "Diagrama do torneio",
   STARTING: "Começando…",
+  
+  //Game
+  ALERT_OTHER_DISCONNECTED_WON_AUTOMATICALLY: "O adversário desconectou-se. Ganhou a partida automaticamente! Será redirecionado para o diagrama do torneio…",
 
   // User: avatar & alias
   USER_AVATAR_ALT: 'Avatar do utilizador',

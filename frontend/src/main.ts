@@ -8,7 +8,7 @@ import { LobbyView } from '@/pages/lobby'
 import { GuestDashboardView } from '@/pages/guestDashboard'
 import type { User } from '@/domain/types'
 import { AppFooter } from '@/ui/app_footer'
-import { closeSocket, isSocketOpen, isHost, playerLeftWithButton } from './pages/socket'
+import { closeSocket, isSocketOpen, isHost, playerLeftWithButton, notHost } from './pages/socket'
 import { messageKeyTranslator } from './i18n'
 import { TournamentView } from './pages/tournamentBrackets'
 
@@ -297,11 +297,21 @@ window.addEventListener('popstate', async (e) => { // Mark as async to allow fet
     }
   }
 
+
+
   // 2. Standard Navigation Logic
   if (v !== current) {
-    if (current === 'lobby' || current === 'game') {
-      closeSocket();
-      playerLeftWithButton();
+    if (current === 'lobby' || current === 'game' || current === 'tournamentBrackets') {
+      const confirmed = isHost() ? confirm(messageKeyTranslator('LOBBY_ALERT_DESTROY')) : confirm(messageKeyTranslator('LOBBY_ALERT_LEAVE'));
+      if (confirmed) {
+        closeSocket();
+        playerLeftWithButton();
+        history.replaceState({ view: 'dashboard' }, '', '/dashboard');
+      } else {
+        const viewToGo = '/' + current
+        history.pushState({ view: current }, '', viewToGo);
+        return;
+      }
     }
     current = v
     render()
@@ -384,8 +394,21 @@ window.addEventListener('starting-matches', () => {
 });
 
 window.addEventListener('go-to-brackets', (e) => {
+  notHost();
   navigate('tournamentBrackets');
 });
+
+window.addEventListener('go-to-brackets-host', (e) => {
+  isHost();
+  navigate('tournamentBrackets');
+});
+
+window.addEventListener('go-to-brackets-other-disconnected', (e) => {
+  alert(messageKeyTranslator('ALERT_OTHER_DISCONNECTED_WON_AUTOMATICALLY'));
+  notHost();
+  navigate('tournamentBrackets');
+});
+
 
 
 window.addEventListener('tournament-update', (e) => {

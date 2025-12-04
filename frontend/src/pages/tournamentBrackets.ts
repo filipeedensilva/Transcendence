@@ -34,13 +34,9 @@ export function TournamentView(): HTMLElement {
   root.className = 'mx-auto w-[min(98vw,1200px)] flex flex-col items-center gap-6 pb-10'
 
   // --- Header ---
-  // Back button to return to dashboard
-  const backBtn = iconButton('←', 'Back', { style: 'ghost' })
-  backBtn.classList.add('self-start', 'mb-[-3rem]', 'relative', 'z-10')
-  backBtn.addEventListener('click', () => navigate('dashboard'))
 
   const header = BrandBox({ subtitle: messageKeyTranslator('TOURNAMENT_BRACKET') })
-  root.append(backBtn, header)
+  root.append(header)
 
   if (isHost()) {
     const startBtn = document.createElement('button')

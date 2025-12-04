@@ -17,9 +17,13 @@ export class Lobby {
 	games: Game.Game[] = [];
 	maxScore: 5 | 7 | 10 = 5;
 	difficulty: "easy" | "medium" | "hard" = "easy";
-	roundMatches: Match[][] = [];
-	rounds = 0;
+	roundMatches: Match[] = [];
+	amountOfRoundMatches = 0;
+	matchesFinished = 0;
+	currentRound = 1;
 	roundsFinished = 0;
+	roundsOfLobby = 0;
+	roundsPlayed = 0;
 
 	constructor(lobbyCode: string) {
 		this.lobbyCode = lobbyCode;
@@ -85,24 +89,28 @@ export class Lobby {
 		}
 	}
 
-	broadcastGoToBracketsPage() {
+	broadcastGoToBracketsPage(showHost: boolean) {
 		if (!this.tournament) return;
 
-		for (const player of Object.values(this.players)) {
-			if (player.socket.readyState === 1) {
-				player.socket.send(JSON.stringify({ goToBracketsPage: true }));
+		if (showHost) {
+			for (const player of Object.values(this.players)) {
+				if (player.isHost)
+					this.goToBrackets(true, player, false);
+				else
+					this.goToBrackets(false, player, false);
+			}
+		} else {
+			for (const player of Object.values(this.players)) {
+				this.goToBrackets(false, player, false);
 			}
 		}
 	}
 
-	goToBracketsPageFor2PlayerSockets(playerSocket1: WebSocket, playerSocket2: WebSocket) {
+	goToBrackets(showHost: boolean, player: WebSocket, otherDisconnected: boolean) {
 		if (!this.tournament) return;
 
-		if (playerSocket1.readyState === 1) {
-			playerSocket1.send(JSON.stringify({ goToBracketsPage: true }));
-		}
-		if (playerSocket2.readyState === 1) {
-			playerSocket2.send(JSON.stringify({ goToBracketsPage: true }));
+		if (player.socket.readyState === 1) {
+			player.socket.send(JSON.stringify({ goToBracketsPage: true, otherDisconnected, showHost }));
 		}
 	}
 
@@ -136,21 +144,23 @@ export class Lobby {
 		const tournamentSize = Object.keys(this.players).length;
 		if (isValidTournamentSize(tournamentSize)) {
 			this.tournament = createTournament(this.lobbyCode, tournamentSize);
+			this.roundsOfLobby = Math.log2(Object.keys(this.players).length);
 			if (this.tournament != undefined)
 				//Now we need to add all the users to the tournament
 				for (const player of Object.values(this.players)) {
 					addUserToTournament(this.tournament.tournament_id, player.userId);
 				}
-			startTournament(this.tournament.tournament_id);
-			this.roundMatches?.push(getMatchesByRound(this.tournament.tournament_id, 1));
-			this.rounds = Object.keys(this.roundMatches).length;
-			this.broadcastGoToBracketsPage();
+			startTournament(this.tournament.tournament_id); // Start tournament in the database
+			this.roundMatches = getMatchesByRound(this.tournament.tournament_id, 1);
+			this.amountOfRoundMatches = Object.keys(this.roundMatches).length;
+			this.broadcastGoToBracketsPage(true);
 			this.broadcastTournamentState();
 			return true;
 		}
 
 		return tournamentSize;
 	}
+
 	startCountdown() {
 		const payload = JSON.stringify({ type: 'match-countdown', seconds: 3 });
 		for (const player of Object.values(this.players)) {
@@ -166,34 +176,49 @@ export class Lobby {
 
 	startMatches() {
 		console.log("Starting matches…")
-		if (this.roundMatches && this.roundMatches[0]) {
-			for (let i = 0; i < this.roundMatches[0].length; i++) {
+		if (this.roundMatches) {
+			for (let i = 0; i < this.roundMatches.length; i++) {
 				//For each existing match, we need to create a new game. That game must know the 2 sockets
 				// that are associated with it.
-				console.log("Player 1: ", this.roundMatches[0][i]?.player1_id, " | Player 2: ", this.roundMatches[0][i]?.player2_id)
-				let player1Id = this.roundMatches[0][i]?.player1_id;
-				let player2Id = this.roundMatches[0][i]?.player2_id;
+				console.log("Player 1: ", this.roundMatches[i]?.player1_id, " | Player 2: ", this.roundMatches[i]?.player2_id)
+				let player1Id = this.roundMatches[i]?.player1_id;
+				let player2Id = this.roundMatches[i]?.player2_id;
 				if (player1Id != undefined && player2Id != undefined && this.players[player1Id] != undefined && this.players[player2Id] != undefined) {
-					this.games.push(new Game.Game(this, this.players[player1Id], this.players[player2Id], this.roundMatches[0][i]!.match_id));
+					this.games.push(new Game.Game(this, this.players[player1Id], this.players[player2Id], this.roundMatches[i]!.match_id));
 				}
 			}
 		}
 	}
 
 	startNextRound() {
-		this.roundsFinished++;
-		if (this.roundsFinished !== this.rounds)
+		this.matchesFinished++;
+		if (this.matchesFinished !== this.amountOfRoundMatches)
 			return;
 		//Logics of starting next match
-		this.roundsFinished = 0;
+		this.matchesFinished = 0;
 		advanceTournament(this.tournament!.tournament_id);
+		this.currentRound++;
+		this.roundsPlayed++;
+		this.roundMatches = getMatchesByRound(this.tournament!.tournament_id, this.currentRound);
+		this.amountOfRoundMatches = Object.keys(this.roundMatches).length;
 		this.broadcastTournamentState();
+		if (this.roundsPlayed !== this.roundsOfLobby)
+			this.tournamentFlow();
 	}
 
 	ifNoPlayersDestroyLobby() {
 		if (Object.keys(this.players).length == 0) {
 			delete activeLobbies[this.lobbyCode];
 		}
+	}
+
+	playerInGame(player: Player): boolean {
+		return !this.players[player.userId]?.disconnected
+
+	}
+
+	tournamentFlow() {
+		this.startCountdown();
 	}
 }
 
@@ -202,6 +227,7 @@ export class Player {
 	socket: WebSocket;
 	userId: number;
 	isHost: boolean;
+	disconnected: boolean = false;
 
 	constructor(username: string, userId: number, socket: WebSocket, isHost: boolean) {
 		this.username = username;
