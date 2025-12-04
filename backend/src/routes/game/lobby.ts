@@ -1,5 +1,5 @@
 import { getMatchesByRound } from '../../db/utilsMatches';
-import { addUserToTournament, createTournament, isValidTournamentSize, startTournament } from '../../db/utilsTournament';
+import { addUserToTournament, advanceTournament, createTournament, isValidTournamentSize, startTournament } from '../../db/utilsTournament';
 import { Match, Tournament } from '../../domain/interfaces';
 import * as Game from './gameObjects'
 import { getMatchesByTournament } from '../../db/utilsMatches';
@@ -18,6 +18,8 @@ export class Lobby {
 	maxScore: 5 | 7 | 10 = 5;
 	difficulty: "easy" | "medium" | "hard" = "easy";
 	roundMatches: Match[][] = [];
+	rounds = 0;
+	roundsFinished = 0;
 
 	constructor(lobbyCode: string) {
 		this.lobbyCode = lobbyCode;
@@ -83,6 +85,49 @@ export class Lobby {
 		}
 	}
 
+	broadcastGoToBracketsPage() {
+		if (!this.tournament) return;
+
+		for (const player of Object.values(this.players)) {
+			if (player.socket.readyState === 1) {
+				player.socket.send(JSON.stringify({ goToBracketsPage: true }));
+			}
+		}
+	}
+
+	goToBracketsPageFor2PlayerSockets(playerSocket1: WebSocket, playerSocket2: WebSocket) {
+		if (!this.tournament) return;
+
+		if (playerSocket1.readyState === 1) {
+			playerSocket1.send(JSON.stringify({ goToBracketsPage: true }));
+		}
+		if (playerSocket2.readyState === 1) {
+			playerSocket2.send(JSON.stringify({ goToBracketsPage: true }));
+		}
+	}
+
+	sendTournamentStateTo2PlayerSockets(playerSocket1: WebSocket, playerSocket2: WebSocket) {
+		if (!this.tournament) return;
+
+		// Fetch latest data from DB
+		const matches = getMatchesByTournament(this.tournament.tournament_id);
+		const players = getTournamentUsers(this.tournament.tournament_id);
+
+		const payload = JSON.stringify({
+			type: 'tournament-update',
+			tournament: this.tournament,
+			matches: matches,
+			players: players
+		});
+		if (playerSocket1.readyState === 1) {
+			playerSocket1.send(payload);
+		}
+		if (playerSocket2.readyState === 1) {
+			playerSocket2.send(payload);
+		}
+
+	}
+
 	/* 	The lobby knows all the players, and each Player object has its socket stored within him
 		Therefore, once we start the tournament, we just need to know what player is in which game,
 		and then send the information.
@@ -98,16 +143,30 @@ export class Lobby {
 				}
 			startTournament(this.tournament.tournament_id);
 			this.roundMatches?.push(getMatchesByRound(this.tournament.tournament_id, 1));
+			this.rounds = Object.keys(this.roundMatches).length;
+			this.broadcastGoToBracketsPage();
 			this.broadcastTournamentState();
 			return true;
 		}
 
 		return tournamentSize;
 	}
+	startCountdown() {
+		const payload = JSON.stringify({ type: 'match-countdown', seconds: 3 });
+		for (const player of Object.values(this.players)) {
+			if (player.socket.readyState === 1) {
+				player.socket.send(payload);
+			}
+		}
+
+		setTimeout(() => {
+			this.startMatches();
+		}, 3000);
+	}
 
 	startMatches() {
 		console.log("Starting matches…")
-		if(this.roundMatches && this.roundMatches[0]){
+		if (this.roundMatches && this.roundMatches[0]) {
 			for (let i = 0; i < this.roundMatches[0].length; i++) {
 				//For each existing match, we need to create a new game. That game must know the 2 sockets
 				// that are associated with it.
@@ -115,11 +174,20 @@ export class Lobby {
 				let player1Id = this.roundMatches[0][i]?.player1_id;
 				let player2Id = this.roundMatches[0][i]?.player2_id;
 				if (player1Id != undefined && player2Id != undefined && this.players[player1Id] != undefined && this.players[player2Id] != undefined) {
-					this.games.push(new Game.Game(this.players[player1Id], this.players[player2Id], this.maxScore, this.difficulty));
+					this.games.push(new Game.Game(this, this.players[player1Id], this.players[player2Id], this.roundMatches[0][i]!.match_id));
 				}
 			}
-
 		}
+	}
+
+	startNextRound() {
+		this.roundsFinished++;
+		if (this.roundsFinished !== this.rounds)
+			return;
+		//Logics of starting next match
+		this.roundsFinished = 0;
+		advanceTournament(this.tournament!.tournament_id);
+		this.broadcastTournamentState();
 	}
 
 	ifNoPlayersDestroyLobby() {

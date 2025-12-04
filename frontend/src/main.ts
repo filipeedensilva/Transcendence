@@ -142,52 +142,52 @@ function render() {
       break
 
 
-	case 'guestDashboard': {
-	  const guestAlias = localStorage.getItem('guestAlias')?.trim()
+    case 'guestDashboard': {
+      const guestAlias = localStorage.getItem('guestAlias')?.trim()
 
-	  // If there is no guest alias, user didn't go through the guest flow
-	  if (!guestAlias) {
-	    navigate('login')
-	    return
-	  }
+      // If there is no guest alias, user didn't go through the guest flow
+      if (!guestAlias) {
+        navigate('login')
+        return
+      }
 
-	  el = GuestDashboardView({
-	    alias: guestAlias,
-	    onBackToLogin: () => {
-	      currentUser = null
-	      // optional: clear alias if you don't want it remembered
-	      // localStorage.removeItem('guestAlias')
-	      navigate('login')
-	    },
-	  })
-	  break
-	}
+      el = GuestDashboardView({
+        alias: guestAlias,
+        onBackToLogin: () => {
+          currentUser = null
+          // optional: clear alias if you don't want it remembered
+          // localStorage.removeItem('guestAlias')
+          navigate('login')
+        },
+      })
+      break
+    }
 
 
     case 'dashboard':
       el = DashboardView({
-		    user: currentUser,
-				onUserChanged: async () => {
-					await refreshUser();
-					render();
-				},
-				onCreateLobby: (lobbyCode) => {
-					console.log('Entered Lobby ', lobbyCode)
-					navigate('lobby', `code=${lobbyCode}`)
-				},
-			})
-			break
+        user: currentUser,
+        onUserChanged: async () => {
+          await refreshUser();
+          render();
+        },
+        onCreateLobby: (lobbyCode) => {
+          console.log('Entered Lobby ', lobbyCode)
+          navigate('lobby', `code=${lobbyCode}`)
+        },
+      })
+      break
 
-		case 'me':
-			el = UserPageView({
-				user: currentUser
-			})
-			break
+    case 'me':
+      el = UserPageView({
+        user: currentUser
+      })
+      break
 
     case 'lobby':
       if (!isSocketOpen()) {
-          navigate('dashboard');
-          return;
+        navigate('dashboard');
+        return;
       }
       params = new URLSearchParams(window.location.search)
       codeFromUrl = params.get('code')
@@ -383,17 +383,16 @@ window.addEventListener('starting-matches', () => {
   navigate('game');
 });
 
+window.addEventListener('go-to-brackets', (e) => {
+  navigate('tournamentBrackets');
+});
+
 
 window.addEventListener('tournament-update', (e) => {
   const data = (e as CustomEvent).detail;
-
-  // 1. Ensure we are on the correct page (Synchronous render)
-  navigate('tournamentBrackets');
-
-  // 2. Dispatch the specific event that the view is waiting for
-  // Since navigate() is synchronous, the view is now in the DOM and listening.
   const infoEvent = new CustomEvent('tournament-info', {
-      detail: data
+    detail: data
   });
-  window.dispatchEvent(infoEvent);
+  if (current === 'tournamentBrackets')
+    window.dispatchEvent(infoEvent);
 });

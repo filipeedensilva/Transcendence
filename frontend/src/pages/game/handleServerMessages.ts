@@ -17,3 +17,7 @@ export function parseMessage(message: string) {
 	obj.leftPaddle.score = parsedMessage.leftPaddle.score;
 	obj.rightPaddle.score = parsedMessage.rightPaddle.score;
 }
+
+export function gameReset(state: boolean){
+	obj.gameIsResetting(state);
+}

@@ -9,12 +9,17 @@ const rightFaceNormal = new BABYLON.Vector3(1, 0, 0);
 const bottomFaceNormal = new BABYLON.Vector3(0, -1, 0);
 let framesTouching = 0;
 
+export let gameResetting = false;
+
 export let ballLeft: "left" | "right" | null = null;
 
 export function setBallLeft(value: "left" | "right" | null){
 	ballLeft = value;
 }
 
+export function gameIsResetting(state: boolean){
+	gameResetting = state;
+}
 
 /**
  * Tolerance used to avoid that an intersection is not seen because the two meshes didn't cross the same exact point

@@ -49,12 +49,11 @@ export function TournamentView(): HTMLElement {
     startBtn.textContent = 'Start Next Match ▶'
 
     startBtn.onclick = () => {
-      // Prevent double-clicking
+      // Lock the button
       startBtn.disabled = true
       startBtn.classList.add('opacity-50', 'cursor-not-allowed')
-      startBtn.textContent = messageKeyTranslator('STARTING')
 
-      // Send signal to backend
+      startBtn.textContent = messageKeyTranslator('STARTING')
       sendMessageToServer(JSON.stringify({ matchesStarted: true }))
     }
 
@@ -82,10 +81,18 @@ export function TournamentView(): HTMLElement {
   // Listen for socket updates
   window.addEventListener('tournament-info', onUpdate)
 
+  const onCountdown = (e: Event) => {
+    const seconds = (e as CustomEvent).detail;
+    runCountdown(seconds, () => { });
+  }
+
+  window.addEventListener('match-countdown', onCountdown)
+
   // Cleanup when view is removed
   const cleanupObserver = new MutationObserver(() => {
     if (!document.body.contains(root)) {
       window.removeEventListener('tournament-info', onUpdate)
+      window.removeEventListener('match-countdown', onCountdown) // Remove this too
       cleanupObserver.disconnect()
     }
   })
@@ -216,4 +223,58 @@ function getRoundName(r: number, total: number): string {
   if (r === total) return messageKeyTranslator('FINALS')
   if (r === total - 1) return messageKeyTranslator('SEMI_FINALS')
   return `Round ${r}`
+}
+
+// --- Countdown Helper ---
+
+function createCountdownCard(initialValue: number): HTMLElement & { update: (n: number) => void } {
+  const card = document.createElement('div')
+
+  // Updated CSS: Centered at the bottom, slightly larger shadow for visibility
+  card.className =
+    'fixed bottom-20 left-1/2 -translate-x-1/2 z-50 ' +   // Position: Bottom Center
+    'card p-8 w-72 bg-slate-900/95 backdrop-blur-md border border-brand/60 ' +
+    'shadow-[0_0_40px_rgba(245,158,11,0.3)] ' +           // Stronger glow
+    'flex flex-col items-center gap-4 animate-pulse rounded-2xl'
+
+  const label = document.createElement('div')
+  label.className = 'text-sm uppercase tracking-[0.2em] text-brand font-bold'
+  label.textContent = 'Match starting in'
+
+  const number = document.createElement('div')
+  number.className = 'text-8xl font-logo text-white drop-shadow-2xl leading-none'
+  number.textContent = String(initialValue)
+
+  card.append(label, number)
+
+    // Attach helper method
+    ; (card as any).update = (n: number) => {
+      number.textContent = String(n)
+    }
+
+  // Cast to unknown first to satisfy TypeScript constraints
+  return card as unknown as HTMLElement & { update: (n: number) => void }
+}
+
+function runCountdown(seconds: number, onComplete: () => void) {
+  const countdownEl = createCountdownCard(seconds)
+  document.body.appendChild(countdownEl)
+
+  let remaining = seconds
+
+  const intervalId = setInterval(() => {
+    remaining--
+    if (remaining > 0) {
+      countdownEl.update(remaining)
+    } else {
+      clearInterval(intervalId)
+      countdownEl.remove()
+      onComplete()
+    }
+  }, 1000)
+
+  window.addEventListener('starting-matches', () => {
+    clearInterval(intervalId);
+    countdownEl.remove();
+  }, { once: true });
 }

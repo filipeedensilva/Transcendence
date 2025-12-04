@@ -113,32 +113,47 @@ export function activeLobby() {
                 lobbyDestroyed = true;
                 closeSocket();
                 window.dispatchEvent(new Event('lobby-closed'));
-            } else if (parsedMessage.playerList) {
+            } else if (parsedMessage.playerList !== undefined) {
                 lobbyState.players = parsedMessage.playerList;
                 const updateEvent = new CustomEvent('lobby-players-updated', {
                     detail: parsedMessage.playerList
                 });
                 window.dispatchEvent(updateEvent);
-            } else if (parsedMessage.ball || parsedMessage.leftPaddle) {
+            } else if (parsedMessage.ball !== undefined || parsedMessage.leftPaddle !== undefined) {
                 const gameEvent = new CustomEvent('game-update', {
                     detail: event.data
                 });
                 window.dispatchEvent(gameEvent);
             } else if (parsedMessage.type === 'ping') {
 
-            } else if (parsedMessage.matchStarted && parsedMessage.matchStarted === true) {
+            } else if (parsedMessage.matchStarted !== undefined && parsedMessage.matchStarted === true) {
                 window.dispatchEvent(new Event('starting-matches'));
                 tournamentIsRunning = true;
                 gameIsRunning = true;
-            } else if (parsedMessage.matchFinished && parsedMessage.matchFinished === true) {
+            } else if (parsedMessage.matchFinished !== undefined && parsedMessage.matchFinished === true) {
                 gameIsRunning = false;
-            } else if (parsedMessage.invalidNumberOfPlayers) {
+                window.dispatchEvent(new CustomEvent('go-to-brackets'));
+            } else if (parsedMessage.invalidNumberOfPlayers !== undefined) {
                 alert(messageKeyTranslator('LOBBY_ALERT_INVALID_PLAYER_NUMBER'))
             } else if (parsedMessage.type === 'tournament-update') {
                 const tourEvent = new CustomEvent('tournament-update', {
                     detail: parsedMessage // { tournament, matches, players }
                 });
                 window.dispatchEvent(tourEvent);
+            } else if (parsedMessage.goToBracketsPage !== undefined){
+                window.dispatchEvent(new CustomEvent('go-to-brackets'));
+            } else if (parsedMessage.type === 'match-countdown') {
+                const event = new CustomEvent('match-countdown', { 
+                    detail: parsedMessage.seconds 
+                });
+                window.dispatchEvent(event);
+            
+            } else if (parsedMessage.resetting !== undefined){
+                if(parsedMessage.resetting === true){
+                    window.dispatchEvent(new CustomEvent('game-reset'));
+                } else {
+                    window.dispatchEvent(new CustomEvent('game-stop-resetting'));
+                }
             }
         } catch (e) { console.error(e) }
     }

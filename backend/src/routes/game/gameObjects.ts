@@ -1,4 +1,5 @@
-import { Player } from "./lobby";
+import { updateMatchResult, updateMatchScore } from "../../db/utilsMatches";
+import { Lobby, Player } from "./lobby";
 import { WebSocket } from 'ws';
 
 const MIDDLEHEIGHT = 8;
@@ -10,6 +11,8 @@ const PADDLESSPEED = 0.1;
 const SCREENLIMIT = 16;
 
 export class Game {
+	player1: Player;
+	player2: Player;
 	socketPlayer1: WebSocket;
 	socketPlayer2: WebSocket;
 	leftPaddle: Paddle;
@@ -20,30 +23,37 @@ export class Game {
 	frameCalculationInterval;
 	maxScore = 5;
 	ballSpeed = 0.05;
+	lobby: Lobby;
+	matchId: number;
+	isResetting = false;
 
 
-	constructor(player1: Player, player2: Player, maxScore: 5 | 7 | 10, difficulty: "easy" | "medium" | "hard") {
-		switch (difficulty) {
+	constructor(lobby: Lobby, player1: Player, player2: Player, matchId: number) {
+		switch (lobby.difficulty) {
 			case "easy":
-				this.ballSpeed = 0.05;
+				this.ballSpeed = 0.06;
 				break;
 			case "medium":
-				this.ballSpeed = 0.07;
+				this.ballSpeed = 0.09;
 				break;
 			case "hard":
-				this.ballSpeed = 0.09;
+				this.ballSpeed = 0.12;
 				break;
 
 		}
-		this.maxScore = maxScore;
+		this.lobby = lobby;
+		this.matchId = matchId;
+		this.player1 = player1;
+		this.player2 = player2;
+		this.maxScore = lobby.maxScore;
 		let leftPaddle = new Paddle(PADDLEWIDTH, PADDLEHEIGHT, -14, MIDDLEHEIGHT, 0);
 		let rightPaddle = new Paddle(PADDLEWIDTH, PADDLEHEIGHT, 14, MIDDLEHEIGHT, 0);
 		this.leftPaddle = leftPaddle;
 		this.rightPaddle = rightPaddle;
 		let ball = new Ball(0, MIDDLEHEIGHT, this.ballSpeed);
 		this.ball = ball;
-		this.socketPlayer1 = player1!.socket;
-		this.socketPlayer2 = player2!.socket;
+		this.socketPlayer1 = player1.socket;
+		this.socketPlayer2 = player2.socket;
 		this.socketPlayer1.send(JSON.stringify({ leftPaddle, rightPaddle, ball }));
 		this.socketPlayer2.send(JSON.stringify({ leftPaddle, rightPaddle, ball }));
 		this.keysMap = {}
@@ -59,22 +69,52 @@ export class Game {
 	}
 
 	calculateFrame() {
-		if ((this.keysMap["s"] && this.keysMap["s"] === true) || (this.keysMap["S"] && this.keysMap["S"] === true)) {
-			this.leftPaddle.moveDown();
+		if (this.isResetting === false) {
+			if ((this.keysMap["s"] && this.keysMap["s"] === true) || (this.keysMap["S"] && this.keysMap["S"] === true)) {
+				this.leftPaddle.moveDown();
+			}
+			if ((this.keysMap["w"] && this.keysMap["w"] === true) || (this.keysMap["W"] && this.keysMap["W"] === true)) {
+				this.leftPaddle.moveUp();
+			}
+			if ((this.keysMap["ArrowDown"] && this.keysMap["ArrowDown"] === true)) {
+				this.rightPaddle.moveDown();
+			}
+			if ((this.keysMap["ArrowUp"] && this.keysMap["ArrowUp"] === true)) {
+				this.rightPaddle.moveUp();
+			}
+			this.ballLeft = this.ball.move(this.leftPaddle, this.rightPaddle);
+			this.socketPlayer1.send(JSON.stringify({ leftPaddle: this.leftPaddle, rightPaddle: this.rightPaddle, ball: this.ball, ballLeft: this.ballLeft }));
+			this.socketPlayer2.send(JSON.stringify({ leftPaddle: this.leftPaddle, rightPaddle: this.rightPaddle, ball: this.ball, ballLeft: this.ballLeft }));
 		}
-		if ((this.keysMap["w"] && this.keysMap["w"] === true) || (this.keysMap["W"] && this.keysMap["W"] === true)) {
-			this.leftPaddle.moveUp();
+
+		if (this.ballLeft !== null && this.isResetting === false) {
+			this.isResetting = true;
+			this.socketPlayer1.send(JSON.stringify({ resetting: true }))
+			this.socketPlayer2.send(JSON.stringify({ resetting: true }))
+			setTimeout(() => {
+				if (this.ballLeft === "right") {
+					this.leftPaddle.score++;
+					this.ball.directionOfMovement = -1;
+				} else if (this.ballLeft === "left") {
+					this.rightPaddle.score++;
+					this.ball.directionOfMovement = 1;
+				}
+				updateMatchScore(this.matchId, this.leftPaddle.score, this.rightPaddle.score);
+				this.lobby.broadcastTournamentState();
+				this.ballLeft = null;
+				this.ball.reset();
+				this.leftPaddle.reset();
+				this.rightPaddle.reset();
+				this.socketPlayer1.send(JSON.stringify({ resetting: false }))
+				this.socketPlayer2.send(JSON.stringify({ resetting: false }))
+				this.isResetting = false;
+				this.ballLeft = null;
+			}, 2000);
+
 		}
-		if ((this.keysMap["ArrowDown"] && this.keysMap["ArrowDown"] === true)) {
-			this.rightPaddle.moveDown();
-		}
-		if ((this.keysMap["ArrowUp"] && this.keysMap["ArrowUp"] === true)) {
-			this.rightPaddle.moveUp();
-		}
-		this.ballLeft = this.ball.move(this.leftPaddle, this.rightPaddle);
-		this.socketPlayer1.send(JSON.stringify({ leftPaddle: this.leftPaddle, rightPaddle: this.rightPaddle, ball: this.ball, ballLeft: this.ballLeft }));
-		this.socketPlayer2.send(JSON.stringify({ leftPaddle: this.leftPaddle, rightPaddle: this.rightPaddle, ball: this.ball, ballLeft: this.ballLeft }));
 		if (this.leftPaddle.score === this.maxScore || this.rightPaddle.score === this.maxScore) {
+			const winner = this.leftPaddle.score > this.rightPaddle.score ? this.player1 : this.player2;
+			updateMatchResult(this.matchId, winner.userId, this.leftPaddle.score, this.rightPaddle.score);
 			this.socketPlayer1.send(JSON.stringify({ matchFinished: true }));
 			this.socketPlayer2.send(JSON.stringify({ matchFinished: true }));
 			this.closeGame();
@@ -112,23 +152,13 @@ export class Game {
 		if (parsedMessage.up) {
 			this.keysMap[parsedMessage.up] = false;
 		}
-		if (parsedMessage === "Finished reset") {
-			if (this.ballLeft === "right") {
-				this.leftPaddle.score++;
-				this.ball.directionOfMovement = -1;
-			} else if (this.ballLeft === "left") {
-				this.rightPaddle.score++;
-				this.ball.directionOfMovement = 1;
-			}
-			this.ballLeft = null;
-			this.ball.reset();
-			this.leftPaddle.reset();
-			this.rightPaddle.reset();
-		}
 	}
 
 	closeGame() {
 		clearInterval(this.frameCalculationInterval);
+		this.lobby.goToBracketsPageFor2PlayerSockets(this.socketPlayer1, this.socketPlayer2);
+		this.lobby.broadcastTournamentState();
+		this.lobby.startNextRound();
 	}
 }
 

@@ -59,8 +59,9 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 			} else if (active === 'insideTournamentNotPlaying'){
 				if (JSON.parse(message).matchesStarted){
 					let lobby = getLobby(lobbyCode);
+					
 					if (lobby){
-						lobby.startMatches();
+						lobby.startCountdown();
 						active = 'isPlaying';
 					}
 				}

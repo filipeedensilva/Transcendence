@@ -3,7 +3,7 @@ import { attachKeyboard } from "@/pages/game/keyboard_events";
 import { startMainLoop } from "@/pages/game/main";
 import { initObjects } from "@/pages/game/objects"
 import { BrandBox } from '@/ui/brand'
-import { parseMessage } from "./game/handleServerMessages";
+import { gameReset, parseMessage } from "./game/handleServerMessages";
 
 // Define what this page needs to work
 export type GamePageProps = {
@@ -102,6 +102,18 @@ export function GamePageView(props: GamePageProps): HTMLElement {
       parseMessage((e as CustomEvent).detail);
     };
     window.addEventListener('game-update', onGameUpdate);
+
+    const onGameReset = () => {
+      gameReset(true);
+    };
+
+    window.addEventListener('game-reset', onGameReset);
+
+    const onGameStopResetting = () => {
+      gameReset(false);
+    };
+
+    window.addEventListener('game-stop-resetting', onGameStopResetting);
 
     // Main loop (prefer exposing { stop, firstFrame } from your loop)
     const ret = startMainLoop(leftScore, rightScore);
