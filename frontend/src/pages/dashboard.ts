@@ -6,6 +6,7 @@ import { messageKeyTranslator } from '@/i18n'
 import { maybePrompt2FASetup } from '@/pages/auth'
 import { createSocket, activeLobby, becomeHost, notHost } from "@/pages/socket";
 import { getMyFullProfile } from '@/api'
+import { show2FAModal } from '@/pages/auth'
 
 export type DashboardDeps = {
   user: User | null
@@ -122,20 +123,41 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
 		);
 
 		twofaBtn.addEventListener('click', async () => {
-			if (!confirm('Are you sure you want to disable 2FA?')) return;
-			try {
-				const res = await fetch('/auth/2fa/disable', {
-					method: 'POST',
-					credentials: 'include',
-				});
+			// 1. Ask for confirmation first
+			if (!confirm("To disable 2FA, you must verify your 6-digit code. Continue?")) return;
+			// 2. Launch the 2FA modal in action mode
+			show2FAModal({
+				tempToken: null,          // disable mode is NOT login → tempToken = null
+				title: "Confirm 2FA Disable",
+				description: "Enter the 6-digit code from your authenticator app to disable 2FA.",
+				// 3. When the user verifies the OTP, backend returns an actionToken
+				onVerified: async (actionToken) => {
+					if (!actionToken) {
+						alert("Could not verify action token.");
+						return;
+					}
 
-				const data = await res.json();
-				if (!res.ok) throw data;
-				await deps.onUserChanged?.();
-				alert('Two-factor authentication disabled.');
-			} catch (err: any) {
-				alert(err?.message || 'Failed to disable 2FA');
-			}
+					// 4. Send request with X-Action-Token header
+					const res = await fetch("/auth/2fa/disable", {
+						method: "POST",
+						credentials: "include",
+						headers: {
+							"X-Action-Token": actionToken,
+						},
+					});
+
+					const data = await res.json();
+					if (!res.ok) {
+						alert(data.message || "Failed to disable 2FA");
+						return;
+					}
+
+					alert("Two-factor authentication disabled.");
+
+					// 5. Refresh UI
+					await deps.onUserChanged?.();
+				}
+			});
 		});
 	} else {
 		// If user does NOT have 2FA enabled → show Enable

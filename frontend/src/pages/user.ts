@@ -1,9 +1,12 @@
 // src/pages/user.ts
 import { input, button, iconButton } from '@/ui/form'
 import { BrandBox } from '@/ui/brand'
-import { getMyFullProfile, updateMyAlias } from '@/api'
+import { getMyFullProfile, updateMyAlias, updateMyUsername, updateMyPassword } from '@/api'
 import { messageKeyTranslator } from '@/i18n'
 import { User } from '@/domain/types'
+import { show2FAModal } from '@/pages/auth'
+
+let activeModal: HTMLElement | null = null;
 
 export type UserDeps = {
   user: User | null
@@ -26,6 +29,64 @@ function Section(title: string): HTMLElement {
   s.appendChild(h)
   return s
 }
+
+function openModal(
+	titleText: string,
+	bodyElements: HTMLElement[],
+	footerElements?: HTMLElement[],
+) {
+
+	if (activeModal) activeModal.remove();
+
+	const overlay = document.createElement('div')
+	overlay.className =
+		'modal-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4'
+
+	const card = document.createElement('div')
+	card.className = 'card p-6 max-w-lg w-full space-y-6'
+
+	const title = document.createElement('h2')
+	title.className = 'text-xl font-semibold'
+	title.textContent = titleText
+
+	const body = document.createElement('div')
+	body.className = 'space-y-6'
+	bodyElements.forEach((el) => body.append(el))
+
+	const footer = document.createElement('div')
+	footer.className = 'flex justify-end gap-3'
+	if (footerElements) footerElements.forEach((el) => footer.append(el))
+
+	card.append(title, body, footer)
+	overlay.append(card)
+
+	overlay.addEventListener('click', (e) => {
+		if (e.target === overlay) overlay.remove()
+	})
+
+	document.body.appendChild(overlay)
+
+	activeModal = overlay;
+	return overlay
+}
+
+function closeModal() {
+  if (!activeModal) return;
+  activeModal.remove();
+  activeModal = null;
+}
+
+function handleEsc(e: KeyboardEvent) {
+	if (e.key !== 'Escape') return;
+
+	const overlays = Array.from(document.querySelectorAll('.modal-overlay'));
+	if (overlays.length === 0) return;
+
+	const top = overlays[overlays.length - 1];
+	top.remove();
+}
+
+document.addEventListener('keydown', handleEsc)
 
 export function UserPageView(deps: UserDeps): HTMLElement {
   const root = document.createElement('div')
@@ -86,147 +147,247 @@ export function UserPageView(deps: UserDeps): HTMLElement {
   }
 
   // Modal to change alias
-  function openAliasModal() {
-    const overlay = document.createElement('div')
-    overlay.className =
-      'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4'
+	function openAliasModal() {
+		const aliasInputWrap = input({
+			id: 'alias-modal-input',
+			placeholder: messageKeyTranslator('USER_ALIAS_MODAL_PLACEHOLDER'),
+		})
 
-    const card = document.createElement('div')
-    card.className = 'card p-6 max-w-md w-full space-y-4'
+		const aliasInputEl = aliasInputWrap.querySelector('input') as HTMLInputElement
+		aliasInputEl.value = currentAlias ?? ''
 
-    const title = document.createElement('h2')
-    title.className = 'text-xl font-semibold'
-    title.textContent = messageKeyTranslator('USER_ALIAS_MODAL_TITLE')
+		const cancelBtn = button(messageKeyTranslator('USER_ALIAS_MODAL_CANCEL'), 'ghost')
+		cancelBtn.addEventListener('click', closeModal)
 
-    const desc = document.createElement('p')
-    desc.className = 'text-sm text-slate-300'
-    desc.textContent = messageKeyTranslator('USER_ALIAS_MODAL_DESC')
+		const saveBtn = button(messageKeyTranslator('USER_ALIAS_MODAL_SAVE'), 'solid')
+		saveBtn.addEventListener('click', async () => {
+			const raw = aliasInputEl.value.trim()
+			const aliasToSend = raw
 
-    const aliasInputWrap = input({
-      id: 'alias-modal-input',
-      placeholder: messageKeyTranslator('USER_ALIAS_MODAL_PLACEHOLDER'),
-    })
-    const aliasInputEl = aliasInputWrap.querySelector('input') as HTMLInputElement
-    aliasInputEl.value = currentAlias ?? ''
+			saveBtn.disabled = true
+			try {
+				const res = await updateMyAlias(aliasToSend)
+				if (!res.ok) {
+					console.error('Alias update failed with status', res.status)
+					throw new Error('Alias update failed')
+				}
 
-    const buttonsRow = document.createElement('div')
-    buttonsRow.className = 'flex justify-end gap-2 mt-2'
+				currentAlias = aliasToSend === '' ? null : aliasToSend
+				applyAliasDisplay()
 
-    const cancelBtn = button(messageKeyTranslator('USER_ALIAS_MODAL_CANCEL'), 'ghost')
-    const saveBtn = button(messageKeyTranslator('USER_ALIAS_MODAL_SAVE'), 'solid')
+				closeModal()
+			} catch (err) {
+				console.error('Alias save error:', err)
+				alert(messageKeyTranslator('USER_ALIAS_MODAL_ERROR'))
+				saveBtn.disabled = false
+			}
+		})
 
-    cancelBtn.addEventListener('click', () => overlay.remove())
+		const overlay = openModal(
+			messageKeyTranslator('USER_ALIAS_MODAL_TITLE'),
+			[
+				(() => {
+					const desc = document.createElement('p')
+					desc.className = 'text-sm text-slate-300'
+					desc.textContent = messageKeyTranslator('USER_ALIAS_MODAL_DESC')
+					return desc
+				})(),
+				aliasInputWrap,
+			],
+			[cancelBtn, saveBtn],
+		)
 
-    saveBtn.addEventListener('click', async () => {
-      const raw = aliasInputEl.value.trim()
-      const aliasToSend = raw // empty string = clear alias
-
-      saveBtn.disabled = true
-      try {
-        const res = await updateMyAlias(aliasToSend)
-        if (!res.ok) {
-          console.error('Alias update failed with status', res.status)
-          throw new Error('Alias update failed')
-        }
-
-        // ✅ Update local state immediately
-        currentAlias = aliasToSend === '' ? null : aliasToSend
-        applyAliasDisplay()
-
-        // (Optional) if you ever want to fully sync from backend:
-        // const json = await res.json()
-        // const profile = json.data as { user: { username: string; alias?: string[] } }
-        // currentUsername = profile.user.username
-        // const aliases = (profile.user.alias ?? []) as string[]
-        // currentAlias = aliases[0] ?? null
-        // applyAliasDisplay()
-
-        overlay.remove()
-      } catch (err) {
-        console.error('Alias save error:', err)
-        alert(messageKeyTranslator('USER_ALIAS_MODAL_ERROR'))
-        saveBtn.disabled = false
-      }
-    })
-
-    buttonsRow.append(cancelBtn, saveBtn)
-    card.append(title, desc, aliasInputWrap, buttonsRow)
-    overlay.append(card)
-
-    // Click outside to close
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) overlay.remove()
-    })
-
-    document.body.appendChild(overlay)
-    aliasInputEl.focus()
-  }
+		// Focus after opening
+		aliasInputEl.focus()
+	}
 
   editAliasBtn.addEventListener('click', () => openAliasModal())
+
+	// Put code here
+	const openSettingsBtn = button(
+		messageKeyTranslator('USER_SETTINGS_TITLE'),
+		'solid'
+	)
+
+	openSettingsBtn.addEventListener('click', () => {
+		// ======== Change Username Inputs =========
+		const usernameSec = Section(messageKeyTranslator('USER_USERNAME_SECTION_TITLE'))
+		usernameSec.classList.add('space-y-3')
+
+		const usernameInputWrap = input({
+			id: 'username-modal-input',
+			placeholder: currentUsername,
+		})
+		const usernameInput = usernameInputWrap.querySelector('input') as HTMLInputElement
+
+		const usernameSaveBtn = button(
+			messageKeyTranslator('USER_USERNAME_UPDATE_BUTTON'),
+			'solid'
+		)
+
+		usernameSaveBtn.addEventListener('click', async () => {
+			const newName = usernameInput.value.trim()
+			if (!newName) {
+				alert(messageKeyTranslator('USER_USERNAME_EMPTY_ERROR'))
+				return
+			}
+
+			usernameSaveBtn.disabled = true
+			try {
+				const res = await updateMyUsername(newName)
+				if (!res.ok) throw new Error('username update failed')
+
+				currentUsername = newName
+				applyAliasDisplay()
+				alert(messageKeyTranslator('USER_USERNAME_UPDATED'))
+				closeModal()
+			} catch (err) {
+				console.error(err)
+				alert(messageKeyTranslator('USER_USERNAME_UPDATE_ERROR'))
+			} finally {
+				usernameSaveBtn.disabled = false
+			}
+		})
+
+		usernameSec.append(usernameInputWrap, usernameSaveBtn)
+
+		// ======== Change Password Inputs =========
+		const pwSec = Section(messageKeyTranslator('USER_PW_SECTION_TITLE'))
+		pwSec.classList.add('space-y-3')
+
+		const curPw = input({
+			id: 'pw-cur',
+			type: 'password',
+			placeholder: messageKeyTranslator('USER_PASSWORD_CURRENT_PLACEHOLDER'),
+			withToggle: true,
+		})
+		const newPw = input({
+			id: 'pw-new',
+			type: 'password',
+			placeholder: messageKeyTranslator('USER_PASSWORD_NEW_PLACEHOLDER'),
+			withToggle: true,
+		})
+		const newPw2 = input({
+			id: 'pw-new2',
+			type: 'password',
+			placeholder: messageKeyTranslator('USER_PASSWORD_NEW_REPEAT_PLACEHOLDER'),
+			withToggle: true,
+		})
+
+		const curPwEl = curPw.querySelector('input') as HTMLInputElement
+		const newPwEl = newPw.querySelector('input') as HTMLInputElement
+		const newPw2El = newPw2.querySelector('input') as HTMLInputElement
+
+		const pwSaveBtn = button(
+			messageKeyTranslator('USER_PASSWORD_UPDATE_BUTTON'),
+			'solid'
+		)
+
+		async function submitPasswordUpdate(actionToken: string | null) {
+			pwSaveBtn.disabled = true;
+
+			try {
+				const res = await updateMyPassword(
+					curPwEl.value,
+					newPwEl.value,
+					actionToken ?? undefined
+				);
+
+				if (!res.ok) throw new Error('password update failed');
+
+				alert(messageKeyTranslator('USER_PASSWORD_UPDATED'));
+
+				curPwEl.value = '';
+				newPwEl.value = '';
+				newPw2El.value = '';
+				closeModal();
+			} catch (err) {
+				console.error(err);
+				alert(messageKeyTranslator('USER_PASSWORD_UPDATE_ERROR'));
+			} finally {
+				pwSaveBtn.disabled = false;
+			}
+		}
+
+		pwSaveBtn.addEventListener('click', async () => {
+			if (!newPwEl.value || newPwEl.value !== newPw2El.value) {
+				alert(messageKeyTranslator('USER_PASSWORD_MISMATCH_ERROR'))
+				return
+			}
+
+			if (newPwEl.value.length < 8) {
+				alert(messageKeyTranslator('USER_PASSWORD_TOO_SHORT'))
+				return
+			}
+
+			if (deps.user?.twoFAEnabled) {
+				show2FAModal({
+					title: messageKeyTranslator('USER_2FA_REQUIRED'),
+					description: messageKeyTranslator('USER_2FA_PASSWORD_ACTION'),
+
+					onVerified: async (actionToken: string) => {
+						await submitPasswordUpdate(actionToken);
+					}
+				});
+
+				return;
+			}
+
+			await submitPasswordUpdate(null);
+
+		})
+
+		pwSec.append(curPw, newPw, newPw2, pwSaveBtn)
+
+		// ======== Open Combined Modal =========
+		openModal(
+			messageKeyTranslator('USER_SETTINGS_TITLE'),
+			[usernameSec, pwSec],
+			[
+				(() => {
+					const cancel = button(messageKeyTranslator('COMMON_CLOSE'), 'ghost')
+					cancel.addEventListener('click', closeModal)
+					return cancel
+				})()
+			]
+		)
+	})
+
 
   // Actions: change password + delete account (still mock)
   const actions = document.createElement('div')
   actions.className = 'flex flex-wrap gap-3 pt-2'
-  const changePwBtn = button(messageKeyTranslator('USER_PW_SECTION_TITLE'), 'solid')
   const deleteBtn   = button(messageKeyTranslator('USER_DELETE_SECTION_TITLE'), 'ghost')
   deleteBtn.classList.add('border-red-500/50', 'text-red-300', 'hover:bg-red-500/10')
 
-  actions.append(changePwBtn, deleteBtn)
+	actions.append(openSettingsBtn)
+	actions.append(deleteBtn)
 
   aliasWrap.append(aliasRow, actions)
 
   top.append(avatarWrap, aliasWrap)
   profileCard.append(top)
 
-  // ---------------- Change Password (expandable, still mock) ----------------
-  const pwCard = Card()
-  pwCard.className += ' hidden'
-  const pwSec = Section(messageKeyTranslator('USER_PW_SECTION_TITLE'))
-  const form = document.createElement('div')
-  form.className = 'grid gap-3 max-w-md'
+	// ---------------- Additional info ----------------
+	const infoCard = Card()
+	const infoSec = Section(messageKeyTranslator('USER_INFO_SECTION_TITLE'))
 
-  const cur = input({
-    id: 'pw-cur',
-    type: 'password',
-    placeholder: messageKeyTranslator('USER_PASSWORD_CURRENT_PLACEHOLDER'),
-    withToggle: true,
-  })
-  const n1  = input({
-    id: 'pw-new',
-    type: 'password',
-    placeholder: messageKeyTranslator('USER_PASSWORD_NEW_PLACEHOLDER'),
-    withToggle: true,
-  })
-  const n2  = input({
-    id: 'pw-new2',
-    type: 'password',
-    placeholder: messageKeyTranslator('USER_PASSWORD_NEW_REPEAT_PLACEHOLDER'),
-    withToggle: true,
-  })
-  const submit = button(messageKeyTranslator('USER_PASSWORD_UPDATE_BUTTON'))
+	const infoList = document.createElement('ul')
+	infoList.className = 'space-y-1 text-sm text-slate-300'
 
-  submit.addEventListener('click', () => {
-    const curV = (cur.querySelector('input') as HTMLInputElement).value
-    const a = (n1.querySelector('input') as HTMLInputElement).value
-    const b = (n2.querySelector('input') as HTMLInputElement).value
-    if (!a || a !== b) {
-      alert(messageKeyTranslator('USER_PASSWORD_MISMATCH_ERROR'))
-      return
-    }
-    // TODO: real backend call
-    alert(messageKeyTranslator('USER_PASSWORD_UPDATED_MOCK'))
-    ;(cur.querySelector('input') as HTMLInputElement).value = ''
-    ;(n1.querySelector('input') as HTMLInputElement).value = ''
-    ;(n2.querySelector('input') as HTMLInputElement).value = ''
-  })
+	function addInfo(label: string, value: string) {
+		const li = document.createElement('li')
+		li.innerHTML = `<strong>${label}:</strong> ${value}`
+		infoList.append(li)
+	}
 
-  form.append(cur, n1, n2, submit)
-  pwSec.append(form)
-  pwCard.append(pwSec)
+	addInfo(messageKeyTranslator('USER_INFO_EMAIL'), deps.user?.email ?? '—')
+	addInfo(messageKeyTranslator('USER_INFO_ID'), deps.user?.username ?? '—')
+	addInfo(messageKeyTranslator('USER_INFO_CREATED'), deps.user?.created_at ?? '—')
+	addInfo(messageKeyTranslator('USER_INFO_2FA'), deps.user?.twoFAEnabled ? 'Enabled' : 'Disabled')
 
-  changePwBtn.addEventListener('click', () => {
-    pwCard.classList.toggle('hidden')
-  })
+	infoSec.append(infoList)
+	infoCard.append(infoSec)
 
   // ---------------- Delete account (confirm, still mock) ----------------
   const delCard = Card()
@@ -359,8 +520,6 @@ export function UserPageView(deps: UserDeps): HTMLElement {
   }
 
   // ---------------- Assemble ----------------
-  root.append(brand, profileCard, pwCard, delCard, histCard)
+	root.append(brand, profileCard, infoCard, delCard, histCard)
   return root
 }
-
-

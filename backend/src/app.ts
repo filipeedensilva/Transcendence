@@ -5,7 +5,7 @@ import fastifyCookie from '@fastify/cookie';
 import jwtAuthPlugin from './plugins/jwtPlugin'
 import fastifyOauth2 from '@fastify/oauth2';
 import { indexRoutes } from './routes/index';
-import { testInfoResponse, errorResponse, validationErrorResponse, authTokenResponse, SuccessResponse } from './routes/indexSchemas';
+import { testInfoResponse, errorResponse, validationErrorResponse, authTokenResponse, SuccessResponse, authActionTokenResponse } from './routes/indexSchemas';
 import { getAllTournamentsResponse, tournamentSchema, getTournamentResponse } from './routes/tournaments/tournamentSchemas';
 import { userSchema, getAllUsersResponse, getUserResponse, duplicateUserResponse, getCurrentUserResponse, getAllUsersListResponse } from './routes/users/userSchemas';
 import { tournamentRoutes } from './routes/tournaments/tournamentRoutes';
@@ -155,6 +155,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	app.addSchema(errorResponse);
 	app.addSchema(SuccessResponse);
 	app.addSchema(validationErrorResponse);
+	app.addSchema(authActionTokenResponse);
 
 	// Routes
 	app.register(indexRoutes);

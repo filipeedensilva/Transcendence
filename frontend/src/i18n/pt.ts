@@ -187,6 +187,18 @@ export const pt: Messages = {
   USER_HISTORY_EMPTY: 'Ainda não tens partidas.',
   USER_HISTORY_ERROR: 'Falha ao carregar histórico.',
 
+	USER_SETTINGS_TITLE: "Alterar detalhes da conta",
+	USER_USERNAME_SECTION_TITLE: "Alterar nome de utilizador",
+	USER_USERNAME_UPDATE_BUTTON: "Atualizar nome de utilizador",
+
+	COMMON_CLOSE: "Fechar",
+
+	USER_INFO_SECTION_TITLE: "Detalhes da conta",
+	USER_INFO_EMAIL: "Correio eletrónico",
+	USER_INFO_ID: "Nome de utilizador",
+	USER_INFO_CREATED: "Conta criada" ,
+	USER_INFO_2FA: "Autenticação de Dois Fatores",
+
   LANGUAGE_LABEL: 'Idioma',
   LANGUAGE_EN: 'English',
   LANGUAGE_PT: 'Português',

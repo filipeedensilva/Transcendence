@@ -1,6 +1,6 @@
 import { FastifyInstance, RouteOptions, FastifyRequest, FastifyReply, FastifyPluginCallback } from 'fastify';
 import { User, LoginRequest, UserCreationError, PasswordSignupBody, OAuthSignupBody } from '../../domain/interfaces';
-import { createUser, getAllUsers, getUserByEmail, getUserByID, getUserByUsername, getUserFullProfile, updateUserAlias } from '../../db/utilsUser';
+import { createUser, getAllUsers, getUserByEmail, getUserByID, getUserByUsername, getUserFullProfile, updateUserAlias, updateUserUsername, updateUserPassword } from '../../db/utilsUser';
 import { LoginTypes, ValidationErrorCodes } from '../../domain/constants';
 import { genSalt, hash, compare } from "bcrypt-ts";
 
@@ -73,7 +73,6 @@ const getUserFullProfileOpts = (app: FastifyInstance): RouteOptions => ({
 		return reply.send({ status: 'ok', data });
 	},
 });
-
 
 // Get user by ID
 const getUserByIdOpts = (app: FastifyInstance): RouteOptions => ({
@@ -385,6 +384,117 @@ const updateMyAliasOpts = (app: FastifyInstance): RouteOptions => ({
 	},
 })
 
+const updateMyUsernameOpts = (app: FastifyInstance): RouteOptions => ({
+	method: 'PATCH',
+	url: '/users/me/username',
+	preHandler: [app.jwtAuth],
+	schema: {
+		body: {
+			type: 'object',
+			required: ['username'],
+			properties: {
+				username: { type: 'string' }
+			},
+			additionalProperties: false,
+		},
+		response: {
+			200: {
+				type: 'object',
+				properties: {
+					status: { type: 'string' },
+					username: { type: 'string' },
+				},
+			},
+			400: { $ref: 'ErrorResponse#' },
+			409: { $ref: 'ErrorResponse#' },
+			500: { $ref: 'ErrorResponse#' },
+		},
+	},
+	handler: (req: FastifyRequest, reply: FastifyReply) => {
+		const { username } = req.body as {username: string};
+		const userId = (req.user as any).user_id;
+
+		try {
+			const trimmedUsername = username.trim();
+
+			if (trimmedUsername.length === 0) {
+				return reply.code(400).send({ status: 'error', message: "Invalid username" });
+			}
+
+			updateUserUsername(userId, trimmedUsername);
+			return reply.code(200).send({ status: 'ok', username: trimmedUsername });
+		} catch (error: unknown) {
+			const err = error as { code?: string; message?: string };
+			const errorCode: string = String(err?.code ?? '');
+			const errorMessage: string = String(err?.message ?? '');
+			if (errorCode === 'SQLITE_CONSTRAINT_UNIQUE') {
+				if (errorMessage.includes("users.username")) {
+					return reply.code(409).send({ status: 'error', message: 'Username already exists' });
+				}
+			}
+			return reply.code(500).send({ status: 'error', message: errorMessage || 'Server error' });
+		}
+	}
+})
+
+const updateMyPasswordOpts = (app: FastifyInstance): RouteOptions => ({
+	method: 'PATCH',
+	url: '/users/me/password',
+	preHandler: [app.jwtAuth],
+	schema: {
+		body: {
+			type: 'object',
+			required: ['oldPassword', 'newPassword'],
+			properties: {
+				oldPassword: { type: 'string' },
+				newPassword: { type: 'string' },
+			},
+			additionalProperties: false,
+		},
+		response: {
+			200: {
+				type: 'object',
+				properties: { status: { type: 'string' } },
+			},
+			400: { $ref: 'ErrorResponse#' },
+			401: { $ref: 'ErrorResponse#' },
+			500: { $ref: 'ErrorResponse#' },
+		},
+	},
+	handler: async (req: FastifyRequest, reply: FastifyReply) => {
+		const { oldPassword, newPassword } = req.body as { oldPassword: string, newPassword: string };
+		const userId = (req.user as any).user_id;
+
+		const user: User | null = getUserByID(userId);
+		if (!user) {
+			return reply.code(404).send({ status: 'error', message: 'User not found' });
+		}
+		if (user.twoFAEnabled) {
+			const actionToken = req.headers["x-action-token"];
+			if (!actionToken) {
+				return reply.code(403).send({ status: 'error', message: '2FA verification required' });
+			}
+			const decoded = app.jwt.verify(actionToken);
+			if (!decoded.allowAction)
+				return reply.code(403).send({ status: 'error', message: 'Invalid or expired 2FA action token'});
+		}
+
+		try {
+			const valid: boolean = await compare(oldPassword, user.password);
+			if (!valid) {
+				return reply.code(401).send({ status: 'error', message: 'Password is incorrect' });
+			}
+			const salt = await genSalt(10);
+			const securePassword = await hash(newPassword, salt);
+
+			updateUserPassword(userId, securePassword);
+			return reply.code(200).send({ status: 'ok' });
+		} catch {
+			return reply.code(500).send({ status: 'error', message: 'Server error' });
+		}
+	}
+})
+
 export const usersRoutes: FastifyPluginCallback = (app: FastifyInstance, _options, done) => {
 	// List users
 	app.route(getAllUsersOpts(app));
@@ -402,7 +512,9 @@ export const usersRoutes: FastifyPluginCallback = (app: FastifyInstance, _option
 	app.route(userPasswordLoginOpts(app));
 	app.route(userOAuthRegisterOpts(app));
 
-	app.route(updateMyAliasOpts(app))
+	app.route(updateMyAliasOpts(app));
+	app.route(updateMyUsernameOpts(app));
+	app.route(updateMyPasswordOpts(app));
 
 	done();
 }

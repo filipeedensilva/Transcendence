@@ -54,3 +54,14 @@ export const authTokenResponse = {
 	required: ['status', 'jwt'],
 	additionalProperties: false
 }
+
+export const authActionTokenResponse = {
+	$id: 'AuthActionTokenResponse',
+  type: 'object',
+  properties: {
+    status: { type: 'string' },
+    actionToken: { type: 'string' }
+  },
+  required: ['status', 'actionToken'],
+	additionalProperties: false
+}

@@ -179,6 +179,9 @@ export const fa: Messages = {
   USER_HISTORY_EMPTY: "هنوز هیچ مسابقه‌ای نداری.",
   USER_HISTORY_ERROR: "بارگذاری تاریخچه ناموفق بود.",
 
+	USER_USERNAME_SECTION_TITLE: "ویرایش اطلاعات کاربر",
+	USER_USERNAME_UPDATE_BUTTON: "تغییر نام کاربری",
+
   LANGUAGE_LABEL: 'زبان',
   LANGUAGE_EN: 'English',
   LANGUAGE_PT: 'Português',

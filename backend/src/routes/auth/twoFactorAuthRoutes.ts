@@ -4,6 +4,7 @@ import { getDb } from '../../db/db';
 interface TwoFAVerifyBody {
 	token?: string;
 	tempToken?: string;
+	action?: boolean;
 }
 
 interface JwtPayload {
@@ -29,7 +30,7 @@ export const verify2FAOpts = (app: FastifyInstance): RouteOptions => ({
 			required: ["token"],
 		},
 		response: {
-			200: { $ref: "AuthTokenResponse#" },
+			200: { oneOf: [ { $ref: "AuthTokenResponse#" }, { $ref: "AuthActionTokenResponse#" } ] },
 			400: { $ref: "ValidationErrorResponse#" },
 			401: { $ref: "ErrorResponse#" },
 			500: { $ref: "ErrorResponse#" },
@@ -37,15 +38,15 @@ export const verify2FAOpts = (app: FastifyInstance): RouteOptions => ({
 	},
 	handler: (req: FastifyRequest, reply: FastifyReply) => {
 		const body = req.body as TwoFAVerifyBody;
-		const token = body.token?.trim();
-		const tempToken = body.tempToken?.trim();
-
+		const token = typeof body.token === "string" && body.token.trim().length > 0 ? body.token.trim() : null;
 		if (!token) {
-		return reply.code(400).send({ status: "error", message: "Missing OTP code" });
+			return reply.code(400).send({ status: "error", message: "Missing OTP code" });
 		}
+		const tempToken = typeof body.tempToken === "string" && body.tempToken.trim().length > 0 ? body.tempToken.trim() : null;
+		const isAction = body.action === true;
 
 		let userId: number | null = null;
-		let mode: "login" | "setup" = "setup";
+		let mode: "login" | "action" | "setup" = "setup";
 
 		try {
 			if (tempToken) {
@@ -56,6 +57,17 @@ export const verify2FAOpts = (app: FastifyInstance): RouteOptions => ({
 				}
 				userId = decoded.user_id;
 				mode = "login";
+			} else if (isAction) {
+				const jwtCookie = (req.cookies as Record<string, string> | undefined)?.jwt;
+				if (!jwtCookie) {
+					return reply.code(401).send({ status: "error", message: "Not authenticated" });
+				}
+				const decoded = app.jwt.verify<JwtPayload>(jwtCookie);
+				if (!decoded.user_id) {
+					return reply.code(401).send({ status: "error", message: "Invalid or expired login token" });
+				}
+				userId = decoded.user_id;
+				mode = "action";
 			} else {
 				// Setup mode using JWT cookie
 				const jwtCookie = (req.cookies as Record<string, string> | undefined)?.jwt;
@@ -76,6 +88,8 @@ export const verify2FAOpts = (app: FastifyInstance): RouteOptions => ({
 			});
 		}
 
+		console.log("The mode for the verification is ", mode);
+
 		// Fetch user and 2FA secret
 		const row = getDb()
 		.prepare("SELECT username, email, alias, loginType, twoFASecret, twoFAEnabled FROM users WHERE user_id = ?")
@@ -95,6 +109,14 @@ export const verify2FAOpts = (app: FastifyInstance): RouteOptions => ({
 
 		if (!valid) {
 			return reply.code(400).send({ status: 'error', code: 'INVALID_OTP', message: 'Invalid or expired authentication code' });
+		}
+
+		if (mode === "action") {
+			const actionToken = app.jwt.sign(
+				{ user_id: userId, allowAction: true },
+				{ expiresIn: "5m" }
+			);
+			return reply.send({ status: "verified", actionToken: actionToken });
 		}
 
 		// Enable 2FA if in setup mode
@@ -124,7 +146,7 @@ export const verify2FAOpts = (app: FastifyInstance): RouteOptions => ({
 				sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
 				maxAge: 24 * 60 * 60, // 1 day in seconds
 			})
-			.send({ status: "ok", jwt: jwtToken, mode });
+			.send({ status: "ok", jwt: jwtToken });
 	},
 });
 
@@ -186,6 +208,18 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 			}
 		},
 		handler: async (req: FastifyRequest, reply: FastifyReply) => {
+			const actionToken = req.headers["x-action-token"];
+			if (!actionToken)
+				return reply.code(403).send({ status: "error", message: "2FA required" });
+
+			try {
+				const decoded = app.jwt.verify(actionToken);
+				if (!decoded.allowAction)
+					throw new Error("Invalid token");
+			} catch {
+				return reply.code(403).send({ status: "error", message: "Invalid or expired action token" });
+			}
+
 			const user_id = (req.user as any).user_id;
 
 			getDb()
@@ -195,7 +229,6 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 			const row = getDb()
 				.prepare("SELECT username, alias, email, loginType FROM users WHERE user_id = ?")
 				.get(user_id) as { username: string, alias: string | null, email: string, loginType: string } | undefined;
-
 
 			if (!row)
 				return reply.code(500).send({ status: 'error', message: 'Internal error' });
@@ -220,7 +253,7 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 					sameSite: "none",
 					maxAge: 60 * 60,
 				})
-				.send({ status: 'ok', message: '2FA disabled', jwt: jwtToken });
+				.send({ status: 'ok', message: '2FA disabled' });
 		},
 	});
 	done();

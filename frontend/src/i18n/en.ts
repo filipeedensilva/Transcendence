@@ -185,6 +185,18 @@ export const en = {
   USER_HISTORY_EMPTY: "No matches yet.",
   USER_HISTORY_ERROR: "Failed to load history.",
 
+	USER_SETTINGS_TITLE: "Change user settings",
+	USER_USERNAME_SECTION_TITLE: "Change username",
+	USER_USERNAME_UPDATE_BUTTON: "Update username",
+
+	COMMON_CLOSE: "Close",
+
+	USER_INFO_SECTION_TITLE: "Account details",
+	USER_INFO_EMAIL: "Email",
+	USER_INFO_ID: "Username",
+	USER_INFO_CREATED: "Account created on",
+	USER_INFO_2FA: "Two-factor Authentication",
+
   // plus the dashboard / lobby / user keys we listed before
 
   LANGUAGE_LABEL: 'Language',

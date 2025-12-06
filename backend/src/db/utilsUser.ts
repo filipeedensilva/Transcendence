@@ -210,3 +210,16 @@ export const updateUserAlias = (userId: number, alias: string | null): void => {
 	insertQuery.run(trimmedAlias, userId);
 }
 
+export const updateUserUsername = (userId: number, username: string): void => {
+	const db = getDb();
+
+	const insertUsername = db.prepare('UPDATE users SET username = ? WHERE user_id = ?');
+	insertUsername.run(username, userId);
+}
+
+export const updateUserPassword = (userId: number, password: string): void => {
+	const db = getDb();
+
+	const insertPassword = db.prepare('UPDATE users SET password = ? WHERE user_id = ?');
+	insertPassword.run(password, userId);
+}

@@ -227,59 +227,122 @@ export function maybePrompt2FASetup(user: User, onAuthenticated: AuthCallback) {
   })
 }
 
-export function show2FALoginModal(tempToken) {
-  const modal = document.createElement('div');
-	modal.addEventListener('keydown', (e) => {
-		e.stopPropagation();
-	});
-  modal.className = "fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn";
+export function show2FAModal({
+  tempToken = null,
+  onVerified = null,
+  title = "Two-Factor Authentication",
+  description = "Enter the 6-digit code from your authenticator app."
+} = {}) {
 
-  modal.innerHTML = `
-  <div class="bg-base-100 rounded-xl p-8 max-w-sm w-full text-center shadow-lg animate-scaleIn space-y-6">
-    <h2 class="text-2xl font-bold">Two-Factor Authentication</h2>
-    <p class="opacity-70">Enter the 6-digit code from your authenticator app.</p>
+  // --- Overlay identical to maybePrompt2FASetup ---
+  const overlay = document.createElement('div');
+  overlay.className =
+    'modal-overlay fixed inset-0 z-50 flex items-center justify-center ' +
+    'bg-slate-950/70 backdrop-blur-sm p-4';
 
-    <input id="otp" maxlength="6"
-      class="input input-bordered w-full text-center text-3xl tracking-widest font-mono" />
+  // --- Modal card (same as AuthCard) ---
+  const card = document.createElement('section');
+  card.className = 'card w-[min(92vw,420px)] p-6 space-y-5 text-center animate-scaleIn';
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-modal', 'true');
 
-    <button id="verify-otp-btn" class="btn btn-primary w-full">Verify</button>
-  </div>
-  `;
+  const iconWrap = document.createElement('div');
+  iconWrap.className =
+    'mx-auto mb-2 flex size-12 items-center justify-center rounded-2xl ' +
+    'bg-amber-500/15 text-2xl';
+  iconWrap.textContent = '🔐';
 
-  document.body.appendChild(modal);
+  const titleEl = document.createElement('h2');
+  titleEl.className = 'text-xl font-semibold';
+  titleEl.textContent = title;
 
-  const otpInput = modal.querySelector("#otp") as HTMLInputElement;
-  const verifyBtn = modal.querySelector("#verify-otp-btn") as HTMLButtonElement;
+  const descEl = document.createElement('p');
+  descEl.className = 'text-sm text-slate-300';
+  descEl.textContent = description;
 
-	otpInput.addEventListener("keydown", (e) => {
-		e.stopPropagation();
-		if (e.key === "Enter") {
-			e.preventDefault();
-			verifyBtn.click();
-		}
-	});
+  // Input
+  const codeWrap = input({
+    id: 'twofa-code',
+    type: 'text',
+    placeholder: 'Enter 6-digit code',
+  });
+  const codeInput = codeWrap.querySelector('input');
+  codeInput.maxLength = 6;
+  codeInput.classList.add(
+    'text-center',
+    'text-2xl',
+    'tracking-[0.4em]',
+    'font-mono'
+  );
 
-  verifyBtn.addEventListener("click", async () => {
-    const token = otpInput.value.replace(/\D/g, "");
+  // Verify button
+  const verifyBtn = button('Verify', 'solid');
+  verifyBtn.classList.add('w-full');
 
-    const res = await fetch("/auth/2fa/verify", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, tempToken })
+  // Cancel button (matching maybePrompt2FASetup style)
+  const cancelBtn = button('Cancel', 'ghost');
+  cancelBtn.classList.add('w-full', 'mt-2');
+
+  // Append to card
+  card.append(iconWrap, titleEl, descEl, codeWrap, verifyBtn, cancelBtn);
+  overlay.append(card);
+  document.body.appendChild(overlay);
+
+  // Helpers
+  const close = () => overlay.remove();
+
+  codeInput.focus();
+
+  codeInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') verifyBtn.click();
+  });
+
+  cancelBtn.addEventListener('click', () => {
+    close();
+  });
+
+  verifyBtn.addEventListener('click', async () => {
+    const token = codeInput.value.replace(/\D/g, '');
+
+    if (token.length !== 6) {
+      alert('Enter a valid 6-digit code.');
+      return;
+    }
+
+    verifyBtn.disabled = true;
+    verifyBtn.textContent = 'Verifying...';
+
+    const res = await fetch('/auth/2fa/verify', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+				token,
+				tempToken,
+				action: !!onVerified
+			}),
     });
 
     const data = await res.json();
 
-    if (res.ok) {
-      modal.remove();
-      window.location.href = "/dashboard";
-    } else {
-      alert(data.message || "Invalid code");
+    if (!res.ok) {
+      verifyBtn.disabled = false;
+      verifyBtn.textContent = 'Verify';
+      alert(data.message || 'Invalid code');
+      return;
     }
-  });
 
-  otpInput.focus();
+    close();
+
+    // Login flow
+    if (!onVerified) {
+      window.location.href = '/dashboard';
+      return;
+    }
+
+    // Restricted actions flow (disable 2FA, delete account, etc.)
+    onVerified(data.actionToken || null);
+  });
 }
 
 
@@ -353,9 +416,10 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
 	const fromAuth = params.get("from");
 	const tempToken = params.get("token");
 	const requires2FA = params.get("2fa_required");
+	console.log("🔍 LoginView OAuth params:", { fromAuth, requires2FA, tempToken });
 
 	if ((fromAuth === "google" || fromAuth === "42") && requires2FA === "1" && tempToken) {
-		show2FALoginModal(tempToken);
+		show2FAModal({ tempToken });
 		history.replaceState({}, '', '/login'); // Clean URL
 	}
 
@@ -385,7 +449,7 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
       }
 			const body = await res.json();
 			if (body.status === "2fa_required" && body.tempToken) {
-				show2FALoginModal(body.tempToken);
+				show2FAModal({ tempToken: body.tempToken });
 				return ;
 			}
       // Success path: backend returns { jwt }; use it to hydrate via /auth/me.
@@ -400,8 +464,9 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
       const user: User | null = (meJson?.user as User | undefined) ?? null
       if (!user) { flash(pwNotice, messageKeyTranslator('LOGIN_FAILED')); return }
       // onAuthenticated(user)
-			if (user.twoFAEnabled)
-				show2FALoginModal(body.tempToken);
+			if (user.twoFAEnabled) {
+		 		show2FAModal({ tempToken: body.tempToken });
+			}
 			else
 				onAuthenticated(user);
     } catch (err) {
