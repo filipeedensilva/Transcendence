@@ -82,3 +82,57 @@ export async function updateMyPassword(oldPassword: string, newPassword: string,
 		body: JSON.stringify({ oldPassword, newPassword }),
 	});
 }
+
+// Friends API
+export async function getFriendRequests() {
+  return fetch(API_BASE + '/friends/requests', {
+    method: 'GET',
+    credentials: 'include',
+  })
+}
+
+export async function acceptFriendRequest(requestId: number) {
+  return fetch(API_BASE + `/friends/requests/${requestId}/accept`, {
+    method: 'POST',
+    credentials: 'include',
+  })
+}
+
+export async function declineFriendRequest(requestId: number) {
+  return fetch(API_BASE + `/friends/requests/${requestId}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  })
+}
+
+export async function getMyFriends() {
+  return fetch(API_BASE + '/friends/myFriends', {
+    method: 'GET',
+    credentials: 'include',
+  })
+}
+
+export async function deleteFriendship(friendUserId: number) {
+  return fetch(API_BASE + `/friends/${friendUserId}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  })
+}
+
+// User search (exclude current user on backend)
+export async function getUsernamesList(search?: string) {
+  const q = search ? `?search=${encodeURIComponent(search)}` : ''
+  return fetch(API_BASE + `/users/list${q}`, {
+    method: 'GET',
+    credentials: 'include',
+  })
+}
+
+export async function sendFriendRequest(receiver_username: string) {
+  return fetch(API_BASE + '/friends/requests', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ receiver_username }),
+  })
+}

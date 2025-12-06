@@ -64,12 +64,13 @@ const acceptFriendRequestOpts = (app: FastifyInstance): RouteOptions => ({
 	url: '/friends/requests/:request_id/accept',
 	preHandler: [app.jwtAuth],
 	schema: {
-		body: {
+		params: {
 			type: 'object',
 			required: ['request_id'],
 			properties: {
 				request_id: { type: 'number' }
-			}
+			},
+			additionalProperties: false
 		},
 		response: {
 			201: { $ref: 'FriendsResponse#' },
