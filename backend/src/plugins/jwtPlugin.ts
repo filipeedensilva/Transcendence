@@ -19,7 +19,7 @@ export default fp(async function jwtAuthPlugin(app: FastifyInstance) {
 		try {
 			const payload = await request.jwtVerify();
 			console.log(payload);
-			request.user.user_id = payload.user_id;
+			request.user = payload;
 		} catch {
 			reply.status(401).send({ message: "Unauthorized" });
 		}
