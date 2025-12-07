@@ -6,7 +6,7 @@ let db: BetterSqlite3Database | null = null;
 
 export function getDb(): BetterSqlite3Database {
 	if (!db) {
-		const dbPath: string = path.resolve(__dirname, '../../sqlite/transcendence.db');
+		const dbPath: string = path.resolve(__dirname, '../../sqlite/db/transcendence.db');
 		db = new Database(dbPath);
 		db.pragma('journal_mode = WAL');        // Use Write-Ahead Logging for better concurrency and reliability.
 		db.pragma('foreign_keys = ON');         // Enforce foreign key constraints to maintain relational integrity.

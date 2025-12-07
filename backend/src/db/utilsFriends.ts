@@ -47,6 +47,20 @@ const invertedFriendRequestExists = (sender_id: number, receiver_id: number): Bo
 	return result ? true : false;
 }
 
+const alreadyFriends = (sender_id: number, receiver_id: number): Boolean => {
+	const user1 = Math.min(sender_id, receiver_id);
+	const user2 = Math.max(sender_id, receiver_id);
+	const db = getDb();
+	const query = db.prepare(`
+		SELECT *
+		FROM friends
+		WHERE user_id_1 = ?
+		AND user_id_2 = ?
+	`);
+	const result = query.get(user1, user2) as FriendRequestRow[];
+	return result ? true : false;
+}
+
 // ============================================================================
 // CREATE
 // ============================================================================
@@ -57,6 +71,9 @@ export const createFriendRequest = (sender_id: number, receiver_id: number): Fri
 	}
 	if (invertedFriendRequestExists(sender_id, receiver_id)) {
 		throw new FriendError("alreadyExists");
+	}
+	if (alreadyFriends(sender_id, receiver_id)) {
+		throw new FriendError("alreadyFriends");
 	}
 	const db = getDb();
 	const insertQuery = db.prepare(`
@@ -101,7 +118,9 @@ export const createFriends = (user_id_1: number, user_id_2: number): Friends => 
 		INSERT INTO friends (user_id_1, user_id_2) VALUES (?, ?)
 	`);
 	try {
-		insertQuery.run(user_id_1, user_id_2);
+		const user1 = Math.min(user_id_1, user_id_2);
+		const user2 = Math.max(user_id_1, user_id_2);
+		insertQuery.run(user1, user2);
 		const selectQuery = db.prepare(`
 			SELECT f.*,
 				u1.username AS user_id_1_username,
@@ -114,7 +133,7 @@ export const createFriends = (user_id_1: number, user_id_2: number): Friends => 
 			WHERE user_id_1 = ?
 			AND user_id_2 = ?
 		`);
-		const createdFriendsRow = selectQuery.get(user_id_1, user_id_2) as FriendsRow | undefined;
+		const createdFriendsRow = selectQuery.get(user1, user2) as FriendsRow | undefined;
 		if (!createdFriendsRow) {
 			throw new Error('Failed to fetch added friends');
 		}
@@ -233,11 +252,8 @@ export const acceptFriendRequest = (request_id: number): Friends => {
 	}
 
 	const { sender_id, receiver_id } = request;
-	const user_id_1 = Math.min(sender_id, receiver_id);
-	const user_id_2 = Math.max(sender_id, receiver_id);
-
 	try {
-		const friendship: Friends = createFriends(user_id_1, user_id_2);
+		const friendship: Friends = createFriends(sender_id, receiver_id);
 		const deleteRequest = db.prepare(`
 			DELETE FROM friend_requests WHERE request_id = ?
 		`);

@@ -28,9 +28,4 @@ nginx/certs/*.crt
 # --- Editors ---
 .vscode/
 
-# --- Database (TODO REMOVE) ---
-*.db
-*.db-shm
-*.db-wal
-
 todo.txt
