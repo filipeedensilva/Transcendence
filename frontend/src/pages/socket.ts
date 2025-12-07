@@ -1,8 +1,11 @@
 import { messageKeyTranslator } from '@/i18n';
+import { setSocket } from './game/init';
 
 let socket: WebSocket;
 let amIHost: boolean = false;
 let leftOnPurpose = false;
+let tournamentIsRunning = false;
+let gameIsRunning = false;
 
 export function isHost() {
     return amIHost;
@@ -16,19 +19,25 @@ export function notHost() {
     amIHost = false;
 }
 
-export function playerLeftWithButton(){
+export function playerLeftWithButton() {
     leftOnPurpose = true;
+}
+
+export function tournamentRunning(): boolean {
+    return tournamentIsRunning
 }
 
 let lobbyState: { players: { username: string; isHost: boolean }[] } = {
     players: []
 };
 
-export function createSocket(lobbyCode: string | undefined, username: string | undefined, isHost: boolean | undefined): Promise<boolean> {
+export function createSocket(lobbyCode: string | undefined, username: string | undefined, user_id: number | undefined, isHost: boolean | undefined): Promise<string> {
+    tournamentIsRunning = false;
     return new Promise((resolve) => {
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         const host = window.location.host;
         const socketURL = `${protocol}//${host}/api/ws/game?id=${lobbyCode}`;
+        let success = 'Error';
 
         // Reset state on new connection
         lobbyState.players = [];
@@ -37,35 +46,46 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
 
         socket.onopen = () => {
             console.log("✅ WebSocket Connected! Verifying Lobby...");
-            socket.send(JSON.stringify({ isHost, lobbyCode, username }));
+            socket.send(JSON.stringify({ isHost, lobbyCode, username, user_id }));
+            setSocket(socket);
         };
 
         socket.onmessage = (event) => {
             console.log("📩 Received handshake:", event.data);
+
             try {
                 const message = JSON.parse(event.data);
-                let success = false;
 
                 if (isHost === true) {
-                    if (message.lobbyCreation === true) success = true;
-                    else console.error(`Lobby ${lobbyCode} already exists.`);
+                    if (message.lobbyCreation === true) success = 'Successful';
+                    else {
+                        console.error(`Lobby ${lobbyCode} already exists.`);
+                        success = 'Already exists'
+                    }
                 } else {
-                    if (message.lobbyJoining === true) success = true;
-                    else console.error(`Lobby ${lobbyCode} does not exist.`);
+                    if (message.lobbyJoining === 'Successful') success = 'Successful';
+                    else if (message.lobbyJoining === 'Already in tournament') {
+                        console.error(`Lobby ${lobbyCode} is already in a tournament.`)
+                        success = 'Already in tournament'
+                    }
+                    else {
+                        console.error(`Lobby ${lobbyCode} does not exist.`)
+                        success = 'Non existent'
+                    }
                 }
 
-                if (success) {
+                if (success === 'Successful') {
                     // Start listening for game/lobby messages immediately
                     activeLobby();
-                    resolve(true);
                 } else {
                     socket.close();
-                    resolve(false);
                 }
+                resolve(success);
+
             } catch (e) {
                 console.error("Error parsing handshake:", e);
                 socket.close();
-                resolve(false);
+                resolve(success);
             }
         };
 
@@ -74,7 +94,7 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
         };
 
         socket.onclose = () => {
-            resolve(false);
+            resolve(success);
         };
     });
 }
@@ -86,21 +106,60 @@ export function activeLobby() {
 
     socket.onmessage = (event) => {
         try {
-            console.log("Received message: ", event.data);
+            //console.log("Received message: ", event.data);
             let parsedMessage = JSON.parse(event.data);
 
             if (parsedMessage.destroyLobby === true) {
                 lobbyDestroyed = true;
                 closeSocket();
                 window.dispatchEvent(new Event('lobby-closed'));
-            } else if (parsedMessage.playerList) {
-                lobbyState.players = parsedMessage.playerList; // Store it!
-
+            } else if (parsedMessage.playerList !== undefined) {
+                lobbyState.players = parsedMessage.playerList;
                 const updateEvent = new CustomEvent('lobby-players-updated', {
                     detail: parsedMessage.playerList
                 });
                 window.dispatchEvent(updateEvent);
-            } else if (parsedMessage.type === 'ping') { }
+            } else if (parsedMessage.ball !== undefined || parsedMessage.leftPaddle !== undefined) {
+                const gameEvent = new CustomEvent('game-update', {
+                    detail: event.data
+                });
+                window.dispatchEvent(gameEvent);
+            } else if (parsedMessage.type === 'ping') {
+
+            } else if (parsedMessage.matchStarted !== undefined && parsedMessage.matchStarted === true) {
+                window.dispatchEvent(new Event('starting-matches'));
+                tournamentIsRunning = true;
+                gameIsRunning = true;
+            } else if (parsedMessage.matchFinished !== undefined && parsedMessage.matchFinished === true) {
+                gameIsRunning = false;
+                window.dispatchEvent(new CustomEvent('go-to-brackets'));
+            } else if (parsedMessage.invalidNumberOfPlayers !== undefined) {
+                alert(messageKeyTranslator('LOBBY_ALERT_INVALID_PLAYER_NUMBER'))
+            } else if (parsedMessage.type === 'tournament-update') {
+                const tourEvent = new CustomEvent('tournament-update', {
+                    detail: parsedMessage // { tournament, matches, players }
+                });
+                window.dispatchEvent(tourEvent);
+            } else if (parsedMessage.goToBracketsPage !== undefined){
+                if(parsedMessage.otherDisconnected === false && parsedMessage.showHost === true)
+                    window.dispatchEvent(new CustomEvent('go-to-brackets-host'));
+                else if (parsedMessage.otherDisconnected === false && parsedMessage.showHost === false)
+                    window.dispatchEvent(new CustomEvent('go-to-brackets'))
+                else if (parsedMessage.otherDisconnected === true)
+                    window.dispatchEvent(new CustomEvent('go-to-brackets-other-disconnected'));
+            } else if (parsedMessage.type === 'match-countdown') {
+                const event = new CustomEvent('match-countdown', { 
+                    detail: parsedMessage.seconds 
+                });
+                window.dispatchEvent(event);
+            
+            } else if (parsedMessage.resetting !== undefined){
+                if(parsedMessage.resetting === true){
+                    window.dispatchEvent(new CustomEvent('game-reset'));
+                } else {
+                    window.dispatchEvent(new CustomEvent('game-stop-resetting'));
+                }
+            }
         } catch (e) { console.error(e) }
     }
 

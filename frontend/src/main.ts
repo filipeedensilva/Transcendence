@@ -8,8 +8,9 @@ import { LobbyView } from '@/pages/lobby'
 import { GuestDashboardView } from '@/pages/guestDashboard'
 import type { User } from '@/domain/types'
 import { AppFooter } from '@/ui/app_footer'
-import { closeSocket, isSocketOpen, isHost, playerLeftWithButton } from './pages/socket'
+import { closeSocket, isSocketOpen, isHost, playerLeftWithButton, notHost } from './pages/socket'
 import { messageKeyTranslator } from './i18n'
+import { TournamentView } from './pages/tournamentBrackets'
 
 
 let currentUser: User | null = null;
@@ -19,7 +20,7 @@ let codeFromUrl: string | null;
 const root = document.getElementById('app') as HTMLDivElement
 
 // ---------------- Router types ----------------
-type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'guestDashboard' | 'me' | 'game' | 'lobby'
+type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'guestDashboard' | 'me' | 'game' | 'lobby' | 'tournamentBrackets'
 
 const routes: Record<AppView, string> = {
   login: '/login',
@@ -29,7 +30,8 @@ const routes: Record<AppView, string> = {
   guestDashboard: '/guestDashboard',
   me: '/user',
   game: '/game',
-  lobby: '/lobby'
+  lobby: '/lobby',
+  tournamentBrackets: '/tournamentBrackets'
 }
 
 /**
@@ -109,6 +111,7 @@ function render() {
         onNavigate: (v: AuthView) => navigate(v),
         onAuthenticated: (user: User | null) => {
           // backend confirmed normal login
+          if (!user) { navigate('login'); return }
           currentUser = user
           navigate('dashboard')
         },
@@ -120,6 +123,7 @@ function render() {
         onNavigate: (v: AuthView) => navigate(v),
         onAuthenticated: (user: User | null) => {
           // backend confirmed signup and created a user
+          if (!user) { navigate('login'); return }
           currentUser = user
           navigate('dashboard')
         },
@@ -138,52 +142,52 @@ function render() {
       break
 
 
-	case 'guestDashboard': {
-	  const guestAlias = localStorage.getItem('guestAlias')?.trim()
+    case 'guestDashboard': {
+      const guestAlias = localStorage.getItem('guestAlias')?.trim()
 
-	  // If there is no guest alias, user didn't go through the guest flow
-	  if (!guestAlias) {
-	    navigate('login')
-	    return
-	  }
+      // If there is no guest alias, user didn't go through the guest flow
+      if (!guestAlias) {
+        navigate('login')
+        return
+      }
 
-	  el = GuestDashboardView({
-	    alias: guestAlias,
-	    onBackToLogin: () => {
-	      currentUser = null
-	      // optional: clear alias if you don't want it remembered
-	      // localStorage.removeItem('guestAlias')
-	      navigate('login')
-	    },
-	  })
-	  break
-	}
+      el = GuestDashboardView({
+        alias: guestAlias,
+        onBackToLogin: () => {
+          currentUser = null
+          // optional: clear alias if you don't want it remembered
+          // localStorage.removeItem('guestAlias')
+          navigate('login')
+        },
+      })
+      break
+    }
 
 
     case 'dashboard':
       el = DashboardView({
-		    user: currentUser,
-				onUserChanged: async () => {
-					await refreshUser();
-					render();
-				},
-				onCreateLobby: (lobbyCode) => {
-					console.log('Entered Lobby ', lobbyCode)
-					navigate('lobby', `code=${lobbyCode}`)
-				},
-			})
-			break
+        user: currentUser,
+        onUserChanged: async () => {
+          await refreshUser();
+          render();
+        },
+        onCreateLobby: (lobbyCode) => {
+          console.log('Entered Lobby ', lobbyCode)
+          navigate('lobby', `code=${lobbyCode}`)
+        },
+      })
+      break
 
-		case 'me':
-			el = UserPageView({
-				user: currentUser
-			})
-			break
+    case 'me':
+      el = UserPageView({
+        user: currentUser
+      })
+      break
 
     case 'lobby':
       if (!isSocketOpen()) {
-          navigate('dashboard');
-          return;
+        navigate('dashboard');
+        return;
       }
       params = new URLSearchParams(window.location.search)
       codeFromUrl = params.get('code')
@@ -201,8 +205,20 @@ function render() {
       })
       break
 
+    case 'tournamentBrackets':
+      // No socket check here because the page creates its own listener,
+      // but ideally socket should be open from Dashboard.
+      el = TournamentView()
+      break
+
 
     case 'game':
+      if (!isSocketOpen()) {
+        history.replaceState({ view: 'dashboard' }, '', '/dashboard');
+        current = 'dashboard';
+        render();
+        return;
+      }
       params = new URLSearchParams(window.location.search)
       codeFromUrl = params.get('code')
       el = GamePageView({
@@ -215,6 +231,7 @@ function render() {
       el = LoginView({
         onNavigate: (v: AuthView) => navigate(v),
         onAuthenticated: (user: User | null) => {
+          if (!user) { navigate('login'); return }
           currentUser = user
           navigate('dashboard')
         },
@@ -260,12 +277,41 @@ const targetUrl = here === want ? `${want}${location.search}` : want
 history.replaceState({ view: current }, '', targetUrl)
 
 // Back/forward
-window.addEventListener('popstate', (e) => {
+window.addEventListener('popstate', async (e) => { // Mark as async to allow fetch
   const v = (e.state?.view as AppView | undefined) ?? viewFromPathname(location.pathname) ?? 'login'
+
+  // 1. Intercept Back Button: Dashboard -> Login
+  if (current === 'dashboard' && v === 'login') {
+    const confirmed = confirm(messageKeyTranslator('DASHBOARD_LOGOUT_CONFIRM'));
+
+    if (!confirmed) {
+
+      history.pushState({ view: 'dashboard' }, '', '/dashboard');
+      return;
+    } else {
+
+      currentUser = null;
+      try {
+        await fetch('/auth/logout', { method: 'POST', credentials: 'include' });
+      } catch { }
+    }
+  }
+
+
+
+  // 2. Standard Navigation Logic
   if (v !== current) {
-    if (current === 'lobby'){
-      closeSocket();
-      playerLeftWithButton();
+    if (current === 'lobby' || current === 'game' || current === 'tournamentBrackets') {
+      const confirmed = isHost() ? confirm(messageKeyTranslator('LOBBY_ALERT_DESTROY')) : confirm(messageKeyTranslator('LOBBY_ALERT_LEAVE'));
+      if (confirmed) {
+        closeSocket();
+        playerLeftWithButton();
+        history.replaceState({ view: 'dashboard' }, '', '/dashboard');
+      } else {
+        const viewToGo = '/' + current
+        history.pushState({ view: current }, '', viewToGo);
+        return;
+      }
     }
     current = v
     render()
@@ -330,15 +376,46 @@ async function refreshUser() {
 }
 
 window.addEventListener('lobby-closed', () => {
-    alert(messageKeyTranslator('LOBBY_WAS_CLOSED'));
-    if (current !== 'dashboard') {
-        navigate('dashboard');
-    }
+  alert(messageKeyTranslator('LOBBY_WAS_CLOSED'));
+  if (current !== 'dashboard') {
+    navigate('dashboard');
+  }
 });
 
 window.addEventListener('connection-lost', () => {
-    alert(messageKeyTranslator('PLAYER_GOT_DISCONNECTED'));
-    if (current !== 'dashboard') {
-        navigate('dashboard');
-    }
+  alert(messageKeyTranslator('PLAYER_GOT_DISCONNECTED'));
+  if (current !== 'dashboard') {
+    navigate('dashboard');
+  }
+});
+
+window.addEventListener('starting-matches', () => {
+  navigate('game');
+});
+
+window.addEventListener('go-to-brackets', (e) => {
+  notHost();
+  navigate('tournamentBrackets');
+});
+
+window.addEventListener('go-to-brackets-host', (e) => {
+  isHost();
+  navigate('tournamentBrackets');
+});
+
+window.addEventListener('go-to-brackets-other-disconnected', (e) => {
+  alert(messageKeyTranslator('ALERT_OTHER_DISCONNECTED_WON_AUTOMATICALLY'));
+  notHost();
+  navigate('tournamentBrackets');
+});
+
+
+
+window.addEventListener('tournament-update', (e) => {
+  const data = (e as CustomEvent).detail;
+  const infoEvent = new CustomEvent('tournament-info', {
+    detail: data
+  });
+  if (current === 'tournamentBrackets')
+    window.dispatchEvent(infoEvent);
 });

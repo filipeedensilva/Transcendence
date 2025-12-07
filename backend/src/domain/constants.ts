@@ -21,12 +21,15 @@ export const LOGIN_TYPES = ['password', 'google', '42'] as const;
 export type LoginTypes = (typeof LOGIN_TYPES)[number];
 
 // Tournament configuration for winner-stays-on format
-export const VALID_TOURNAMENT_SIZES = [4, 8, 16] as const;
+export const VALID_TOURNAMENT_SIZES = [2, 4, 8, 16] as const;
 export type ValidTournamentSize = (typeof VALID_TOURNAMENT_SIZES)[number];
 
 export const TOURNAMENT_BRACKETS: Record<ValidTournamentSize, {
 	[key: string]: [number, number][]
 }> = {
+	2: {
+		round1: [[0, 1]]
+	},
 	4: {
 		round1: [[0, 3], [1, 2]],
 		round2: [[0, 1]]

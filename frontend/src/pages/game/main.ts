@@ -5,22 +5,23 @@ import * as keyboard from './keyboard_events'
 import * as obj from './objects'
 
 export function startMainLoop(leftScore: HTMLElement, rightScore: HTMLElement) {
+	let wasResetting = false;
+
 	/*******************************
 	Render game
 	********************************/
-
 	game.scene.onBeforeRenderObservable.add(() => {
-		//obj.pongBall.move();
-		if (obj.ballLeft) {
-			if (game.dimLights(true)) {
-				obj.reset();
-				game.dimLights(false);
-				console.log("Scores:");
-				console.log("Left player - ", obj.leftPaddle.score);
-				console.log("Right player - ", obj.rightPaddle.score);
-				console.log();
-				game.socket.send(JSON.stringify("Finished reset"));
-			}
+		if (obj.gameResetting) {
+			wasResetting = true;
+			game.dimLights(true)
+		} else if (wasResetting) {
+			obj.reset();
+			game.dimLights(false);
+			console.log("Scores:");
+			console.log("Left player - ", obj.leftPaddle.score);
+			console.log("Right player - ", obj.rightPaddle.score);
+			console.log();
+			wasResetting = false;
 		}
 		if (keyboard.map["w"] || keyboard.map["W"]) {
 			obj.leftPaddle.moveUp();

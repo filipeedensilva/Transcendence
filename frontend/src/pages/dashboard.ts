@@ -231,8 +231,8 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   playBtn.addEventListener('click', async () => {
     const currentCode = codeInput.value.trim()
     if (!currentCode) return alert(messageKeyTranslator('DASHBOARD_ALERT_NEED_CODE'))
-    const lobbyCreated = await createSocket(currentCode, deps.user?.username, true);
-    if (lobbyCreated) {
+    const lobbyCreated = await createSocket(currentCode, deps.user?.username, deps.user?.user_id, true);
+    if (lobbyCreated === 'Successful') {
       becomeHost();
       activeLobby();
       deps.onCreateLobby(currentCode)
@@ -269,14 +269,16 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
     if (!/^[A-Z0-9]{4,8}$/.test(code))
       return alert(messageKeyTranslator('DASHBOARD_JOIN_CODE_INVALID'))
     if (!code) return alert(messageKeyTranslator('DASHBOARD_ALERT_NEED_CODE'))
-    const lobbyCreated = await createSocket(code, deps.user?.username, false);
-    if (lobbyCreated) {
+    const lobbyCreated = await createSocket(code, deps.user?.username, deps.user?.user_id, false);
+    if (lobbyCreated === 'Successful') {
       notHost();
       activeLobby();
       deps.onCreateLobby(code)
     }
-    else
-      return alert(messageKeyTranslator('LOBBY_DOESNT_EXIST'))
+    else if (lobbyCreated === 'Already in tournament'){
+      return alert(messageKeyTranslator('LOBBY_ALERT_ALREADY_IN_TOURNAMENT'))
+    } else if(lobbyCreated === 'Non existent')
+        return alert(messageKeyTranslator('LOBBY_DOESNT_EXIST'))
   })
 
   joinRow.append(joinInputWrap, joinBtn)
