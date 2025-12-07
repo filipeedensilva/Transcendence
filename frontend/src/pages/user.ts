@@ -211,6 +211,8 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 		'solid'
 	)
 
+	openSettingsBtn.classList.add('flex-1')
+
 	openSettingsBtn.addEventListener('click', () => {
 		// ======== Change Username Inputs =========
 		const usernameSec = Section(messageKeyTranslator('USER_USERNAME_SECTION_TITLE'))
@@ -377,18 +379,19 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 	})
 
 
-  // Actions: change password + delete account (still mock)
-  const actions = document.createElement('div')
-  actions.className = 'flex gap-3 pt-2'
+  // Actions: change password + 2FA
+	const actions = document.createElement('div');
+	actions.className = 'flex items-center gap-3 pt-2 w-full';
 
 	// ----- 2FA BUTTON -----
 	let twofaBtn = document.createElement('button');
 	update2FAButton(deps.user?.twoFAEnabled ?? false);
 
+	twofaBtn.classList.add('flex-1')
 
 	function update2FAButton(isEnabled: boolean) {
 		const newBtn = document.createElement('button');
-		newBtn.className = 'self-center px-4 py-2 text-sm font-medium rounded-lg border transition-all';
+		newBtn.className = 'flex-1 self-center px-4 py-2 text-sm font-medium rounded-lg border transition-all text-center';
 
 		if (isEnabled) {
 			newBtn.textContent = messageKeyTranslator('USER_2FA_DISABLE_BUTTON');
@@ -426,8 +429,10 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 		} else {
 			newBtn.textContent = messageKeyTranslator('USER_2FA_ENABLE_BUTTON');
 			newBtn.classList.add(
-				'bg-amber-500/20', 'hover:bg-amber-500/40',
-				'text-amber-300', 'border-amber-500/40'
+				'bg-green-600/30',
+				'hover:bg-green-600/50',
+				'text-green-300',
+				'border-green-600/40'
 			);
 
 			newBtn.addEventListener('click', () => {
