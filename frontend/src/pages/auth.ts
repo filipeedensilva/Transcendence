@@ -11,8 +11,8 @@ type NavigateFn = (view: View) => void
 type AuthCallback = (user: User | null) => void
 
 export interface AuthContext {
-  onNavigate: NavigateFn
-  onAuthenticated: AuthCallback
+	onNavigate: NavigateFn
+	onAuthenticated: AuthCallback
 }
 
 // TODO env logic
@@ -24,392 +24,392 @@ function show(el: HTMLElement) { el.classList.remove('hidden') }
 function hide(el: HTMLElement) { el.classList.add('hidden') }
 
 function createNotice(): HTMLElement {
-  const noticeDiv = document.createElement('div')
-  noticeDiv.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
-  noticeDiv.setAttribute('role', 'alert')
-  noticeDiv.setAttribute('aria-live', 'polite')
-  return noticeDiv
+	const noticeDiv = document.createElement('div')
+	noticeDiv.className = 'mt-1 min-h-[1rem] text-xs text-red-500 hidden'
+	noticeDiv.setAttribute('role', 'alert')
+	noticeDiv.setAttribute('aria-live', 'polite')
+	return noticeDiv
 }
 
 function flash(el: HTMLElement, msg: string, ms = 1500) {
-  el.textContent = msg
-  show(el)
-  // Force display to ensure visibility in all build modes
-  el.style.display = 'block'
-  window.clearTimeout((el as any)._hideTimer)
-  ;(el as any)._hideTimer = window.setTimeout(() => {
-    hide(el)
-    el.style.display = 'none'
-    el.textContent = ''
-  }, ms)
+	el.textContent = msg
+	show(el)
+	// Force display to ensure visibility in all build modes
+	el.style.display = 'block'
+	window.clearTimeout((el as any)._hideTimer)
+	;(el as any)._hideTimer = window.setTimeout(() => {
+		hide(el)
+		el.style.display = 'none'
+		el.textContent = ''
+	}, ms)
 }
 
 function setRememberFlag(on: boolean) {
-  localStorage.setItem('remember', on ? '1' : '0')
-  if (!on) localStorage.removeItem('lastView') // reload should go to Login
+	localStorage.setItem('remember', on ? '1' : '0')
+	if (!on) localStorage.removeItem('lastView') // reload should go to Login
 }
 
-export function maybePrompt2FASetup(user: User, onAuthenticated: AuthCallback) {
-  if (user.twoFAEnabled) {
-    return onAuthenticated(user)
-  }
+export function prompt2FASetup(user: User): Promise<{ enabled: boolean }>  {
+	return new Promise((resolve) => {
 
-  // --- Overlay (blurred background) ---
-  const overlay = document.createElement('div')
-  overlay.className =
-    'fixed inset-0 z-50 flex items-center justify-center ' +
-    'bg-slate-950/70 backdrop-blur-sm p-4'
+		if (user.twoFAEnabled) {
+			resolve({ enabled: true });
+			return;
+		}
 
-  // --- Modal card (same vibe as AuthCard) ---
-  const card = document.createElement('section')
-  card.className = 'card w-[min(92vw,420px)] p-6 space-y-5 text-center'
-  card.setAttribute('role', 'dialog')
-  card.setAttribute('aria-modal', 'true')
+		// --- Overlay (blurred background) ---
+		const overlay = document.createElement('div')
+		overlay.className =
+			'fixed inset-0 z-50 flex items-center justify-center ' +
+				'bg-slate-950/70 backdrop-blur-sm p-4'
 
-  // Headr icon / title
-  const iconWrap = document.createElement('div')
-  iconWrap.className =
-    'mx-auto mb-2 flex size-12 items-center justify-center rounded-2xl ' +
-    'bg-amber-500/15 text-2xl'
-  iconWrap.textContent = '🛡️'
+		// --- Modal card (same vibe as AuthCard) ---
+		const card = document.createElement('section')
+		card.className = 'card w-[min(92vw,420px)] p-6 space-y-5 text-center'
+		card.setAttribute('role', 'dialog')
+		card.setAttribute('aria-modal', 'true')
 
-  const titleEl = document.createElement('h2')
-  titleEl.className = 'text-xl font-semibold'
-  titleEl.textContent = 'Secure your account'
+		// Headr icon / title
+		const iconWrap = document.createElement('div')
+		iconWrap.className =
+			'mx-auto mb-2 flex size-12 items-center justify-center rounded-2xl ' +
+				'bg-amber-500/15 text-2xl'
+		iconWrap.textContent = '🛡️'
 
-  const descEl = document.createElement('p')
-  descEl.className = 'text-sm text-slate-300'
-  descEl.textContent =
-    'Add two-factor authentication for extra protection. It only takes a moment.'
+		const titleEl = document.createElement('h2')
+		titleEl.className = 'text-xl font-semibold'
+		titleEl.textContent = 'Secure your account'
 
-  // --- Primary actions row: Enable / Skip ---
-  const actionsRow = document.createElement('div')
-  actionsRow.className = 'flex flex-col gap-3 sm:flex-row sm:justify-center'
+		const descEl = document.createElement('p')
+		descEl.className = 'text-sm text-slate-300'
+		descEl.textContent =
+			'Add two-factor authentication for extra protection. It only takes a moment.'
 
-  const enableBtn = button('Enable 2FA', 'solid')
-  // Override the default full width for a tighter look
-  enableBtn.classList.remove('w-full')
-  enableBtn.classList.add('px-4', 'sm:w-auto')
+		// --- Primary actions row: Enable / Skip ---
+		const actionsRow = document.createElement('div')
+		actionsRow.className = 'flex flex-col gap-3 sm:flex-row sm:justify-center'
 
-  const skipBtn = button('Skip for now', 'ghost')
-  skipBtn.classList.remove('w-full')
-  skipBtn.classList.add('px-4', 'sm:w-auto')
+		const enableBtn = button('Enable 2FA', 'solid')
+		// Override the default full width for a tighter look
+		enableBtn.classList.remove('w-full')
+		enableBtn.classList.add('px-4', 'sm:w-auto')
 
-  actionsRow.append(enableBtn, skipBtn)
+		const skipBtn = button('Skip for now', 'ghost')
+		skipBtn.classList.remove('w-full')
+		skipBtn.classList.add('px-4', 'sm:w-auto')
 
-  // --- QR + code area (initially hidden) ---
-  const qrContainer = document.createElement('div')
-  qrContainer.className =
-    'hidden space-y-4 pt-4 border-t border-slate-700/60 mt-2'
+		actionsRow.append(enableBtn, skipBtn)
 
-  const qrImg = document.createElement('img')
-  qrImg.className = 'mx-auto w-60 h-60 rounded-xl border border-slate-700/60 bg-slate-900/60 object-contain'
+		// --- QR + code area (initially hidden) ---
+		const qrContainer = document.createElement('div')
+		qrContainer.className =
+			'hidden space-y-4 pt-4 border-t border-slate-700/60 mt-2'
 
-  const codeWrap = input({
-    id: 'twofa-code',
-    type: 'text',
-    placeholder: 'Enter 6-digit code',
-  })
-  const codeInput = codeWrap.querySelector('input') as HTMLInputElement
-  codeInput.maxLength = 6
-  codeInput.classList.add(
-    'text-center',
-    'text-2xl',
-    'tracking-[0.4em]',
-    'font-mono'
-  )
+		const qrImg = document.createElement('img')
+		qrImg.className = 'mx-auto w-60 h-60 rounded-xl border border-slate-700/60 bg-slate-900/60 object-contain'
 
-  const verifyBtn = button('Verify & activate', 'solid')
-  verifyBtn.classList.remove('w-full')
-  verifyBtn.classList.add('w-full')
+		const codeWrap = input({
+			id: 'twofa-code',
+			type: 'text',
+			placeholder: 'Enter 6-digit code',
+		})
+		const codeInput = codeWrap.querySelector('input') as HTMLInputElement
+		codeInput.maxLength = 6
+		codeInput.classList.add(
+			'text-center',
+			'text-2xl',
+			'tracking-[0.4em]',
+			'font-mono'
+		)
 
-  const hint = document.createElement('p')
-  hint.className = 'text-xs text-slate-400'
-  hint.textContent = 'Open your authenticator app and scan the QR code.'
+		const verifyBtn = button('Verify & activate', 'solid')
+		verifyBtn.classList.remove('w-full')
+		verifyBtn.classList.add('w-full')
 
-  qrContainer.append(qrImg, codeWrap, verifyBtn, hint)
+		const hint = document.createElement('p')
+		hint.className = 'text-xs text-slate-400'
+		hint.textContent = 'Open your authenticator app and scan the QR code.'
 
-  // Assemble card
-  card.append(iconWrap, titleEl, descEl, actionsRow, qrContainer)
-  overlay.append(card)
-  document.body.appendChild(overlay)
+		qrContainer.append(qrImg, codeWrap, verifyBtn, hint)
 
-  // --- Behavior ---
+		// Assemble card
+		card.append(iconWrap, titleEl, descEl, actionsRow, qrContainer)
+		overlay.append(card)
+		document.body.appendChild(overlay)
 
-  // Close helper
-  function closeModal() {
-    overlay.remove()
-  }
+		// --- Behavior ---
 
-  skipBtn.addEventListener('click', () => {
-    closeModal()
-    onAuthenticated(user)
-  })
+		// Close helper
+		function closeModal() {
+			overlay.remove()
+		}
 
-  enableBtn.addEventListener('click', async () => {
-    enableBtn.disabled = true
-    enableBtn.textContent = 'Generating...'
+		skipBtn.addEventListener('click', () => {
+			closeModal()
+			resolve({ enabled: false });
+		})
 
-    try {
-      const res = await fetch('/auth/2fa/enable', {
-        method: 'POST',
-        credentials: 'include',
-      })
+		enableBtn.addEventListener('click', async () => {
+			enableBtn.disabled = true
+			enableBtn.textContent = 'Generating...'
 
-      const data = await res.json()
-      if (!res.ok) throw data
+			try {
+				const res = await fetch('/auth/2fa/enable', {
+					method: 'POST',
+					credentials: 'include',
+				})
 
-      qrImg.src = data.qrcode
-      qrContainer.classList.remove('hidden')
-      enableBtn.remove()
-      codeInput.focus()
-    } catch (err: any) {
-      alert(err?.message || 'Failed to enable 2FA.')
-      closeModal()
-      onAuthenticated(user)
-    }
-  })
+				const data = await res.json()
+				if (!res.ok) throw data
 
-  verifyBtn.addEventListener('click', async () => {
-    let token = codeInput.value.replace(/\D/g, '')
+				qrImg.src = data.qrcode
+				qrContainer.classList.remove('hidden')
+				enableBtn.remove()
+				codeInput.focus()
+			} catch (err: any) {
+				alert(err?.message || 'Failed to enable 2FA')
+				closeModal()
+				resolve({ enabled: false })
+			}
+		})
 
-    if (token.length !== 6) {
-      alert('Enter a valid 6-digit code.')
-      return
-    }
+		verifyBtn.addEventListener('click', async () => {
+			let token = codeInput.value.replace(/\D/g, '')
 
-    verifyBtn.disabled = true
-    verifyBtn.textContent = 'Verifying...'
+			if (token.length !== 6) {
+				alert('Enter a valid 6-digit code.')
+				return
+			}
 
-    try {
-      const res = await fetch('/auth/2fa/verify', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token }),
-      })
+			verifyBtn.disabled = true
+			verifyBtn.textContent = 'Verifying...'
 
-      const data = await res.json()
+			try {
+				const res = await fetch('/auth/2fa/verify', {
+					method: 'POST',
+					credentials: 'include',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ token }),
+				})
 
-      if (!res.ok) {
-        alert(data.message || 'Invalid code')
-        verifyBtn.disabled = false
-        verifyBtn.textContent = 'Verify & activate'
-        return
-      }
+				const data = await res.json()
 
-      // Success → close modal and refresh user info
-      closeModal()
+				if (!res.ok) {
+					alert(data.message || 'Invalid code')
+					verifyBtn.disabled = false
+					verifyBtn.textContent = 'Verify & activate'
+					return
+				}
 
-      const meRes = await getCurrentUser()
-      const meJson = await meRes.json()
-      const updatedUser = extractUser(meJson)
+				// Success → close modal and refresh user info
+				closeModal()
+				resolve({ enabled: true })
 
-      onAuthenticated(updatedUser || user)
-    } catch (err) {
-      alert('Network error')
-      verifyBtn.disabled = false
-      verifyBtn.textContent = 'Verify & activate'
-    }
-  })
+			} catch (err) {
+				alert('Network error')
+				verifyBtn.disabled = false
+				verifyBtn.textContent = 'Verify & activate'
+			}
+		})
 
-  codeInput.addEventListener('keyup', (e) => {
-    if (e.key === 'Enter') verifyBtn.click()
-  })
+		codeInput.addEventListener('keyup', (e) => {
+			if (e.key === 'Enter') verifyBtn.click()
+		})
 
-  // Optional: close on Escape (but not on background click, so users don’t
-  // accidentally skip 2FA by misclicking)
-  overlay.addEventListener('keydown', (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      closeModal()
-      onAuthenticated(user)
-    }
-  })
+		// Optional: close on Escape (but not on background click, so users don’t
+		// accidentally skip 2FA by misclicking)
+		overlay.addEventListener('keydown', (e: KeyboardEvent) => {
+			if (e.key === 'Escape') {
+				closeModal()
+				resolve({ enabled: false })
+			}
+		})
+	})
 }
 
 export function show2FAModal({
-  tempToken = null,
-  onVerified = null,
-  title = "Two-Factor Authentication",
-  description = "Enter the 6-digit code from your authenticator app."
+	tempToken = null,
+	onVerified = null,
+	title = messageKeyTranslator('MODAL_2FA_TITLE'),
+	description = messageKeyTranslator('MODAL_2FA_DESCRIPTION'),
 } = {}) {
 
-  // --- Overlay identical to maybePrompt2FASetup ---
-  const overlay = document.createElement('div');
-  overlay.className =
-    'modal-overlay fixed inset-0 z-50 flex items-center justify-center ' +
-    'bg-slate-950/70 backdrop-blur-sm p-4';
+	// --- Overlay identical to prompt2FASetup ---
+	const overlay = document.createElement('div');
+	overlay.className =
+		'modal-overlay fixed inset-0 z-50 flex items-center justify-center ' +
+			'bg-slate-950/70 backdrop-blur-sm p-4';
 
-  // --- Modal card (same as AuthCard) ---
-  const card = document.createElement('section');
-  card.className = 'card w-[min(92vw,420px)] p-6 space-y-5 text-center animate-scaleIn';
-  card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-modal', 'true');
+	// --- Modal card (same as AuthCard) ---
+	const card = document.createElement('section');
+	card.className = 'card w-[min(92vw,420px)] p-6 space-y-5 text-center animate-scaleIn';
+	card.setAttribute('role', 'dialog');
+	card.setAttribute('aria-modal', 'true');
 
-  const iconWrap = document.createElement('div');
-  iconWrap.className =
-    'mx-auto mb-2 flex size-12 items-center justify-center rounded-2xl ' +
-    'bg-amber-500/15 text-2xl';
-  iconWrap.textContent = '🔐';
+	const iconWrap = document.createElement('div');
+	iconWrap.className =
+		'mx-auto mb-2 flex size-12 items-center justify-center rounded-2xl ' +
+			'bg-amber-500/15 text-2xl';
+	iconWrap.textContent = '🔐';
 
-  const titleEl = document.createElement('h2');
-  titleEl.className = 'text-xl font-semibold';
-  titleEl.textContent = title;
+	const titleEl = document.createElement('h2');
+	titleEl.className = 'text-xl font-semibold';
+	titleEl.textContent = title;
 
-  const descEl = document.createElement('p');
-  descEl.className = 'text-sm text-slate-300';
-  descEl.textContent = description;
+	const descEl = document.createElement('p');
+	descEl.className = 'text-sm text-slate-300';
+	descEl.textContent = description;
 
-  // Input
-  const codeWrap = input({
-    id: 'twofa-code',
-    type: 'text',
-    placeholder: 'Enter 6-digit code',
-  });
-  const codeInput = codeWrap.querySelector('input');
-  codeInput.maxLength = 6;
-  codeInput.classList.add(
-    'text-center',
-    'text-2xl',
-    'tracking-[0.4em]',
-    'font-mono'
-  );
+	// Input
+	const codeWrap = input({
+		id: 'twofa-code',
+		type: 'text',
+		placeholder: messageKeyTranslator('MODAL_2FA_PLACEHOLDER'),
+	});
+	const codeInput = codeWrap.querySelector('input') as HTMLInputElement;
+	codeInput.maxLength = 6;
+	codeInput.classList.add(
+		'text-center',
+		'text-2xl',
+		'tracking-[0.4em]',
+		'font-mono'
+	);
 
-  // Verify button
-  const verifyBtn = button('Verify', 'solid');
-  verifyBtn.classList.add('w-full');
+	// Verify button
+	const verifyBtn = button(messageKeyTranslator('MODAL_2FA_VERIFY'), 'solid');
+	verifyBtn.classList.add('w-full');
 
-  // Cancel button (matching maybePrompt2FASetup style)
-  const cancelBtn = button('Cancel', 'ghost');
-  cancelBtn.classList.add('w-full', 'mt-2');
+	// Cancel button
+	const cancelBtn = button(messageKeyTranslator('MODAL_2FA_CANCEL'), 'ghost');
+	cancelBtn.classList.add('w-full', 'mt-2');
 
-  // Append to card
-  card.append(iconWrap, titleEl, descEl, codeWrap, verifyBtn, cancelBtn);
-  overlay.append(card);
-  document.body.appendChild(overlay);
+	// Append to card
+	card.append(iconWrap, titleEl, descEl, codeWrap, verifyBtn, cancelBtn);
+	overlay.append(card);
+	document.body.appendChild(overlay);
 
-  // Helpers
-  const close = () => overlay.remove();
+	// Helpers
+	const close = () => overlay.remove();
 
-  codeInput.focus();
+	codeInput.focus();
 
-  codeInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') verifyBtn.click();
-  });
+	codeInput.addEventListener('keydown', (e) => {
+		if (e.key === 'Enter') verifyBtn.click();
+	});
 
-  cancelBtn.addEventListener('click', () => {
-    close();
-  });
+	cancelBtn.addEventListener('click', () => {
+		close();
+});
 
-  verifyBtn.addEventListener('click', async () => {
-    const token = codeInput.value.replace(/\D/g, '');
+verifyBtn.addEventListener('click', async () => {
+	const token = codeInput.value.replace(/\D/g, '');
 
-    if (token.length !== 6) {
-      alert('Enter a valid 6-digit code.');
-      return;
-    }
+	if (token.length !== 6) {
+		alert(messageKeyTranslator('MODAL_2FA_INVALID_CODE'));
+		return;
+	}
 
-    verifyBtn.disabled = true;
-    verifyBtn.textContent = 'Verifying...';
+	verifyBtn.disabled = true;
+	verifyBtn.textContent = messageKeyTranslator('MODAL_2FA_VERIFYING');
 
-    const res = await fetch('/auth/2fa/verify', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-				token,
-				tempToken,
-				action: !!onVerified
-			}),
-    });
+	const res = await fetch('/auth/2fa/verify', {
+		method: 'POST',
+		credentials: 'include',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({
+			token,
+			tempToken,
+			action: !!onVerified
+		}),
+	});
 
-    const data = await res.json();
+	const data = await res.json();
 
-    if (!res.ok) {
-      verifyBtn.disabled = false;
-      verifyBtn.textContent = 'Verify';
-      alert(data.message || 'Invalid code');
-      return;
-    }
+	if (!res.ok) {
+		verifyBtn.disabled = false;
+		verifyBtn.textContent = messageKeyTranslator('MODAL_2FA_VERIFY');
+		alert(messageKeyTranslator('MODAL_2FA_GENERIC_ERROR'));
+		return;
+	}
 
-    close();
+	close();
 
-    // Login flow
-    if (!onVerified) {
-      window.location.href = '/dashboard';
-      return;
-    }
+	// Login flow
+	if (!onVerified) {
+		window.location.href = '/dashboard';
+		return;
+	}
 
-    // Restricted actions flow (disable 2FA, delete account, etc.)
-    onVerified(data.actionToken || null);
-  });
+	// Restricted actions flow (disable 2FA, delete account, etc.)
+	onVerified(data.actionToken || null);
+});
 }
 
 
 
-export function AuthCard(title: string, subtitle?: string): HTMLElement {
-  const card = document.createElement('section')
-  // use the themed "card" utility from index.css
-  card.className = 'mx-auto w-[min(92vw,420px)] card p-6 space-y-5'
-  card.setAttribute('role', 'region')
+	export function AuthCard(title: string, subtitle?: string): HTMLElement {
+	const card = document.createElement('section')
+	// use the themed "card" utility from index.css
+	card.className = 'mx-auto w-[min(92vw,420px)] card p-6 space-y-5'
+	card.setAttribute('role', 'region')
 
-  const h = document.createElement('h1')
-  // logo font + gradient text; a bit bigger on md+
-  h.className = 'text-center text-3xl md:text-4xl leading-tight font-logo brand-text'
-  h.textContent = title
-  card.append(h)
+	const h = document.createElement('h1')
+	// logo font + gradient text; a bit bigger on md+
+	h.className = 'text-center text-3xl md:text-4xl leading-tight font-logo brand-text'
+	h.textContent = title
+	card.append(h)
 
-  if (subtitle) {
-    const sub = document.createElement('p')
-    sub.className = 'text-center subtitle text-sm'
-    sub.textContent = subtitle
-    card.append(sub)
-  }
+	if (subtitle) {
+		const sub = document.createElement('p')
+		sub.className = 'text-center subtitle text-sm'
+		sub.textContent = subtitle
+		card.append(sub)
+	}
 
-  return card
+	return card
 }
 
 type LoginViewProps = {
-  onNavigate: NavigateFn
-  onAuthenticated: AuthCallback
+	onNavigate: NavigateFn
+	onAuthenticated: AuthCallback
 }
 
 export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTMLElement {
-  const card = AuthCard(messageKeyTranslator('APP_TITLE'))
-  const form = document.createElement('form')
-  form.className = 'space-y-4'
-  // Prevent navigation; we handle SPA submit
-  form.addEventListener('submit', (e) => { e.preventDefault(); handleLogin() })
+	const card = AuthCard(messageKeyTranslator('APP_TITLE'))
+	const form = document.createElement('form')
+	form.className = 'space-y-4'
+	// Prevent navigation; we handle SPA submit
+	form.addEventListener('submit', (e) => { e.preventDefault(); handleLogin() })
 
-  // Email
-  const emailLabel = document.createElement('label')
-  emailLabel.className = 'text-sm opacity-80'
-  emailLabel.textContent = messageKeyTranslator('AUTH_EMAIL_LABEL_LOGIN')
-  const emailWrap = input({
-    id: 'email',
-    type: 'email',
-    placeholder: messageKeyTranslator('AUTH_EMAIL_PLACEHOLDER'),
-    autoComplete: 'email',
-  })
-  const emailInputElement = emailWrap.querySelector('input') as HTMLInputElement
+	// Email
+	const emailLabel = document.createElement('label')
+	emailLabel.className = 'text-sm opacity-80'
+	emailLabel.textContent = messageKeyTranslator('AUTH_EMAIL_LABEL_LOGIN')
+	const emailWrap = input({
+		id: 'email',
+		type: 'email',
+		placeholder: messageKeyTranslator('AUTH_EMAIL_PLACEHOLDER'),
+		autoComplete: 'email',
+	})
+	const emailInputElement = emailWrap.querySelector('input') as HTMLInputElement
 
-  // Inline notice under the email field
-  const emailNotice = createNotice()
-  emailWrap.appendChild(emailNotice)
+	// Inline notice under the email field
+	const emailNotice = createNotice()
+	emailWrap.appendChild(emailNotice)
 
-  // Password
-  const pwLabel = document.createElement('label')
-  pwLabel.className = 'text-sm opacity-80'
-  pwLabel.textContent = messageKeyTranslator('AUTH_PASSWORD_LABEL')
-  const passwordWrap = input({ id: 'password', type: 'password', placeholder: '••••••••', autoComplete: 'current-password', withToggle: true })
+	// Password
+	const pwLabel = document.createElement('label')
+	pwLabel.className = 'text-sm opacity-80'
+	pwLabel.textContent = messageKeyTranslator('AUTH_PASSWORD_LABEL')
+	const passwordWrap = input({ id: 'password', type: 'password', placeholder: '••••••••', autoComplete: 'current-password', withToggle: true })
 
-  // Inline notice under the password field
-  const pwNotice = createNotice()
-  passwordWrap.appendChild(pwNotice)
+	// Inline notice under the password field
+	const pwNotice = createNotice()
+	passwordWrap.appendChild(pwNotice)
 
-  const signIn = button(messageKeyTranslator('AUTH_SIGN_IN_BUTTON'), 'solid')
-  signIn.type = 'submit'
-  signIn.addEventListener('click', (e) => { e.preventDefault(); handleLogin() })
+	const signIn = button(messageKeyTranslator('AUTH_SIGN_IN_BUTTON'), 'solid')
+	signIn.type = 'submit'
+	signIn.addEventListener('click', (e) => { e.preventDefault(); handleLogin() })
 
 	const params = new URLSearchParams(location.search);
 
@@ -423,429 +423,431 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
 		history.replaceState({}, '', '/login'); // Clean URL
 	}
 
-  async function handleLogin() {
-    const emailVal = emailInputElement?.value?.trim() ?? ''
-    const pass = (passwordWrap.querySelector('input') as HTMLInputElement)?.value ?? ''
+			async function handleLogin() {
+				const emailVal = emailInputElement?.value?.trim() ?? ''
+				const pass = (passwordWrap.querySelector('input') as HTMLInputElement)?.value ?? ''
 
-    const emailErr = validateEmail(emailVal)
-    if (emailErr) { flash(emailNotice, emailErr); return }
-    const pwErr = validatePassword(pass)
-    if (pwErr) { flash(pwNotice, pwErr); return }
+				const emailErr = validateEmail(emailVal)
+				if (emailErr) { flash(emailNotice, emailErr); return }
+				const pwErr = validatePassword(pass)
+				if (pwErr) { flash(pwNotice, pwErr); return }
 
-    signIn.disabled = true
-    const originalText = signIn.textContent
-    signIn.textContent = messageKeyTranslator('AUTH_SIGN_IN_WORKING')
+				signIn.disabled = true
+				const originalText = signIn.textContent
+				signIn.textContent = messageKeyTranslator('AUTH_SIGN_IN_WORKING')
 
-    try {
-      const res = await loginWithPassword(emailVal, pass)
-      if (!res.ok) {
-        let msg = messageKeyTranslator('LOGIN_FAILED')
-        try {
-          const body = await res.json()
-          if (body && typeof body.message === 'string') msg = body.message
-        } catch {/* ignore */}
-        flash(pwNotice, msg)
-        return
-      }
-			const body = await res.json();
-			if (body.status === "2fa_required" && body.tempToken) {
-				show2FAModal({ tempToken: body.tempToken });
-				return ;
+				try {
+					const res = await loginWithPassword(emailVal, pass)
+					if (!res.ok) {
+						let msg = messageKeyTranslator('LOGIN_FAILED')
+						try {
+							const body = await res.json()
+							if (body && typeof body.message === 'string') msg = body.message
+						} catch {/* ignore */}
+						flash(pwNotice, msg)
+						return
+					}
+					const body = await res.json();
+					if (body.status === "2fa_required" && body.tempToken) {
+						show2FAModal({ tempToken: body.tempToken });
+						return ;
+					}
+					// Success path: backend returns { jwt }; use it to hydrate via /auth/me.
+					let jwt: string | null = null
+					try {
+						const body = await res.json()
+						jwt = typeof body?.jwt === 'string' ? body.jwt : null
+					} catch {/* ignore if no body */}
+					const meRes = await getCurrentUser(jwt || undefined)
+					if (!meRes.ok) { flash(pwNotice, messageKeyTranslator('LOGIN_FAILED')); return }
+					const meJson = await meRes.json()
+					const user: User | null = (meJson?.user as User | undefined) ?? null
+					if (!user) { flash(pwNotice, messageKeyTranslator('LOGIN_FAILED')); return }
+					// onAuthenticated(user)
+					if (user.twoFAEnabled) {
+						show2FAModal({ tempToken: body.tempToken });
+					}
+					else
+					onAuthenticated(user);
+				} catch (err) {
+					console.error(err)
+					flash(pwNotice, messageKeyTranslator('NETWORK_ERROR'))
+				} finally {
+					signIn.disabled = false
+					signIn.textContent = originalText
+				}
 			}
-      // Success path: backend returns { jwt }; use it to hydrate via /auth/me.
-      let jwt: string | null = null
-      try {
-        const body = await res.json()
-        jwt = typeof body?.jwt === 'string' ? body.jwt : null
-      } catch {/* ignore if no body */}
-      const meRes = await getCurrentUser(jwt || undefined)
-      if (!meRes.ok) { flash(pwNotice, messageKeyTranslator('LOGIN_FAILED')); return }
-      const meJson = await meRes.json()
-      const user: User | null = (meJson?.user as User | undefined) ?? null
-      if (!user) { flash(pwNotice, messageKeyTranslator('LOGIN_FAILED')); return }
-      // onAuthenticated(user)
-			if (user.twoFAEnabled) {
-		 		show2FAModal({ tempToken: body.tempToken });
-			}
-			else
-				onAuthenticated(user);
-    } catch (err) {
-      console.error(err)
-      flash(pwNotice, messageKeyTranslator('NETWORK_ERROR'))
-    } finally {
-      signIn.disabled = false
-      signIn.textContent = originalText
-    }
-  }
 
-  // Form handles Enter implicitly
+			// Form handles Enter implicitly
 
-  const or = divider(messageKeyTranslator('AUTH_OAUTH_DIVIDER'))
-  const oauthRow = document.createElement('div')
-  oauthRow.className = 'grid grid-cols-2 gap-3'
-  const googleBtn = button(messageKeyTranslator('AUTH_OAUTH_GOOGLE'), 'ghost');  googleBtn.addEventListener('click', () => location.href = GOOGLE_OAUTH)
-  const fortyTwoBtn = button(messageKeyTranslator('AUTH_OAUTH_42'), 'ghost');    fortyTwoBtn.addEventListener('click', () => location.href = FORTYTWO_OAUTH)
-  oauthRow.append(googleBtn, fortyTwoBtn)
+			const or = divider(messageKeyTranslator('AUTH_OAUTH_DIVIDER'))
+	const oauthRow = document.createElement('div')
+	oauthRow.className = 'grid grid-cols-2 gap-3'
+	const googleBtn = button(messageKeyTranslator('AUTH_OAUTH_GOOGLE'), 'ghost');  googleBtn.addEventListener('click', () => location.href = GOOGLE_OAUTH)
+	const fortyTwoBtn = button(messageKeyTranslator('AUTH_OAUTH_42'), 'ghost');    fortyTwoBtn.addEventListener('click', () => location.href = FORTYTWO_OAUTH)
+	oauthRow.append(googleBtn, fortyTwoBtn)
 
-  const footer = document.createElement('div')
-  footer.className = 'text-center text-sm space-y-1'
-  const line1 = document.createElement('div')
-  line1.textContent = messageKeyTranslator('AUTH_NO_ACCOUNT_PROMPT') + ' '
-  const signUp = subtleAction(messageKeyTranslator('AUTH_NO_ACCOUNT_ACTION'), () => onNavigate('signup'))
-  line1.append(signUp)
+	const footer = document.createElement('div')
+	footer.className = 'text-center text-sm space-y-1'
+	const line1 = document.createElement('div')
+				line1.textContent = messageKeyTranslator('AUTH_NO_ACCOUNT_PROMPT') + ' '
+	const signUp = subtleAction(messageKeyTranslator('AUTH_NO_ACCOUNT_ACTION'), () => onNavigate('signup'))
+	line1.append(signUp)
 
-  const line2 = document.createElement('div')
-  line2.textContent = messageKeyTranslator('AUTH_NO_ACCOUNT_ALT_PROMPT') + ' '
-  const play   = subtleAction(messageKeyTranslator('AUTH_GUEST_PLAY_BUTTON'), () => onNavigate('guest'))
-  line2.append(play)
+	const line2 = document.createElement('div')
+							line2.textContent = messageKeyTranslator('AUTH_NO_ACCOUNT_ALT_PROMPT') + ' '
+	const play   = subtleAction(messageKeyTranslator('AUTH_GUEST_PLAY_BUTTON'), () => onNavigate('guest'))
+	line2.append(play)
 
-  form.append(emailLabel, emailWrap, pwLabel, passwordWrap, signIn)
-  footer.append(line1, line2)
-  card.append(form, or, oauthRow, footer)
-  return card
+	form.append(emailLabel, emailWrap, pwLabel, passwordWrap, signIn)
+	footer.append(line1, line2)
+	card.append(form, or, oauthRow, footer)
+	return card
 }
 
 
 type SignupViewProps = {
-  onNavigate: NavigateFn
-  onAuthenticated: AuthCallback
+	onNavigate: NavigateFn
+	onAuthenticated: AuthCallback
 }
 
 export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HTMLElement {
-  // Detect OAuth mode via query params (trust provider email if present)
-  const urlParams = new URLSearchParams(location.search)
-  const urlParamsProvider = urlParams.get('provider')
-  const urlParamsEmail = urlParams.get('email')
-  const urlParamsName = urlParams.get('name')
-  type OAuthParams = { provider: 'google' | '42'; email: string; name: string }
-  const oauthParams: OAuthParams | null = (urlParamsProvider === 'google' || urlParamsProvider === '42') && urlParamsEmail && urlParamsName
-    ? { provider: urlParamsProvider as 'google' | '42', email: urlParamsEmail, name: urlParamsName }
-    : null
+	// Detect OAuth mode via query params (trust provider email if present)
+	const urlParams = new URLSearchParams(location.search)
+	const urlParamsProvider = urlParams.get('provider')
+	const urlParamsEmail = urlParams.get('email')
+	const urlParamsName = urlParams.get('name')
+	type OAuthParams = { provider: 'google' | '42'; email: string; name: string }
+	const oauthParams: OAuthParams | null = (urlParamsProvider === 'google' || urlParamsProvider === '42') && urlParamsEmail && urlParamsName
+		? { provider: urlParamsProvider as 'google' | '42', email: urlParamsEmail, name: urlParamsName }
+		: null
 
-  // Immediately clear PII from URL once parsed (no reload, replaces history entry)
-  if (oauthParams) {
-    history.replaceState(history.state, '', location.pathname)
-  }
+	// Immediately clear PII from URL once parsed (no reload, replaces history entry)
+	if (oauthParams) {
+		history.replaceState(history.state, '', location.pathname)
+	}
 
-  console.log(oauthParams);
-  const subtitle = oauthParams ? `Signing up with ${oauthParams.provider}` : undefined
-  const card: HTMLElement = AuthCard('Create Account', subtitle)
-  const formElement: HTMLFormElement = document.createElement('form')
-  formElement.className = 'space-y-4'
-  formElement.addEventListener('submit', (e) => { e.preventDefault(); submitButton.click() })
+	console.log(oauthParams);
+	const subtitle = oauthParams ? `Signing up with ${oauthParams.provider}` : undefined
+	const card: HTMLElement = AuthCard('Create Account', subtitle)
+	const formElement: HTMLFormElement = document.createElement('form')
+	formElement.className = 'space-y-4'
+	formElement.addEventListener('submit', (e) => { e.preventDefault(); submitButton.click() })
 
-  // Username
-  const usernameLabel: HTMLLabelElement = document.createElement('label')
-  usernameLabel.className = 'text-sm opacity-80'
-  usernameLabel.textContent = 'Username'
-  const usernameInputWrapper: HTMLElement = input({ id: 'username', placeholder: 'your_username', autoComplete: 'username' })
-  const usernameInputElement: HTMLInputElement = usernameInputWrapper.querySelector('input') as HTMLInputElement
-  const usernameNoticeElement: HTMLElement = createNotice();
-  usernameInputWrapper.appendChild(usernameNoticeElement)
+	// Username
+	const usernameLabel: HTMLLabelElement = document.createElement('label')
+	usernameLabel.className = 'text-sm opacity-80'
+	usernameLabel.textContent = 'Username'
+	const usernameInputWrapper: HTMLElement = input({ id: 'username', placeholder: 'your_username', autoComplete: 'username' })
+	const usernameInputElement: HTMLInputElement = usernameInputWrapper.querySelector('input') as HTMLInputElement
+	const usernameNoticeElement: HTMLElement = createNotice();
+	usernameInputWrapper.appendChild(usernameNoticeElement)
 
-  // Email
-  const emailLabel: HTMLLabelElement = document.createElement('label')
-  emailLabel.className = 'text-sm opacity-80'
-  emailLabel.textContent = 'Email'
-  const emailInputWrapper: HTMLElement = input({ id: 'email2', type: 'email', placeholder: 'you@example.com', autoComplete: 'email' })
-  const emailInputElement: HTMLInputElement = emailInputWrapper.querySelector('input') as HTMLInputElement
-  const emailNoticeElement: HTMLElement = createNotice();
-  emailInputWrapper.appendChild(emailNoticeElement)
+	// Email
+	const emailLabel: HTMLLabelElement = document.createElement('label')
+	emailLabel.className = 'text-sm opacity-80'
+	emailLabel.textContent = 'Email'
+	const emailInputWrapper: HTMLElement = input({ id: 'email2', type: 'email', placeholder: 'you@example.com', autoComplete: 'email' })
+	const emailInputElement: HTMLInputElement = emailInputWrapper.querySelector('input') as HTMLInputElement
+	const emailNoticeElement: HTMLElement = createNotice();
+	emailInputWrapper.appendChild(emailNoticeElement)
 
-  // Password primary
-  const passwordPrimaryLabel: HTMLLabelElement = document.createElement('label')
-  passwordPrimaryLabel.className = 'text-sm opacity-80'
-  passwordPrimaryLabel.textContent = 'Password'
-  const passwordPrimaryInputWrapper: HTMLElement = input({ id: 'passwordPrimary', type: 'password', placeholder: 'Create a password', autoComplete: 'new-password', withToggle: true })
-  const passwordPrimaryInputElement: HTMLInputElement = passwordPrimaryInputWrapper.querySelector('input') as HTMLInputElement
-  const passwordPrimaryNoticeElement: HTMLElement = createNotice();
-  passwordPrimaryInputWrapper.appendChild(passwordPrimaryNoticeElement)
+	// Password primary
+	const passwordPrimaryLabel: HTMLLabelElement = document.createElement('label')
+	passwordPrimaryLabel.className = 'text-sm opacity-80'
+	passwordPrimaryLabel.textContent = 'Password'
+	const passwordPrimaryInputWrapper: HTMLElement = input({ id: 'passwordPrimary', type: 'password', placeholder: 'Create a password', autoComplete: 'new-password', withToggle: true })
+	const passwordPrimaryInputElement: HTMLInputElement = passwordPrimaryInputWrapper.querySelector('input') as HTMLInputElement
+	const passwordPrimaryNoticeElement: HTMLElement = createNotice();
+	passwordPrimaryInputWrapper.appendChild(passwordPrimaryNoticeElement)
 
-  // Password confirm
-  const passwordConfirmLabel: HTMLLabelElement = document.createElement('label')
-  passwordConfirmLabel.className = 'text-sm opacity-80'
-  passwordConfirmLabel.textContent = 'Re-type password'
-  const passwordConfirmInputWrapper: HTMLElement = input({ id: 'passwordConfirm', type: 'password', placeholder: 'Re-type password', autoComplete: 'new-password', withToggle: true })
-  const passwordConfirmInputElement: HTMLInputElement = passwordConfirmInputWrapper.querySelector('input') as HTMLInputElement
-  const passwordConfirmNoticeElement: HTMLElement = createNotice();
-  passwordConfirmInputWrapper.appendChild(passwordConfirmNoticeElement)
+	// Password confirm
+	const passwordConfirmLabel: HTMLLabelElement = document.createElement('label')
+	passwordConfirmLabel.className = 'text-sm opacity-80'
+	passwordConfirmLabel.textContent = 'Re-type password'
+	const passwordConfirmInputWrapper: HTMLElement = input({ id: 'passwordConfirm', type: 'password', placeholder: 'Re-type password', autoComplete: 'new-password', withToggle: true })
+	const passwordConfirmInputElement: HTMLInputElement = passwordConfirmInputWrapper.querySelector('input') as HTMLInputElement
+	const passwordConfirmNoticeElement: HTMLElement = createNotice();
+	passwordConfirmInputWrapper.appendChild(passwordConfirmNoticeElement)
 
-  // Form-level notice
-  const formNoticeElement: HTMLElement = document.createElement('div')
-  formNoticeElement.className = 'text-center text-sm text-red-500 hidden'
-  formNoticeElement.setAttribute('role','alert')
-  formNoticeElement.setAttribute('aria-live','polite')
+	// Form-level notice
+	const formNoticeElement: HTMLElement = document.createElement('div')
+	formNoticeElement.className = 'text-center text-sm text-red-500 hidden'
+	formNoticeElement.setAttribute('role','alert')
+	formNoticeElement.setAttribute('aria-live','polite')
 
-  // Helpers
-  const usernameFilter: RegExp = USERNAME_FILTER
-  const EMAIL_STRICT: RegExp = EMAIL_REGEX_STRICT
-  const getNormalizedUsername = () => usernameInputElement.value.trim().toLowerCase()
-  const getTrimmedEmail = () => emailInputElement.value.trim()
+	// Helpers
+	const usernameFilter: RegExp = USERNAME_FILTER
+	const EMAIL_STRICT: RegExp = EMAIL_REGEX_STRICT
+	const getNormalizedUsername = () => usernameInputElement.value.trim().toLowerCase()
+	const getTrimmedEmail = () => emailInputElement.value.trim()
 
-  function flashField(noticeEl: HTMLElement, message: string) {
-    flash(noticeEl, message)
-  }
+	function flashField(noticeEl: HTMLElement, message: string) {
+		flash(noticeEl, message)
+	}
 
-  // Username live normalization
-  usernameInputElement.addEventListener('input', () => {
-    const raw = usernameInputElement.value
-    const lower = raw.toLowerCase()
-    const filtered = lower.replace(usernameFilter, '')
-    if (raw !== filtered) {
-      const caretStart = usernameInputElement.selectionStart ?? raw.length
-      const left = raw.slice(0, caretStart).toLowerCase().replace(usernameFilter, '')
-      usernameInputElement.value = filtered
-      usernameInputElement.setSelectionRange(left.length, left.length)
-      flashField(usernameNoticeElement, messageKeyTranslator('USERNAME_ALLOWED_HELP'))
-    } else {
-      hide(usernameNoticeElement)
-    }
-  })
+	// Username live normalization
+	usernameInputElement.addEventListener('input', () => {
+		const raw = usernameInputElement.value
+		const lower = raw.toLowerCase()
+		const filtered = lower.replace(usernameFilter, '')
+		if (raw !== filtered) {
+			const caretStart = usernameInputElement.selectionStart ?? raw.length
+			const left = raw.slice(0, caretStart).toLowerCase().replace(usernameFilter, '')
+			usernameInputElement.value = filtered
+			usernameInputElement.setSelectionRange(left.length, left.length)
+			flashField(usernameNoticeElement, messageKeyTranslator('USERNAME_ALLOWED_HELP'))
+		} else {
+			hide(usernameNoticeElement)
+		}
+	})
 
-  // Email validation (blur)
-  if (!oauthParams) {
-    emailInputElement.addEventListener('input', () => { hide(emailNoticeElement); emailNoticeElement.textContent = '' })
-    emailInputElement.addEventListener('blur', () => {
-      const emailVal = getTrimmedEmail()
-      if (emailVal && !EMAIL_STRICT.test(emailVal)) {
-        emailNoticeElement.textContent = messageKeyTranslator('EMAIL_INVALID')
-        show(emailNoticeElement)
-      } else {
-        hide(emailNoticeElement)
-        emailNoticeElement.textContent = ''
-      }
-    })
-  }
+	// Email validation (blur)
+	if (!oauthParams) {
+		emailInputElement.addEventListener('input', () => { hide(emailNoticeElement); emailNoticeElement.textContent = '' })
+		emailInputElement.addEventListener('blur', () => {
+			const emailVal = getTrimmedEmail()
+			if (emailVal && !EMAIL_STRICT.test(emailVal)) {
+				emailNoticeElement.textContent = messageKeyTranslator('EMAIL_INVALID')
+				show(emailNoticeElement)
+			} else {
+				hide(emailNoticeElement)
+				emailNoticeElement.textContent = ''
+			}
+		})
+	}
 
-  // OAuth mode: prefill and lock email, suggest username; disable password inputs
-  if (oauthParams) {
-    // Prefill email and lock;
-    emailInputElement.value = oauthParams.email
-    emailInputElement.readOnly = true
-    emailInputElement.classList.add('opacity-70','cursor-not-allowed')
-    // Prefill username suggestion (still editable; sanitize to our rules)
-    const suggested = oauthParams.name.toLowerCase().replace(USERNAME_FILTER, '').slice(0,20)
-    if (suggested) usernameInputElement.value = suggested
-    // Disable password inputs visually and functionally
-    passwordPrimaryInputElement.disabled = true
-    passwordConfirmInputElement.disabled = true
-    passwordPrimaryInputElement.classList.add('opacity-60','cursor-not-allowed')
-    passwordConfirmInputElement.classList.add('opacity-60','cursor-not-allowed')
-  }
+	// OAuth mode: prefill and lock email, suggest username; disable password inputs
+	if (oauthParams) {
+		// Prefill email and lock;
+		emailInputElement.value = oauthParams.email
+		emailInputElement.readOnly = true
+		emailInputElement.classList.add('opacity-70','cursor-not-allowed')
+		// Prefill username suggestion (still editable; sanitize to our rules)
+		const suggested = oauthParams.name.toLowerCase().replace(USERNAME_FILTER, '').slice(0,20)
+		if (suggested) usernameInputElement.value = suggested
+		// Disable password inputs visually and functionally
+		passwordPrimaryInputElement.disabled = true
+		passwordConfirmInputElement.disabled = true
+		passwordPrimaryInputElement.classList.add('opacity-60','cursor-not-allowed')
+		passwordConfirmInputElement.classList.add('opacity-60','cursor-not-allowed')
+	}
 
-  // Submit
-  const submitButton: HTMLButtonElement = button('Create account', 'solid') as HTMLButtonElement
-  submitButton.type = 'submit'
-  submitButton.addEventListener('click', async () => {
-    const normalizedUsername = getNormalizedUsername()
-    const emailVal = oauthParams ? oauthParams.email : getTrimmedEmail()
-    const passwordPrimaryValue = passwordPrimaryInputElement.value
-    const passwordConfirmValue = passwordConfirmInputElement.value
+	// Submit
+	const submitButton: HTMLButtonElement = button('Create account', 'solid') as HTMLButtonElement
+	submitButton.type = 'submit'
+	submitButton.addEventListener('click', async () => {
+		const normalizedUsername = getNormalizedUsername()
+		const emailVal = oauthParams ? oauthParams.email : getTrimmedEmail()
+		const passwordPrimaryValue = passwordPrimaryInputElement.value
+		const passwordConfirmValue = passwordConfirmInputElement.value
 
-    // Username
-    const usernameError = validateUsername(normalizedUsername)
-    if (usernameError) { flashField(usernameNoticeElement, usernameError); return }
+		// Username
+		const usernameError = validateUsername(normalizedUsername)
+		if (usernameError) { flashField(usernameNoticeElement, usernameError); return }
 
-    // Email
-    if (!oauthParams) {
-      const emailError = validateEmail(emailVal)
-      if (emailError) {
-        emailInputElement.setCustomValidity('Enter a valid email address')
-        emailInputElement.reportValidity()
-        emailInputElement.setCustomValidity('')
-        emailNoticeElement.textContent = emailError
-        show(emailNoticeElement)
-        return
-      }
-    }
+		// Email
+		if (!oauthParams) {
+			const emailError = validateEmail(emailVal)
+			if (emailError) {
+				emailInputElement.setCustomValidity('Enter a valid email address')
+				emailInputElement.reportValidity()
+				emailInputElement.setCustomValidity('')
+				emailNoticeElement.textContent = emailError
+				show(emailNoticeElement)
+				return
+			}
+		}
 
-    // Password
-    if (!oauthParams) {
-      const passwordError = validatePassword(passwordPrimaryValue)
-      if (passwordError) { flashField(passwordPrimaryNoticeElement, passwordError); return }
-      const passwordMatchError = validatePasswordMatch(passwordPrimaryValue, passwordConfirmValue)
-      if (passwordMatchError) { flashField(passwordConfirmNoticeElement, messageKeyTranslator('PASSWORD_MISMATCH')); return }
-    }
+		// Password
+		if (!oauthParams) {
+			const passwordError = validatePassword(passwordPrimaryValue)
+			if (passwordError) { flashField(passwordPrimaryNoticeElement, passwordError); return }
+			const passwordMatchError = validatePasswordMatch(passwordPrimaryValue, passwordConfirmValue)
+			if (passwordMatchError) { flashField(passwordConfirmNoticeElement, messageKeyTranslator('PASSWORD_MISMATCH')); return }
+		}
 
-    submitButton.disabled = true
-    const originalText = submitButton.textContent
-    submitButton.textContent = 'Creating account…'
-    try {
-      const response = oauthParams
-        ? await signupWithProvider(normalizedUsername, emailVal, oauthParams.provider)
-        : await signupWithPassword(normalizedUsername, emailVal, passwordPrimaryValue)
-      if (!response.ok) {
-        let fallback = messageKeyTranslator('SIGNUP_FAILED')
-        try {
-          const body = await response.json()
-          const code = body?.code as string | undefined
-          const msg = typeof body?.message === 'string' ? body.message : fallback
-          if (response.status === 409 && code === 'email') {
-            flashField(emailNoticeElement, msg || messageKeyTranslator('EMAIL_EXISTS'))
-            return
-          }
-          if (response.status === 409 && code === 'username') {
-            show(usernameNoticeElement)
-            flashField(usernameNoticeElement, msg || messageKeyTranslator('USERNAME_EXISTS'))
-            return
-          }
-          if (response.status === 400 && code === 'loginType') { flash(formNoticeElement, msg, 2500); return }
-          flash(formNoticeElement, msg, 2500)
-          return
-        } catch {
-          flash(formNoticeElement, fallback, 2500)
-          return
-        }
-      }
-      // Success path: backend returns { jwt }; use it to hydrate via /auth/me.
-      let jwt: string | null = null
-      try {
-        const body = await response.json()
-        jwt = typeof body?.jwt === 'string' ? body.jwt : null
-      } catch {/* ignore if no body */}
-      const meRes = await getCurrentUser(jwt || undefined)
-      if (!meRes.ok) { flash(formNoticeElement, messageKeyTranslator('SIGNUP_FAILED'), 2500); return }
-      const meJson = await meRes.json()
-      const user: User | null = (meJson?.user as User | undefined) ?? null
-      if (!user) { flash(formNoticeElement, messageKeyTranslator('SIGNUP_FAILED'), 2500); return }
-      if (oauthParams) {
-        // Clear query params and do not remember last auth view
-        history.replaceState({}, '', location.pathname)
-        localStorage.removeItem('lastView')
-      }
-      // onAuthenticated(user)
-			maybePrompt2FASetup(user, onAuthenticated)
-    } catch (err) {
-      console.error(err)
-      flash(formNoticeElement, messageKeyTranslator('NETWORK_ERROR'), 2500)
-    } finally {
-      submitButton.disabled = false
-      submitButton.textContent = originalText
-    }
-  })
+		submitButton.disabled = true
+		const originalText = submitButton.textContent
+		submitButton.textContent = 'Creating account…'
+		try {
+			const response = oauthParams
+				? await signupWithProvider(normalizedUsername, emailVal, oauthParams.provider)
+				: await signupWithPassword(normalizedUsername, emailVal, passwordPrimaryValue)
+			if (!response.ok) {
+				let fallback = messageKeyTranslator('SIGNUP_FAILED')
+				try {
+					const body = await response.json()
+					const code = body?.code as string | undefined
+					const msg = typeof body?.message === 'string' ? body.message : fallback
+					if (response.status === 409 && code === 'email') {
+						flashField(emailNoticeElement, msg || messageKeyTranslator('EMAIL_EXISTS'))
+						return
+					}
+					if (response.status === 409 && code === 'username') {
+						show(usernameNoticeElement)
+						flashField(usernameNoticeElement, msg || messageKeyTranslator('USERNAME_EXISTS'))
+						return
+					}
+					if (response.status === 400 && code === 'loginType') { flash(formNoticeElement, msg, 2500); return }
+					flash(formNoticeElement, msg, 2500)
+					return
+				} catch {
+					flash(formNoticeElement, fallback, 2500)
+					return
+				}
+			}
+			// Success path: backend returns { jwt }; use it to hydrate via /auth/me.
+			let jwt: string | null = null
+			try {
+				const body = await response.json()
+				jwt = typeof body?.jwt === 'string' ? body.jwt : null
+			} catch {/* ignore if no body */}
+			const meRes = await getCurrentUser(jwt || undefined)
+			if (!meRes.ok) { flash(formNoticeElement, messageKeyTranslator('SIGNUP_FAILED'), 2500); return }
+			const meJson = await meRes.json()
+			const user: User | null = (meJson?.user as User | undefined) ?? null
+			if (!user) { flash(formNoticeElement, messageKeyTranslator('SIGNUP_FAILED'), 2500); return }
+			if (oauthParams) {
+				// Clear query params and do not remember last auth view
+				history.replaceState({}, '', location.pathname)
+				localStorage.removeItem('lastView')
+			}
+			// onAuthenticated(user)
+			prompt2FASetup(user).then(() => {
+				onAuthenticated(user);
+			})
+		} catch (err) {
+			console.error(err)
+			flash(formNoticeElement, messageKeyTranslator('NETWORK_ERROR'), 2500)
+		} finally {
+			submitButton.disabled = false
+			submitButton.textContent = originalText
+		}
+	})
 
-  // Pressing Enter in any signup input triggers Create account
+	// Pressing Enter in any signup input triggers Create account
 const signupInputs: HTMLInputElement[] = [
-  usernameInputElement,
-  emailInputElement,
-  passwordPrimaryInputElement,
-  passwordConfirmInputElement
+	usernameInputElement,
+	emailInputElement,
+	passwordPrimaryInputElement,
+	passwordConfirmInputElement
 ]
-  signupInputs.forEach((input) => input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); submitButton.click() }
-  }))
+	signupInputs.forEach((input) => input.addEventListener('keydown', (e) => {
+		if (e.key === 'Enter') { e.preventDefault(); submitButton.click() }
+	}))
 
-  // Back link
-  const backContainer: HTMLDivElement = document.createElement('div')
-  backContainer.className = 'text-center text-sm'
-  const backLinkElement: HTMLElement = subtleAction(messageKeyTranslator('AUTH_BACK_TO_SIGN_IN'), () => onNavigate('login'))
-  backContainer.append(backLinkElement)
+// Back link
+	const backContainer: HTMLDivElement = document.createElement('div')
+	backContainer.className = 'text-center text-sm'
+	const backLinkElement: HTMLElement = subtleAction(messageKeyTranslator('AUTH_BACK_TO_SIGN_IN'), () => onNavigate('login'))
+	backContainer.append(backLinkElement)
 
-  // Assemble
-  const fieldsColumn: HTMLDivElement = document.createElement('div')
-  fieldsColumn.className = 'space-y-2'
-  fieldsColumn.append(
-    usernameLabel, usernameInputWrapper,
-    formNoticeElement,
-    emailLabel, emailInputWrapper,
-    passwordPrimaryLabel, passwordPrimaryInputWrapper,
-    passwordConfirmLabel, passwordConfirmInputWrapper,
-  )
-  formElement.append(fieldsColumn, submitButton)
-  card.append(formElement, backContainer)
-  return card
+	// Assemble
+	const fieldsColumn: HTMLDivElement = document.createElement('div')
+	fieldsColumn.className = 'space-y-2'
+	fieldsColumn.append(
+		usernameLabel, usernameInputWrapper,
+		formNoticeElement,
+		emailLabel, emailInputWrapper,
+		passwordPrimaryLabel, passwordPrimaryInputWrapper,
+		passwordConfirmLabel, passwordConfirmInputWrapper,
+	)
+	formElement.append(fieldsColumn, submitButton)
+	card.append(formElement, backContainer)
+	return card
 }
 
 type GuestViewProps = {
-  onNavigate: NavigateFn
-  onAuthenticated: AuthCallback
+	onNavigate: NavigateFn
+	onAuthenticated: AuthCallback
 }
 
 export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTMLElement {
-  const card = AuthCard(messageKeyTranslator('AUTH_GUEST_TITLE'))
+	const card = AuthCard(messageKeyTranslator('AUTH_GUEST_TITLE'))
 
-  const aliasL = document.createElement('label')
-  aliasL.className = 'text-sm opacity-80'
-  aliasL.textContent = messageKeyTranslator('AUTH_ALIAS_LABEL')
-  const aliasWrap = input({
-  id: 'guest-alias',
-  placeholder: messageKeyTranslator('AUTH_ALIAS_PLACEHOLDER'),
-  })
-  const aliasInput = aliasWrap.querySelector('input') as HTMLInputElement
+	const aliasL = document.createElement('label')
+	aliasL.className = 'text-sm opacity-80'
+	aliasL.textContent = messageKeyTranslator('AUTH_ALIAS_LABEL')
+	const aliasWrap = input({
+	id: 'guest-alias',
+	placeholder: messageKeyTranslator('AUTH_ALIAS_PLACEHOLDER'),
+	})
+	const aliasInput = aliasWrap.querySelector('input') as HTMLInputElement
 
-  // Inline notice under the alias field
-  const aliasNotice = createNotice()
-  aliasWrap.appendChild(aliasNotice)
+	// Inline notice under the alias field
+	const aliasNotice = createNotice()
+	aliasWrap.appendChild(aliasNotice)
 
-  const spaceRegex = / /g
-  let composing = false
+	const spaceRegex = / /g
+	let composing = false
 
-  aliasInput.addEventListener('compositionstart', () => { composing = true })
-  aliasInput.addEventListener('compositionend', () => { composing = false })
+	aliasInput.addEventListener('compositionstart', () => { composing = true })
+	aliasInput.addEventListener('compositionend', () => { composing = false })
 
-  // no-IME simple case: spaces are forbidden
-  aliasInput.addEventListener('input', () => {
-    if (composing) return
-    const raw = aliasInput.value
-    const hadInvalid = / /.test(raw)
-    const filtered = raw.replace(spaceRegex, '')
+	// no-IME simple case: spaces are forbidden
+	aliasInput.addEventListener('input', () => {
+		if (composing) return
+		const raw = aliasInput.value
+		const hadInvalid = / /.test(raw)
+		const filtered = raw.replace(spaceRegex, '')
 
-    if (hadInvalid) {
-      const start = aliasInput.selectionStart ?? raw.length
-      const left = raw.slice(0, start)
-      const newCaret = left.replace(spaceRegex, '').length
-      aliasInput.value = filtered
-      aliasInput.setSelectionRange(newCaret, newCaret)
-      flash(aliasNotice, messageKeyTranslator('ALIAS_SPACES_NOT_ALLOWED'))
-    } else {
-      hide(aliasNotice)
-    }
-  })
+		if (hadInvalid) {
+			const start = aliasInput.selectionStart ?? raw.length
+			const left = raw.slice(0, start)
+			const newCaret = left.replace(spaceRegex, '').length
+			aliasInput.value = filtered
+			aliasInput.setSelectionRange(newCaret, newCaret)
+			flash(aliasNotice, messageKeyTranslator('ALIAS_SPACES_NOT_ALLOWED'))
+		} else {
+			hide(aliasNotice)
+		}
+	})
 
-  const start = button(messageKeyTranslator('AUTH_GUEST_PLAY_BUTTON'), 'solid')
-  start.addEventListener('click', async () => {
-    const val = aliasInput.value.trim()
-    const aliasErr = validateAlias(val)
-    if (aliasErr) { flash(aliasNotice, aliasErr); return }
+	const start = button(messageKeyTranslator('AUTH_GUEST_PLAY_BUTTON'), 'solid')
+	start.addEventListener('click', async () => {
+		const val = aliasInput.value.trim()
+		const aliasErr = validateAlias(val)
+		if (aliasErr) { flash(aliasNotice, aliasErr); return }
 
-    start.disabled = true
-    const originalText = start.textContent
-    start.textContent = messageKeyTranslator('AUTH_GUEST_JOINING')
+		start.disabled = true
+		const originalText = start.textContent
+		start.textContent = messageKeyTranslator('AUTH_GUEST_JOINING')
 
-    try {
-      const alias = val || messageKeyTranslator('USER_DEFAULT_ALIAS')
-      localStorage.setItem('guestAlias', alias)
-      onAuthenticated(null)
-    } catch (err) {
-      console.error(err)
-      flash(aliasNotice, messageKeyTranslator('NETWORK_ERROR'), 2500)
-    } finally {
-      start.disabled = false
-      start.textContent = originalText
-    }
-  })
+		try {
+			const alias = val || messageKeyTranslator('USER_DEFAULT_ALIAS')
+			localStorage.setItem('guestAlias', alias)
+			onAuthenticated(null)
+		} catch (err) {
+			console.error(err)
+			flash(aliasNotice, messageKeyTranslator('NETWORK_ERROR'), 2500)
+		} finally {
+			start.disabled = false
+			start.textContent = originalText
+		}
+	})
 
 
 
-  const back = document.createElement('div')
-  back.className = 'text-center text-sm'
-  const backLink = subtleAction(messageKeyTranslator('AUTH_BACK_TO_SIGN_IN'), () => onNavigate('login'))
-  back.append(backLink)
+	const back = document.createElement('div')
+	back.className = 'text-center text-sm'
+	const backLink = subtleAction(messageKeyTranslator('AUTH_BACK_TO_SIGN_IN'), () => onNavigate('login'))
+	back.append(backLink)
 
-  card.append(aliasL, aliasWrap, start, back)
-  return card
+	card.append(aliasL, aliasWrap, start, back)
+	return card
 }
 
 // View registry (simple state machine map)
 export const authViews: Record<View, (context: AuthContext) => HTMLElement> = {
-  login: (context) => LoginView(context),
-  signup: (context) => SignupView(context),
-  guest: (context) => GuestView(context),
+	login: (context) => LoginView(context),
+	signup: (context) => SignupView(context),
+	guest: (context) => GuestView(context),
 }
 
 export function renderAuthView(container: HTMLElement, view: View, context: AuthContext) {
-  const fn = authViews[view]
-  if (!fn) throw new Error(`Unknown auth view: ${view}`)
-  container.innerHTML = ''
-  container.append(fn(context))
+	const fn = authViews[view]
+	if (!fn) throw new Error(`Unknown auth view: ${view}`)
+	container.innerHTML = ''
+	container.append(fn(context))
 }

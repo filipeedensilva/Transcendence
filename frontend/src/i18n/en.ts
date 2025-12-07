@@ -188,6 +188,16 @@ export const en = {
 	USER_SETTINGS_TITLE: "Change user settings",
 	USER_USERNAME_SECTION_TITLE: "Change username",
 	USER_USERNAME_UPDATE_BUTTON: "Update username",
+	USER_USERNAME_EMPTY_ERROR: "Please enter a username",
+	USER_USERNAME_UPDATED: "Username updated successfully",
+	USER_USERNAME_UPDATE_ERROR: "Failed to update username",
+
+	USER_PASSWORD_UPDATED: "Password updated successfully",
+	USER_PASSWORD_UPDATE_ERROR: "Failed to update password",
+	USER_PASSWORD_TOO_SHORT: "Password must be at least 8 characters",
+
+	USER_2FA_REQUIRED: "Two-factor authentication required",
+	USER_2FA_PASSWORD_ACTION: "Please verify your identity to update the password",
 
 	COMMON_CLOSE: "Close",
 
@@ -196,6 +206,15 @@ export const en = {
 	USER_INFO_ID: "Username",
 	USER_INFO_CREATED: "Account created on",
 	USER_INFO_2FA: "Two-factor Authentication",
+
+	MODAL_2FA_TITLE: "Two-Factor Authentication",
+	MODAL_2FA_DESCRIPTION: "Enter the 6-digit code from your authenticator app.",
+	MODAL_2FA_PLACEHOLDER: "Enter 6-digit code",
+	MODAL_2FA_VERIFY: "Verify",
+	MODAL_2FA_VERIFYING: "Verifying...",
+	MODAL_2FA_CANCEL: "Cancel",
+	MODAL_2FA_INVALID_CODE: "Enter a valid 6-digit code.",
+	MODAL_2FA_GENERIC_ERROR: "Invalid code",
 
   // Friends
   FRIENDS_TITLE: 'Friends',

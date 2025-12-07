@@ -5,6 +5,7 @@ import { getMyFullProfile, updateMyAlias, updateMyUsername, updateMyPassword } f
 import { messageKeyTranslator } from '@/i18n'
 import { User } from '@/domain/types'
 import { createFriendsSection } from '@/pages/friends'
+import { prompt2FASetup } from '@/pages/auth'
 import { show2FAModal } from '@/pages/auth'
 
 let activeModal: HTMLElement | null = null;
@@ -221,16 +222,22 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 		})
 		const usernameInput = usernameInputWrap.querySelector('input') as HTMLInputElement
 
+		const usernameError = document.createElement('p');
+		usernameError.className = 'text-red-400 text-sm hidden';
+
 		const usernameSaveBtn = button(
 			messageKeyTranslator('USER_USERNAME_UPDATE_BUTTON'),
 			'solid'
 		)
 
 		usernameSaveBtn.addEventListener('click', async () => {
+			usernameError.textContent = '';
+			usernameError.classList.add('hidden');
 			const newName = usernameInput.value.trim()
 			if (!newName) {
-				alert(messageKeyTranslator('USER_USERNAME_EMPTY_ERROR'))
-				return
+				usernameError.textContent = messageKeyTranslator('USER_USERNAME_EMPTY_ERROR')
+				usernameError.classList.remove('hidden');
+				return ;
 			}
 
 			usernameSaveBtn.disabled = true
@@ -239,45 +246,53 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 				if (!res.ok) throw new Error('username update failed')
 
 				currentUsername = newName
-				applyAliasDisplay()
-				alert(messageKeyTranslator('USER_USERNAME_UPDATED'))
+				await refreshUser();
 				closeModal()
 			} catch (err) {
 				console.error(err)
-				alert(messageKeyTranslator('USER_USERNAME_UPDATE_ERROR'))
+				usernameError.textContent = messageKeyTranslator('USER_USERNAME_UPDATE_ERROR')
+				usernameError.classList.remove('hidden');
 			} finally {
 				usernameSaveBtn.disabled = false
 			}
 		})
 
-		usernameSec.append(usernameInputWrap, usernameSaveBtn)
+		usernameSec.append(usernameInputWrap, usernameError, usernameSaveBtn)
 
 		// ======== Change Password Inputs =========
 		const pwSec = Section(messageKeyTranslator('USER_PW_SECTION_TITLE'))
 		pwSec.classList.add('space-y-3')
 
-		const curPw = input({
+		const currentPass = input({
 			id: 'pw-cur',
 			type: 'password',
 			placeholder: messageKeyTranslator('USER_PASSWORD_CURRENT_PLACEHOLDER'),
 			withToggle: true,
 		})
-		const newPw = input({
+		const currentPassError = document.createElement('p');
+		currentPassError.className = 'text-red-400 text-sm hidden';
+
+		const newPass = input({
 			id: 'pw-new',
 			type: 'password',
 			placeholder: messageKeyTranslator('USER_PASSWORD_NEW_PLACEHOLDER'),
 			withToggle: true,
 		})
-		const newPw2 = input({
+		const newPassError = document.createElement('p');
+		newPassError.className = 'text-red-400 text-sm hidden';
+
+		const newPass2 = input({
 			id: 'pw-new2',
 			type: 'password',
 			placeholder: messageKeyTranslator('USER_PASSWORD_NEW_REPEAT_PLACEHOLDER'),
 			withToggle: true,
 		})
+		const newPass2Error = document.createElement('p');
+		newPass2Error.className = 'text-red-400 text-sm hidden';
 
-		const curPwEl = curPw.querySelector('input') as HTMLInputElement
-		const newPwEl = newPw.querySelector('input') as HTMLInputElement
-		const newPw2El = newPw2.querySelector('input') as HTMLInputElement
+		const currentPassEl = currentPass.querySelector('input') as HTMLInputElement
+		const newPassEl = newPass.querySelector('input') as HTMLInputElement
+		const newPass2El = newPass2.querySelector('input') as HTMLInputElement
 
 		const pwSaveBtn = button(
 			messageKeyTranslator('USER_PASSWORD_UPDATE_BUTTON'),
@@ -289,8 +304,8 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 
 			try {
 				const res = await updateMyPassword(
-					curPwEl.value,
-					newPwEl.value,
+					currentPassEl.value,
+					newPassEl.value,
 					actionToken ?? undefined
 				);
 
@@ -298,27 +313,34 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 
 				alert(messageKeyTranslator('USER_PASSWORD_UPDATED'));
 
-				curPwEl.value = '';
-				newPwEl.value = '';
-				newPw2El.value = '';
+				currentPassEl.value = '';
+				newPassEl.value = '';
+				newPass2El.value = '';
 				closeModal();
 			} catch (err) {
 				console.error(err);
-				alert(messageKeyTranslator('USER_PASSWORD_UPDATE_ERROR'));
-			} finally {
+				currentPassError.textContent = messageKeyTranslator('USER_PASSWORD_UPDATE_ERROR')
+				currentPassError.classList.remove('hidden')
+			} finally { 
 				pwSaveBtn.disabled = false;
 			}
 		}
 
 		pwSaveBtn.addEventListener('click', async () => {
-			if (!newPwEl.value || newPwEl.value !== newPw2El.value) {
-				alert(messageKeyTranslator('USER_PASSWORD_MISMATCH_ERROR'))
-				return
+			[currentPassError, newPassError, newPass2Error].forEach(err => {
+				err.textContent = '';
+				err.classList.add('hidden');
+			});
+			if (!newPassEl.value || newPassEl.value !== newPass2El.value) {
+				newPass2Error.textContent = messageKeyTranslator('USER_PASSWORD_MISMATCH_ERROR')
+				newPass2Error.classList.remove('hidden')
+				return ;
 			}
 
-			if (newPwEl.value.length < 8) {
-				alert(messageKeyTranslator('USER_PASSWORD_TOO_SHORT'))
-				return
+			if (newPassEl.value.length < 8) {
+				newPassError.textContent = messageKeyTranslator('USER_PASSWORD_TOO_SHORT')
+				newPassError.classList.remove('hidden')
+				return ;
 			}
 
 			if (deps.user?.twoFAEnabled) {
@@ -338,7 +360,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 
 		})
 
-		pwSec.append(curPw, newPw, newPw2, pwSaveBtn)
+		pwSec.append(currentPass, currentPassError, newPass, newPassError, newPass2, newPass2Error, pwSaveBtn)
 
 		// ======== Open Combined Modal =========
 		openModal(
@@ -357,12 +379,105 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 
   // Actions: change password + delete account (still mock)
   const actions = document.createElement('div')
-  actions.className = 'flex flex-wrap gap-3 pt-2'
-  const deleteBtn   = button(messageKeyTranslator('USER_DELETE_SECTION_TITLE'), 'ghost')
-  deleteBtn.classList.add('border-red-500/50', 'text-red-300', 'hover:bg-red-500/10')
+  actions.className = 'flex gap-3 pt-2'
 
-	actions.append(openSettingsBtn)
-	actions.append(deleteBtn)
+	// ----- 2FA BUTTON -----
+	let twofaBtn = document.createElement('button');
+	update2FAButton(deps.user?.twoFAEnabled ?? false);
+
+
+	function update2FAButton(isEnabled: boolean) {
+		const newBtn = document.createElement('button');
+		newBtn.className = 'self-center px-4 py-2 text-sm font-medium rounded-lg border transition-all';
+
+		if (isEnabled) {
+			newBtn.textContent = messageKeyTranslator('USER_2FA_DISABLE_BUTTON');
+			newBtn.classList.add(
+				'bg-red-900/40',
+				'hover:bg-red-900/60',
+				'text-red-200',
+				'border-red-800/60'
+			);
+			newBtn.addEventListener('click', () => {
+				if (!confirm(messageKeyTranslator("USER_2FA_DISABLE_CONFIRM")))
+					return;
+
+				show2FAModal({
+					tempToken: null,
+					title: messageKeyTranslator("USER_2FA_DISABLE_MODAL_TITLE"),
+					description: messageKeyTranslator("USER_2FA_DISABLE_MODAL_DESC"),
+					onVerified: async (actionToken) => {
+						const res = await fetch("/auth/2fa/disable", {
+							method: "POST",
+							credentials: "include",
+							headers: { "X-Action-Token": actionToken }
+						});
+
+						if (!res.ok) {
+							alert(messageKeyTranslator("USER_2FA_DISABLE_FAILED"));
+							return;
+						}
+
+						alert(messageKeyTranslator("USER_2FA_DISABLED"));
+						await refreshUser();
+					}
+				});
+			});
+		} else {
+			newBtn.textContent = messageKeyTranslator('USER_2FA_ENABLE_BUTTON');
+			newBtn.classList.add(
+				'bg-amber-500/20', 'hover:bg-amber-500/40',
+				'text-amber-300', 'border-amber-500/40'
+			);
+
+			newBtn.addEventListener('click', () => {
+				prompt2FASetup(deps.user!, async () => {
+					alert(messageKeyTranslator("USER_2FA_ENABLED"));
+					await refreshUser();
+				});
+			});
+		}
+
+		twofaBtn.replaceWith(newBtn);
+		twofaBtn = newBtn;
+	}
+
+	async function refreshUser() {
+		try {
+			const res = await getMyFullProfile();
+			if (!res.ok) return;
+
+			const json = await res.json();
+			const updatedUser = json.data.user;
+
+			currentUsername = updatedUser.username;
+			currentAlias = updatedUser.alias ?? null;
+
+			applyAliasDisplay();
+
+			const usernameInfoEl = document.querySelector('#ui-info-username');
+			if (usernameInfoEl) {
+				usernameInfoEl.innerHTML =
+					`<strong>${messageKeyTranslator('USER_INFO_ID')}:</strong> ${updatedUser.username}`;
+			}
+
+			const twoFAInfoEl = document.querySelector('#ui-info-2fa');
+			if (twoFAInfoEl) {
+				twoFAInfoEl.innerHTML =
+					`<strong>${messageKeyTranslator('USER_INFO_2FA')}:</strong> ` +
+						(updatedUser.twoFAEnabled
+							? messageKeyTranslator('USER_2FA_STATUS_ENABLED')
+							: messageKeyTranslator('USER_2FA_STATUS_DISABLED'));
+			}
+
+			update2FAButton(updatedUser.twoFAEnabled);
+
+		} catch (err) {
+			console.error("refreshUser failed:", err);
+		}
+	}
+
+	actions.append(twofaBtn, openSettingsBtn)
 
   aliasWrap.append(aliasRow, actions)
 
@@ -376,52 +491,20 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 	const infoList = document.createElement('ul')
 	infoList.className = 'space-y-1 text-sm text-slate-300'
 
-	function addInfo(label: string, value: string) {
+	function addInfo(label: string, value: string, id: string) {
 		const li = document.createElement('li')
 		li.innerHTML = `<strong>${label}:</strong> ${value}`
+		li.id = id
 		infoList.append(li)
 	}
 
-	addInfo(messageKeyTranslator('USER_INFO_EMAIL'), deps.user?.email ?? '—')
-	addInfo(messageKeyTranslator('USER_INFO_ID'), deps.user?.username ?? '—')
-	addInfo(messageKeyTranslator('USER_INFO_CREATED'), deps.user?.created_at ?? '—')
-	addInfo(messageKeyTranslator('USER_INFO_2FA'), deps.user?.twoFAEnabled ? 'Enabled' : 'Disabled')
+	addInfo(messageKeyTranslator('USER_INFO_EMAIL'), deps.user?.email ?? '—', 'ui-info-email')
+	addInfo(messageKeyTranslator('USER_INFO_ID'), deps.user?.username ?? '—', 'ui-info-username')
+	addInfo(messageKeyTranslator('USER_INFO_CREATED'), deps.user?.created_at ?? '—', 'ui-info-created')
+	addInfo(messageKeyTranslator('USER_INFO_2FA'), deps.user?.twoFAEnabled ? messageKeyTranslator('USER_2FA_STATUS_ENABLED') : messageKeyTranslator('USER_2FA_STATUS_DISABLED'), 'ui-info-2fa')
 
 	infoSec.append(infoList)
 	infoCard.append(infoSec)
-
-  // ---------------- Delete account (confirm, still mock) ----------------
-  const delCard = Card()
-  delCard.className += ' hidden'
-  const delSec = Section(messageKeyTranslator('USER_DELETE_SECTION_TITLE'))
-  const warn = document.createElement('p')
-  warn.className = 'text-red-300/90'
-  warn.textContent = messageKeyTranslator('USER_DELETE_WARN_TEXT')
-  const confirmRow = document.createElement('div')
-  confirmRow.className = 'flex items-center gap-2'
-  const confirmInputWrap = input({
-    id: 'confirm',
-    placeholder: messageKeyTranslator('USER_DELETE_CONFIRM_PLACEHOLDER'),
-  })
-  const confirmInput = confirmInputWrap.querySelector('input') as HTMLInputElement
-  const confirmBtn = button(messageKeyTranslator('USER_DELETE_ACCOUNT'), 'solid')
-  confirmBtn.classList.add('bg-red-600', 'hover:bg-red-500')
-
-  confirmBtn.addEventListener('click', () => {
-    if (confirmInput.value.trim() !== 'DELETE') {
-      alert(messageKeyTranslator('USER_DELETE_CONFIRM_ALERT'))
-      return
-    }
-    // TODO: real backend DELETE
-    alert(messageKeyTranslator('USER_DELETE_REQUESTED_MOCK'))
-  })
-  confirmRow.append(confirmInputWrap, confirmBtn)
-  delSec.append(warn, confirmRow)
-  delCard.append(delSec)
-
-  deleteBtn.addEventListener('click', () => {
-    delCard.classList.toggle('hidden')
-  })
 
   // ------------------ Friends (separate module) ------------------
   const friendsCard = createFriendsSection({ getCurrentUserId: () => currentUserId })
@@ -527,6 +610,9 @@ export function UserPageView(deps: UserDeps): HTMLElement {
   }
 
   // ---------------- Assemble ----------------
-	root.append(brand, profileCard, infoCard, delCard, friendsCard, histCard)
+	root.append(brand, profileCard, infoCard, friendsCard, histCard)
+
+	void refreshUser()
+
   return root
 }

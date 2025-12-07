@@ -3,15 +3,12 @@ import { BrandBox } from '@/ui/brand'
 import type { User } from '@/domain/types'
 import { segmented } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
-import { maybePrompt2FASetup } from '@/pages/auth'
 import { createSocket, activeLobby, becomeHost, notHost } from "@/pages/socket";
 import { getMyFullProfile } from '@/api'
-import { show2FAModal } from '@/pages/auth'
 
 export type DashboardDeps = {
   user: User | null
   avatarUrl?: string
-  onUserChanged?: () => void | Promise<void>
   onCreateLobby: (lobbyCode: string) => void
 }
 
@@ -108,81 +105,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
 		})
 	}
 
-	// ----- 2FA BUTTON -----
-	const twofaBtn = document.createElement('button');
-	twofaBtn.className = 'self-center px-4 py-2 text-sm font-medium rounded-lg border transition-all';
-
-	// If user has 2FA enabled → show Disable
-	if (deps.user?.twoFAEnabled) {
-		twofaBtn.textContent = 'Disable 2FA';
-		twofaBtn.classList.add(
-			'bg-red-900/40',
-			'hover:bg-red-900/60',
-			'text-red-200',
-			'border-red-800/60'
-		);
-
-		twofaBtn.addEventListener('click', async () => {
-			// 1. Ask for confirmation first
-			if (!confirm("To disable 2FA, you must verify your 6-digit code. Continue?")) return;
-			// 2. Launch the 2FA modal in action mode
-			show2FAModal({
-				tempToken: null,          // disable mode is NOT login → tempToken = null
-				title: "Confirm 2FA Disable",
-				description: "Enter the 6-digit code from your authenticator app to disable 2FA.",
-				// 3. When the user verifies the OTP, backend returns an actionToken
-				onVerified: async (actionToken) => {
-					if (!actionToken) {
-						alert("Could not verify action token.");
-						return;
-					}
-
-					// 4. Send request with X-Action-Token header
-					const res = await fetch("/auth/2fa/disable", {
-						method: "POST",
-						credentials: "include",
-						headers: {
-							"X-Action-Token": actionToken,
-						},
-					});
-
-					const data = await res.json();
-					if (!res.ok) {
-						alert(data.message || "Failed to disable 2FA");
-						return;
-					}
-
-					alert("Two-factor authentication disabled.");
-
-					// 5. Refresh UI
-					await deps.onUserChanged?.();
-				}
-			});
-		});
-	} else {
-		// If user does NOT have 2FA enabled → show Enable
-		twofaBtn.textContent = 'Enable 2FA';
-		twofaBtn.classList.add(
-			'bg-amber-500/20',
-			'hover:bg-amber-500/40',
-			'text-amber-300',
-			'border-amber-500/40'
-		);
-		// Reuse the same modal as signup
-		twofaBtn.addEventListener('click', () => {
-			maybePrompt2FASetup(deps.user!, async () => {
-				// 🔥 Refresh user when 2FA is enabled
-				await deps.onUserChanged?.();
-			});
-		});
-	}
-
-	const rightButtons = document.createElement('div');
-	rightButtons.className = 'ms-auto flex items-center gap-3';
-
-	rightButtons.append(twofaBtn, logoutBtn);
-
-	topCard.append(avatarImg, info, rightButtons);
+	topCard.append(avatarImg, info, logoutBtn);
 
   // ---------- Latest tournament ----------
   const tourCard = Card()
