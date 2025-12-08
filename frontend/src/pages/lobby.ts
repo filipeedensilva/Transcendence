@@ -174,12 +174,7 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
 
   const startBtn = iconButton('▶', messageKeyTranslator('DASHBOARD_LOCAL_START'), { width: 'lg' })
   startBtn.addEventListener('click', () => {
-    // check cached length
-    const currentCount = getLobbyPlayers().length;
-    if (currentCount < 2)
-      return alert(messageKeyTranslator('LOBBY_NEED_TWO_PLAYERS'))
-    sendMessageToServer(JSON.stringify({tournament: true}));
-    deps.onStart?.({ maxScore, difficulty })
+    sendMessageToServer(JSON.stringify({tournament: true, maxScore, difficulty}));
   })
 
   settingsRow.append(scoreControl, difficultyControl, spacer, startBtn)

@@ -108,6 +108,7 @@ export const pt: Messages = {
   DASHBOARD_JOIN_CODE_INVALID: "Introduza um código válido (4–8 caracteres)",
   DASHBOARD_ALERT_JOIN_LOBBY: "Entrar na sala {code}",
   LOBBY_DOESNT_EXIST: "Este lobby não existe!",
+  LOBBY_ALERT_ALREADY_IN_TOURNAMENT: "Este lobby encontra-se a meio de um torneio!",
 
   // Dashboard: Local play
   DASHBOARD_LOCAL_PLAY: 'Jogo local',
@@ -127,6 +128,8 @@ export const pt: Messages = {
   // Lobby: Buttons / Actions
   LOBBY_COPY_CODE: "Copiar código",
   LOBBY_LEAVE: "Sair",
+  LOBBY_ALERT_LEAVE: "Se sair, sairá do lobby atual. Quer proceder?",
+  LOBBY_ALERT_DESTROY: "Se sair, fechará o lobby atual. Quer proceder?",
 
   // Lobby: Players list
   LOBBY_PLAYERS: "Jogadores",
@@ -143,12 +146,32 @@ export const pt: Messages = {
   LOBBY_NEED_TWO_PLAYERS: "São necessários pelo menos 2 jogadores para começar",
   LOBBY_WAS_CLOSED: "O lobby foi fechado. Voltando ao dashboard…",
   PLAYER_GOT_DISCONNECTED: "Perdeu a conexão ao jogo. Voltando ao dashboard…",
+  LOBBY_ALERT_INVALID_PLAYER_NUMBER: "Número de jogadores inválido! O torneio tem de ter 2, 4, 8 ou 16 jogadores!",
+
+  //Tournament Brackets
+  SEMI_FINALS: "Semi-finais",
+  FINALS: "Finais",
+  TOURNAMENT_BRACKET: "Diagrama do torneio",
+  STARTING: "Começando…",
+  
+  //Game
+  ALERT_OTHER_DISCONNECTED_WON_AUTOMATICALLY: "O adversário desconectou-se. Ganhou a partida automaticamente! Será redirecionado para o diagrama do torneio…",
 
   // User: avatar & alias
   USER_AVATAR_ALT: 'Avatar do utilizador',
   USER_AVATAR_CHANGE: 'Alterar avatar',
-  USER_AVATAR_CHANGE_TODO: 'Alterar avatar (por implementar)',
   USER_DEFAULT_ALIAS: 'PlayerOne',
+  USER_AVATAR_MODAL_TITLE: "Mudar Avatar",
+  USER_AVATAR_MODAL_CLOSE: "Close",
+  USER_AVATAR_MODAL_DESC: "Upload avatar from user's computer or remove avatar to set it back to the default",
+  USER_AVATAR_MODAL_PLACEHOLDER: "Upload image",
+  USER_AVATAR_MODAL_REMOVE: "Remove Avatar",
+  USER_AVATAR_MODAL_UPLOAD: "Upload",
+  USER_AVATAR_MODAL_CHOOSE_FILE: "Choose file",
+  USER_AVATAR_MODAL_NO_FILE: "Please select a file to upload",
+  USER_AVATAR_MODAL_ERROR: "Failed to upload avatar",
+  USER_AVATAR_MODAL_ERROR_TOO_BIG: "Image too big, maximum limit is 5MB",
+  USER_AVATAR_MODAL_DELETE_ERROR: "Delete avatar failed",
 
   USER_ALIAS_EDIT_BUTTON: 'Editar alias',
   USER_ALIAS_MODAL_TITLE: 'Definir alias',

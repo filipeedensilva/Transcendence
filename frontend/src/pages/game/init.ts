@@ -102,3 +102,7 @@ export function dimLights(dim: boolean): boolean {
 	}
 	return true;
 }
+
+export function setSocket(gameSocket: WebSocket){
+	socket = gameSocket;
+}

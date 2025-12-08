@@ -3,17 +3,17 @@ import { input, button, iconButton } from '@/ui/form'
 import { BrandBox } from '@/ui/brand'
 import { getMyFullProfile, updateMyAlias, updateMyUsername, updateMyPassword } from '@/api'
 import { messageKeyTranslator } from '@/i18n'
-import { User } from '@/domain/types'
+import { DEFAULT_AVATAR, User } from '@/domain/types'
 import { createFriendsSection } from '@/pages/friends'
 import { prompt2FASetup } from '@/pages/auth'
 import { show2FAModal } from '@/pages/auth'
+import { openAliasModal, openAvatarModal } from './userModals'
+import { loadMyAvatarInto } from '@/domain/avatar'
 
 let activeModal: HTMLElement | null = null;
 
 export type UserDeps = {
   user: User | null
-  avatarUrl?: string
-  // later: inject fetchers e.g. loadHistory(): Promise<HistoryItem[]>
 }
 
 function Card(): HTMLElement {
@@ -104,10 +104,11 @@ export function UserPageView(deps: UserDeps): HTMLElement {
   // Avatar with overlay camera icon
   const avatarWrap = document.createElement('div')
   avatarWrap.className = 'relative'
-  const img = document.createElement('img')
-  img.className = 'size-40 rounded-2xl object-cover ring-2 ring-white/10'
-  img.src = deps.avatarUrl ?? ''
-  img.alt = messageKeyTranslator('USER_AVATAR_ALT')
+  const userPageImage = document.createElement('img')
+  userPageImage.className = 'size-40 rounded-2xl object-cover ring-2 ring-white/10'
+  // Load avatar via reusable helper; show default if missing
+  void loadMyAvatarInto(userPageImage)
+  userPageImage.alt = messageKeyTranslator('USER_AVATAR_ALT')
 
   const cam = iconButton('📷', messageKeyTranslator('USER_AVATAR_CHANGE'), {
     style: 'ghost',
@@ -115,10 +116,11 @@ export function UserPageView(deps: UserDeps): HTMLElement {
     height: 'md',
   })
   cam.classList.add('absolute', 'right-2', 'bottom-2', 'shadow')
+  avatarWrap.append(userPageImage, cam)
+
   cam.addEventListener('click', () => {
-    alert(messageKeyTranslator('USER_AVATAR_CHANGE_TODO'))
+    openAvatarModal(userPageImage)
   })
-  avatarWrap.append(img, cam)
 
   // Alias + username
   const aliasWrap = document.createElement('div')
@@ -141,7 +143,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
   let currentUsername: string = deps.user?.username ?? 'PlayerOne';
   let currentAlias: string | null = deps.user?.alias ?? null;
   let currentUserId: number = deps.user?.user_id ?? -1;
-	let currentTwoFAEnabled: boolean = deps.user?.twoFAEnabled ?? false;
+  let currentTwoFAEnabled: boolean = deps.user?.twoFAEnabled ?? false;
 
   function applyAliasDisplay() {
     aliasText.textContent = currentAlias
@@ -149,62 +151,12 @@ export function UserPageView(deps: UserDeps): HTMLElement {
       : currentUsername
   }
 
-  // Modal to change alias
-	function openAliasModal() {
-		const aliasInputWrap = input({
-			id: 'alias-modal-input',
-			placeholder: messageKeyTranslator('USER_ALIAS_MODAL_PLACEHOLDER'),
-		})
-
-		const aliasInputEl = aliasInputWrap.querySelector('input') as HTMLInputElement
-		aliasInputEl.value = currentAlias ?? ''
-
-		const cancelBtn = button(messageKeyTranslator('USER_ALIAS_MODAL_CANCEL'), 'ghost')
-		cancelBtn.addEventListener('click', closeModal)
-
-		const saveBtn = button(messageKeyTranslator('USER_ALIAS_MODAL_SAVE'), 'solid')
-		saveBtn.addEventListener('click', async () => {
-			const raw = aliasInputEl.value.trim()
-			const aliasToSend = raw
-
-			saveBtn.disabled = true
-			try {
-				const res = await updateMyAlias(aliasToSend)
-				if (!res.ok) {
-					console.error('Alias update failed with status', res.status)
-					throw new Error('Alias update failed')
-				}
-
-				currentAlias = aliasToSend === '' ? null : aliasToSend
-				applyAliasDisplay()
-
-				closeModal()
-			} catch (err) {
-				console.error('Alias save error:', err)
-				alert(messageKeyTranslator('USER_ALIAS_MODAL_ERROR'))
-				saveBtn.disabled = false
-			}
-		})
-
-		const overlay = openModal(
-			messageKeyTranslator('USER_ALIAS_MODAL_TITLE'),
-			[
-				(() => {
-					const desc = document.createElement('p')
-					desc.className = 'text-sm text-slate-300'
-					desc.textContent = messageKeyTranslator('USER_ALIAS_MODAL_DESC')
-					return desc
-				})(),
-				aliasInputWrap,
-			],
-			[cancelBtn, saveBtn],
-		)
-
-		// Focus after opening
-		aliasInputEl.focus()
-	}
-
-  editAliasBtn.addEventListener('click', () => openAliasModal())
+  editAliasBtn.addEventListener('click', () =>
+    openAliasModal(currentAlias, (newAlias) => {
+      currentAlias = newAlias
+      applyAliasDisplay()
+    })
+  )
 
 	// Put code here
 	const openSettingsBtn = button(
@@ -557,6 +509,9 @@ export function UserPageView(deps: UserDeps): HTMLElement {
       // Some typings allow undefined; normalize to null when empty
       currentAlias = (profile.user as any).alias ? (profile.user as any).alias : null
       applyAliasDisplay()
+
+      // Reload avatar now that we confirmed identity
+      void loadMyAvatarInto(userPageImage)
 
       const matches = profile.matches
 

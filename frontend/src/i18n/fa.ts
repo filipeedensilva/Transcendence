@@ -107,6 +107,7 @@ export const fa: Messages = {
   DASHBOARD_JOIN_CODE_INVALID: "کد معتبر نیست (۴ تا ۸ کاراکتر)",
   DASHBOARD_ALERT_JOIN_LOBBY: "ورود به لابی {code}",
   LOBBY_DOESNT_EXIST: "این لابی وجود ندارد!",
+  LOBBY_ALERT_ALREADY_IN_TOURNAMENT: "این لابی در حال حاضر در وسط مسابقات است!",
 
   // --- Local play ---
   DASHBOARD_LOCAL_PLAY: "بازی محلی",
@@ -125,6 +126,8 @@ export const fa: Messages = {
 
   LOBBY_COPY_CODE: "کپی کد",
   LOBBY_LEAVE: "خروج",
+  LOBBY_ALERT_LEAVE: "اگر برگردی، لابی را ترک خواهی کرد. می‌خواهی ادامه بدهی؟",
+  LOBBY_ALERT_DESTROY: "اگر برگردی، لابی را خواهی بست. می‌خواهی ادامه بدهی؟",
 
   LOBBY_PLAYERS: "بازیکنان",
   LOBBY_HOST_TAG: "میزبان",
@@ -138,12 +141,32 @@ export const fa: Messages = {
   LOBBY_NEED_TWO_PLAYERS: "برای شروع حداقل ۲ بازیکن لازم است",
   LOBBY_WAS_CLOSED: "لابی بسته بود بازگشت به داشبورد…",
   PLAYER_GOT_DISCONNECTED: "اتصال شما قطع شد. در حال بازگشت به داشبورد…",
+  LOBBY_ALERT_INVALID_PLAYER_NUMBER: "تعداد بازیکنان نامعتبر است! مسابقات باید 2، 4، 8 یا 16 بازیکن داشته باشد!",
+
+  //Tournament Brackets
+  SEMI_FINALS: "نیمه نهایی",
+  FINALS: "فینال‌ها",
+  TOURNAMENT_BRACKET: "جدول رده‌بندی مسابقات",
+  STARTING: "شروع…",
+
+  //Game
+  ALERT_OTHER_DISCONNECTED_WON_AUTOMATICALLY: "حریف ارتباطش را قطع کرد. شما به طور خودکار این مسابقه را بردید! به صفحه براکت‌ها می‌رویم...",
 
   // --- User page ---
   USER_AVATAR_ALT: "آواتار کاربر",
   USER_AVATAR_CHANGE: "تغییر آواتار",
-  USER_AVATAR_CHANGE_TODO: "تغییر آواتار (به‌زودی فعال می‌شود)",
   USER_DEFAULT_ALIAS: "PlayerOne",
+  USER_AVATAR_MODAL_TITLE: "Change Avatar",
+  USER_AVATAR_MODAL_CLOSE: "Close",
+  USER_AVATAR_MODAL_DESC: "Upload avatar from user's computer or remove avatar to set it back to the default",
+  USER_AVATAR_MODAL_PLACEHOLDER: "Upload image",
+  USER_AVATAR_MODAL_REMOVE: "Remove Avatar",
+  USER_AVATAR_MODAL_UPLOAD: "Upload",
+  USER_AVATAR_MODAL_CHOOSE_FILE: "Choose file",
+  USER_AVATAR_MODAL_NO_FILE: "Please select a file to upload",
+  USER_AVATAR_MODAL_ERROR: "Failed to upload avatar",
+  USER_AVATAR_MODAL_ERROR_TOO_BIG: "Image too big, maximum limit is 5MB",
+  USER_AVATAR_MODAL_DELETE_ERROR: "Delete avatar failed",
 
   USER_ALIAS_EDIT_BUTTON: "ویرایش نام مستعار",
   USER_ALIAS_MODAL_TITLE: "تنظیم نام مستعار",

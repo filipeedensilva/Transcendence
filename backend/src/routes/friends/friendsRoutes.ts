@@ -2,6 +2,7 @@ import { FastifyInstance, FastifyPluginCallback, FastifyReply, FastifyRequest, R
 import { FriendError, FriendRequest, Friends, UserFriendRequests } from "../../domain/interfaces";
 import { acceptFriendRequest, createFriendRequest, declineFriendRequest, deleteFriendship, getAllUserFriendRequests, getAllUserFriends } from "../../db/utilsFriends";
 import { getUserByUsername } from "../../db/utilsUser";
+import { presenceStore } from "../../presence/onlineStatusStore";
 import { FriendErrorCodes } from "../../domain/constants";
 
 const getAllUserFriendRequestsOpts = (app: FastifyInstance): RouteOptions => ({
@@ -130,11 +131,36 @@ export const getAllUserFriendsOpts = (app: FastifyInstance): RouteOptions => ({
 	preHandler: [app.jwtAuth],
 	schema: { response: { 200: { $ref: 'AllUserFriendsResponse#' } } },
 	handler: (req: FastifyRequest, reply: FastifyReply) => {
-		console.log(req);
 		const userId = (req.user as { user_id: number }).user_id;
-		const friends: Friends[] = getAllUserFriends(userId);
-		console.log(friends);
-		reply.send({ status: 'ok', data: friends});
+		const friendships: Friends[] = getAllUserFriends(userId);
+
+		const allFriendsData = friendships.map((friend) => {
+			const userIsFirstUser = friend.user_id_1 === userId;
+
+			const friendId: number = userIsFirstUser
+				? friend.user_id_2
+				: friend.user_id_1;
+			const friendUsername: string = userIsFirstUser
+				? friend.user_id_2_username
+				: friend.user_id_1_username;
+			const friendAlias: string | null = userIsFirstUser
+				? friend.user_id_2_alias
+				: friend.user_id_1_alias;
+
+			// Presence info from in-memory store
+			const presence = presenceStore.getStatus(friendId);
+
+			return {
+				friend_id: friendId,
+				friend_username: friendUsername,
+				friend_alias: friendAlias,
+				online: presence.online,
+				lastSeen: presence.lastSeen,
+			};
+		});
+
+		console.log(allFriendsData);
+		return reply.send({ status: 'ok', data: allFriendsData });
 	}
 });
 

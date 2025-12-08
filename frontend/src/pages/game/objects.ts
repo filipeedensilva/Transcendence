@@ -9,12 +9,17 @@ const rightFaceNormal = new BABYLON.Vector3(1, 0, 0);
 const bottomFaceNormal = new BABYLON.Vector3(0, -1, 0);
 let framesTouching = 0;
 
+export let gameResetting = false;
+
 export let ballLeft: "left" | "right" | null = null;
 
 export function setBallLeft(value: "left" | "right" | null){
 	ballLeft = value;
 }
 
+export function gameIsResetting(state: boolean){
+	gameResetting = state;
+}
 
 /**
  * Tolerance used to avoid that an intersection is not seen because the two meshes didn't cross the same exact point
@@ -106,7 +111,7 @@ export class Paddle {
 	 */
 	moveUp() {
 		if (this.mesh.intersectsMesh(pongBall.mesh, false)) {
-			console.log("Paddle didn't move cause it was touching ball!")
+			//console.log("Paddle didn't move cause it was touching ball!")
 		}
 		if (!this.mesh.intersectsMesh(ceiling, false) && (!this.mesh.intersectsMesh(pongBall.mesh, false))) {
 			this.mesh.position.y += paddlesSpeed;
@@ -120,7 +125,7 @@ export class Paddle {
 	 */
 	moveDown() {
 		if (this.mesh.intersectsMesh(pongBall.mesh, false)) {
-			console.log("Paddle didn't move cause it was touching ball!")
+			//console.log("Paddle didn't move cause it was touching ball!")
 		}
 		if (!this.mesh.intersectsMesh(ground, false) && (!this.mesh.intersectsMesh(pongBall.mesh, false))) {
 			this.mesh.position.y -= paddlesSpeed;
@@ -200,7 +205,7 @@ export class Ball {
 		}
 
 		if (paddle && hit && hit.hit) {
-			console.log("We got a good hit on coordinates: ", hit.pickedPoint!.x, ",", hit.pickedPoint!.y)
+			//console.log("We got a good hit on coordinates: ", hit.pickedPoint!.x, ",", hit.pickedPoint!.y)
 			// 2. Calculate the NEW angle based on the hit
 			let angle = paddle.calculateAngle(hit);
 			framesTouching++;
@@ -210,7 +215,7 @@ export class Ball {
 				this.vectorX = Math.cos(angle) * ballSpeed;
 				this.vectorY = Math.sin(angle) * ballSpeed;
 			}
-			console.log("Ball now going on direction: ", this.vectorX, ",", this.vectorY);
+			//console.log("Ball now going on direction: ", this.vectorX, ",", this.vectorY);
 		} else {
 			// Not touching any paddle
 			this.lastValidX = this.mesh.position.x;

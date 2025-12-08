@@ -1,4 +1,5 @@
 import type { LoginTypes, TournamentStatus } from '../domain/constants';
+import { Match, Tournament } from '../domain/interfaces';
 
 export type UserRow = {
 	user_id: number;
@@ -17,7 +18,7 @@ export type TournamentRow = {
 	name: string;
 	status: TournamentStatus;
 	size: number;
-	rounds: number | null;
+	rounds: number;
 	created_at: string;
 }
 
@@ -53,3 +54,21 @@ export type FriendsRow = {
 	user_id_2_alias: string | null;
 	created_at: string;
 }
+
+export type AdvanceTournamentOutcome =
+	| {
+		kind: 'generated';
+		tournament: Tournament;
+		round: number;
+		matches: Match[];
+		}
+	| {
+		kind: 'completed';
+		tournament: Tournament;
+		championId: number;
+		}
+	| {
+		kind: 'noop';
+		tournament: Tournament;
+		reason: string;
+		};

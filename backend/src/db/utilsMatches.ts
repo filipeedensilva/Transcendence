@@ -122,3 +122,21 @@ export const updateMatchResult = (
 		throw new Error(`Failed to update match result for match ID ${matchId}`);
 	}
 }
+
+export const updateMatchScore = (
+	matchId: number,
+	scoreP1: number,
+	scoreP2: number
+): void => {
+	const db = getDb();
+	const updateQuery = db.prepare(`
+		UPDATE matches
+		SET score_p1 = ?, score_p2 = ?
+		WHERE match_id = ?
+	`);
+	const result: RunResult = updateQuery.run(scoreP1, scoreP2, matchId);
+	if (result.changes === 0) {
+		// Podes optar por lançar erro ou apenas logar, dependendo da preferência
+		console.error(`Failed to update scores for match ID ${matchId}`);
+	}
+}
