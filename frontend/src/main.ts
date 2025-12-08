@@ -10,6 +10,7 @@ import type { User } from '@/domain/types'
 import { AppFooter } from '@/ui/app_footer'
 import { closeSocket, isSocketOpen, isHost, playerLeftWithButton, notHost } from './pages/socket'
 import { messageKeyTranslator } from './i18n'
+import { startUserPresence, stopUserPresence } from '@/presenceClient'
 import { TournamentView } from './pages/tournamentBrackets'
 
 
@@ -113,6 +114,8 @@ function render() {
           // backend confirmed normal login
           if (!user) { navigate('login'); return }
           currentUser = user
+          // Start presence WS after login
+          startUserPresence()
           navigate('dashboard')
         },
       })
@@ -125,6 +128,8 @@ function render() {
           // backend confirmed signup and created a user
           if (!user) { navigate('login'); return }
           currentUser = user
+          // Start presence WS after signup
+          startUserPresence()
           navigate('dashboard')
         },
       })
@@ -267,6 +272,8 @@ export function navigate(to: AppView, queryParams?: string) {
   }
   history.pushState({ view: to }, '', url)
   render()
+  // Re-check session on each navigation
+  hydrateSession()
 }
 
 // Seed initial history entry (normalize path to our route string)
@@ -341,25 +348,35 @@ async function hydrateSession() {
   // Do not override the anonymous guest flow with a remembered JWT session
   if (current === 'guest' || current === 'guestDashboard') return
   if (currentUser) return
-  // If we are on the login page and no jwt cookie, skip calling /auth/me (avoid expected 401 noise)
-  const hasJwtCookie = document.cookie.split(';').some(c => c.trim().startsWith('jwt='))
-  if ((current === 'login' || current === 'signup') && !hasJwtCookie) return
   try {
     const res = await getCurrentUser()
     if (!res.ok) {
-      if (current !== 'login') navigate('login')
+      if (current !== 'login') {
+        stopUserPresence();
+        navigate('login');
+      }
+      // console.log('[hydrateSession] exit:getCurrentUser-not-ok', { status: res.status, current });
       return
     }
     const data = await res.json()
     const user: User | undefined = data?.user
     if (!user) {
+      stopUserPresence();
       if (current !== 'login') navigate('login')
+      // console.log('[hydrateSession] exit:no-user-in-response', { current });
       return
     }
     currentUser = user
+    // Ensure presence is running for an existing session
+    startUserPresence()
+    if (current === 'login') {
+      navigate('dashboard')
+      return
+    }
     render()
   } catch {
     if (current !== 'login') navigate('login')
+    // console.log('[hydrateSession] exit:error-caught', { current })
   }
 }
 
@@ -418,4 +435,8 @@ window.addEventListener('tournament-update', (e) => {
   });
   if (current === 'tournamentBrackets')
     window.dispatchEvent(infoEvent);
+});
+
+window.addEventListener('beforeunload', () => {
+    stopUserPresence();
 });

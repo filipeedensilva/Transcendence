@@ -1,15 +1,16 @@
 import { iconButton, input } from '@/ui/form'
 import { BrandBox } from '@/ui/brand'
-import type { User } from '@/domain/types'
+import { DEFAULT_AVATAR, type User } from '@/domain/types'
 import { segmented } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
 import { maybePrompt2FASetup } from '@/pages/auth'
 import { createSocket, activeLobby, becomeHost, notHost } from "@/pages/socket";
 import { getMyFullProfile } from '@/api'
+import { loadMyAvatarInto } from '@/domain/avatar'
+import { stopUserPresence } from '@/presenceClient'
 
 export type DashboardDeps = {
   user: User | null
-  avatarUrl?: string
   onUserChanged?: () => void | Promise<void>
   onCreateLobby: (lobbyCode: string) => void
 }
@@ -52,7 +53,8 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   topCard.classList.add('flex', 'items-center', 'gap-4')
   const avatarImg = document.createElement('img')
   avatarImg.className = 'size-16 rounded-full ring-2 ring-white/10 object-cover'
-  avatarImg.src = deps.avatarUrl ?? 'https://api.dicebear.com/9.x/shapes/svg?seed=ft_user'
+  // Reusable loader: uses /users/me/avatar via api.ts and falls back to default
+  void loadMyAvatarInto(avatarImg)
   avatarImg.alt = messageKeyTranslator('DASHBOARD_AVATAR_ALT')
 
   const info = document.createElement('div')
@@ -96,12 +98,18 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
           credentials: 'include'
         })
         if (res.ok) {
+          // Close presence websocket before leaving
+          stopUserPresence()
           window.location.href = '/login'
         } else {
           alert(messageKeyTranslator('DASHBOARD_LOGOUT_FAILED'))
+          // Ensure presence socket closes even on failure
+          stopUserPresence()
           window.location.href = '/login'
         }
       } catch {
+        // Network error; still close presence socket before redirect
+        stopUserPresence()
         window.location.href = '/login'
 			}
 		})
