@@ -24,6 +24,7 @@ export const fa: Messages = {
   ALIAS_SPACES_NOT_ALLOWED: 'فاصله مجاز نیست',
   GUEST_FAILED: 'ایجاد کاربر مهمان ناموفق بود.',
   FORGOT_PASSWORD_PLACEHOLDER: 'بازیابی رمز عبور هنوز پیاده‌سازی نشده است.',
+  USER_ALREADY_IN_LOBBY: "کاربر شما قبلاً برای بازی در لابی استفاده شده است!",
 
   // --- General ---
   APP_TITLE: 'Storage Room Showdown',

@@ -83,9 +83,12 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
   const leaveBtn = button(messageKeyTranslator('LOBBY_LEAVE'), 'ghost')
   leaveBtn.classList.add('border-red-500/50', 'text-red-300', 'hover:bg-red-500/10')
   leaveBtn.addEventListener('click', async() => {
-    playerLeftWithButton();
-    closeSocket();
-    deps.onLeave?.()
+    const confirmed = deps.meIsHost ? confirm(messageKeyTranslator('LOBBY_ALERT_DESTROY')) : confirm(messageKeyTranslator('LOBBY_ALERT_LEAVE'));
+    if (confirmed){
+      playerLeftWithButton();
+      closeSocket();
+      deps.onLeave?.()
+    }
   })
 
   actionGroup.append(copyBtn, leaveBtn)

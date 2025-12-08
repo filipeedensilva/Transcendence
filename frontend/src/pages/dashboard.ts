@@ -14,7 +14,7 @@ export type DashboardDeps = {
   onCreateLobby: (lobbyCode: string) => void
 }
 
-export function meIsHost(isHost: boolean){
+export function meIsHost(isHost: boolean) {
 }
 
 function section(title: string): HTMLElement {
@@ -67,8 +67,8 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   chips.className = 'flex gap-2 mt-1'
 
   // Chips start as placeholders; we fill them from /users/me/full
-  const winChip   = pill('W —')
-  const loseChip   = pill('L —')
+  const winChip = pill('W —')
+  const loseChip = pill('L —')
   chips.append(winChip, loseChip)
 
   info.append(nameLink, chips)
@@ -84,10 +84,10 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
 
   if (!deps.user) {
     logoutBtn.disabled = true
-    logoutBtn.classList.add('opacity-60','cursor-not-allowed')
+    logoutBtn.classList.add('opacity-60', 'cursor-not-allowed')
   } else {
     logoutBtn.disabled = false
-    logoutBtn.classList.remove('opacity-60','cursor-not-allowed')
+    logoutBtn.classList.remove('opacity-60', 'cursor-not-allowed')
     logoutBtn.addEventListener('click', async () => {
       if (!confirm(messageKeyTranslator('DASHBOARD_LOGOUT_CONFIRM'))) return
       try {
@@ -103,64 +103,64 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
         }
       } catch {
         window.location.href = '/login'
-			}
-		})
-	}
+      }
+    })
+  }
 
-	// ----- 2FA BUTTON -----
-	const twofaBtn = document.createElement('button');
-	twofaBtn.className = 'self-center px-4 py-2 text-sm font-medium rounded-lg border transition-all';
+  // ----- 2FA BUTTON -----
+  const twofaBtn = document.createElement('button');
+  twofaBtn.className = 'self-center px-4 py-2 text-sm font-medium rounded-lg border transition-all';
 
-	// If user has 2FA enabled → show Disable
-	if (deps.user?.twoFAEnabled) {
-		twofaBtn.textContent = 'Disable 2FA';
-		twofaBtn.classList.add(
-			'bg-red-900/40',
-			'hover:bg-red-900/60',
-			'text-red-200',
-			'border-red-800/60'
-		);
+  // If user has 2FA enabled → show Disable
+  if (deps.user?.twoFAEnabled) {
+    twofaBtn.textContent = 'Disable 2FA';
+    twofaBtn.classList.add(
+      'bg-red-900/40',
+      'hover:bg-red-900/60',
+      'text-red-200',
+      'border-red-800/60'
+    );
 
-		twofaBtn.addEventListener('click', async () => {
-			if (!confirm('Are you sure you want to disable 2FA?')) return;
-			try {
-				const res = await fetch('/auth/2fa/disable', {
-					method: 'POST',
-					credentials: 'include',
-				});
+    twofaBtn.addEventListener('click', async () => {
+      if (!confirm('Are you sure you want to disable 2FA?')) return;
+      try {
+        const res = await fetch('/auth/2fa/disable', {
+          method: 'POST',
+          credentials: 'include',
+        });
 
-				const data = await res.json();
-				if (!res.ok) throw data;
-				await deps.onUserChanged?.();
-				alert('Two-factor authentication disabled.');
-			} catch (err: any) {
-				alert(err?.message || 'Failed to disable 2FA');
-			}
-		});
-	} else {
-		// If user does NOT have 2FA enabled → show Enable
-		twofaBtn.textContent = 'Enable 2FA';
-		twofaBtn.classList.add(
-			'bg-amber-500/20',
-			'hover:bg-amber-500/40',
-			'text-amber-300',
-			'border-amber-500/40'
-		);
-		// Reuse the same modal as signup
-		twofaBtn.addEventListener('click', () => {
-			maybePrompt2FASetup(deps.user!, async () => {
-				// 🔥 Refresh user when 2FA is enabled
-				await deps.onUserChanged?.();
-			});
-		});
-	}
+        const data = await res.json();
+        if (!res.ok) throw data;
+        await deps.onUserChanged?.();
+        alert('Two-factor authentication disabled.');
+      } catch (err: any) {
+        alert(err?.message || 'Failed to disable 2FA');
+      }
+    });
+  } else {
+    // If user does NOT have 2FA enabled → show Enable
+    twofaBtn.textContent = 'Enable 2FA';
+    twofaBtn.classList.add(
+      'bg-amber-500/20',
+      'hover:bg-amber-500/40',
+      'text-amber-300',
+      'border-amber-500/40'
+    );
+    // Reuse the same modal as signup
+    twofaBtn.addEventListener('click', () => {
+      maybePrompt2FASetup(deps.user!, async () => {
+        // 🔥 Refresh user when 2FA is enabled
+        await deps.onUserChanged?.();
+      });
+    });
+  }
 
-	const rightButtons = document.createElement('div');
-	rightButtons.className = 'ms-auto flex items-center gap-3';
+  const rightButtons = document.createElement('div');
+  rightButtons.className = 'ms-auto flex items-center gap-3';
 
-	rightButtons.append(twofaBtn, logoutBtn);
+  rightButtons.append(twofaBtn, logoutBtn);
 
-	topCard.append(avatarImg, info, rightButtons);
+  topCard.append(avatarImg, info, rightButtons);
 
   // ---------- Latest tournament ----------
   const tourCard = Card()
@@ -206,15 +206,15 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   const startRow = document.createElement('div')
   startRow.className = 'flex gap-2 items-center'
 
-  const codeBox = input({ id:'lobby-code', placeholder: messageKeyTranslator('DASHBOARD_LOBBY_CODE_PLACEHOLDER') })
+  const codeBox = input({ id: 'lobby-code', placeholder: messageKeyTranslator('DASHBOARD_LOBBY_CODE_PLACEHOLDER') })
   codeBox.classList.add('flex-1')
   const codeInput = codeBox.querySelector('input') as HTMLInputElement
   codeInput.readOnly = true
   codeInput.classList.add('font-mono', 'tracking-widest', 'uppercase', 'text-lg')
 
-  const genBtn  = iconButton('↺', messageKeyTranslator('DASHBOARD_GENERATE_CODE'), {width:'md'})
-  const copyBtn = iconButton('⧉', messageKeyTranslator('DASHBOARD_COPY_CODE'), {width:'md'})
-  const playBtn = iconButton('▶', messageKeyTranslator('DASHBOARD_START_LOBBY'), {width:'lg'})
+  const genBtn = iconButton('↺', messageKeyTranslator('DASHBOARD_GENERATE_CODE'), { width: 'md' })
+  const copyBtn = iconButton('⧉', messageKeyTranslator('DASHBOARD_COPY_CODE'), { width: 'md' })
+  const playBtn = iconButton('▶', messageKeyTranslator('DASHBOARD_START_LOBBY'), { width: 'lg' })
 
   function setCode(code: string) { codeInput.value = code }
   function makeCode(): string {
@@ -236,6 +236,8 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
       becomeHost();
       activeLobby();
       deps.onCreateLobby(currentCode)
+    } else if (lobbyCreated === 'Player already playing') {
+      return alert(messageKeyTranslator('USER_ALREADY_IN_LOBBY'))
     }
     else
       return alert(messageKeyTranslator('LOBBY_ALREADY_CREATED'))
@@ -270,15 +272,19 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
       return alert(messageKeyTranslator('DASHBOARD_JOIN_CODE_INVALID'))
     if (!code) return alert(messageKeyTranslator('DASHBOARD_ALERT_NEED_CODE'))
     const lobbyCreated = await createSocket(code, deps.user?.username, deps.user?.user_id, false);
+    console.log("Lobby created: ", lobbyCreated);
     if (lobbyCreated === 'Successful') {
       notHost();
       activeLobby();
       deps.onCreateLobby(code)
     }
-    else if (lobbyCreated === 'Already in tournament'){
+    else if (lobbyCreated === 'Already in tournament') {
       return alert(messageKeyTranslator('LOBBY_ALERT_ALREADY_IN_TOURNAMENT'))
-    } else if(lobbyCreated === 'Non existent')
-        return alert(messageKeyTranslator('LOBBY_DOESNT_EXIST'))
+    } else if (lobbyCreated === 'Non existent') {
+      return alert(messageKeyTranslator('LOBBY_DOESNT_EXIST'))
+    } else if (lobbyCreated === 'Player already playing') {
+      return alert(messageKeyTranslator('USER_ALREADY_IN_LOBBY'))
+    }
   })
 
   joinRow.append(joinInputWrap, joinBtn)
@@ -298,14 +304,14 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   localRow.className =
     'mt-2 flex items-center gap-3 flex-nowrap overflow-x-auto whitespace-nowrap'
 
-  let playTo: 5|7|10 = 7
-  let difficulty: 'easy'|'medium'|'hard' = 'medium'
+  let playTo: 5 | 7 | 10 = 7
+  let difficulty: 'easy' | 'medium' | 'hard' = 'medium'
 
   const playToCtl = segmented({
     label: messageKeyTranslator('DASHBOARD_PLAY_TO'),
     values: [
-      { value: 5,  text: '5'  },
-      { value: 7,  text: '7'  },
+      { value: 5, text: '5' },
+      { value: 7, text: '7' },
       { value: 10, text: '10' },
     ],
     initial: playTo,
@@ -315,15 +321,15 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   const diffCtl = segmented({
     label: messageKeyTranslator('DASHBOARD_DIFFICULTY'),
     values: [
-      { value:'easy',   text: messageKeyTranslator('DASHBOARD_DIFFICULTY_EASY') },
-      { value:'medium', text: messageKeyTranslator('DASHBOARD_DIFFICULTY_MEDIUM') },
-      { value:'hard',   text: messageKeyTranslator('DASHBOARD_DIFFICULTY_HARD') },
+      { value: 'easy', text: messageKeyTranslator('DASHBOARD_DIFFICULTY_EASY') },
+      { value: 'medium', text: messageKeyTranslator('DASHBOARD_DIFFICULTY_MEDIUM') },
+      { value: 'hard', text: messageKeyTranslator('DASHBOARD_DIFFICULTY_HARD') },
     ],
     initial: difficulty,
     onChange: v => (difficulty = v),
   })
 
-  const startLocal = iconButton('▶', messageKeyTranslator('DASHBOARD_LOCAL_START'), {width:'lg'})
+  const startLocal = iconButton('▶', messageKeyTranslator('DASHBOARD_LOCAL_START'), { width: 'lg' })
   startLocal.addEventListener('click', () => {
     alert(
       messageKeyTranslator('DASHBOARD_LOCAL_ALERT')
@@ -369,7 +375,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
           tournament_name: string | null
           date: string
           opponent_username: string
-		      opponent_alias?: string | null
+          opponent_alias?: string | null
           result: 'W' | 'L'
           score_for: number
           score_against: number
@@ -379,11 +385,11 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
       const matches = profile.matches ?? []
 
       // --- Update chips ---
-      const wins   = matches.filter(m => m.result === 'W').length
+      const wins = matches.filter(m => m.result === 'W').length
       const losses = matches.filter(m => m.result === 'L').length
 
-      winChip.textContent   = messageKeyTranslator('DASHBOARD_CHIP_W').replace('{count}', String(wins))
-      loseChip.textContent   = messageKeyTranslator('DASHBOARD_CHIP_L').replace('{count}', String(losses))
+      winChip.textContent = messageKeyTranslator('DASHBOARD_CHIP_W').replace('{count}', String(wins))
+      loseChip.textContent = messageKeyTranslator('DASHBOARD_CHIP_L').replace('{count}', String(losses))
 
       // --- Latest tournaments (up to 2) ---
       tournamentsList.innerHTML = ''
@@ -420,7 +426,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
         empty.textContent = 'No matches yet.'
         matchesGrid.appendChild(empty)
       } else {
-          matches.slice(0, 3).forEach((m) => {
+        matches.slice(0, 3).forEach((m) => {
           const dateCell = document.createElement('div')
           dateCell.textContent = m.date.slice(0, 10)
 

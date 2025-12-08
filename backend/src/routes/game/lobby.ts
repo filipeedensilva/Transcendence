@@ -6,7 +6,7 @@ import { getMatchesByTournament } from '../../db/utilsMatches';
 import { getTournamentUsers } from '../../db/utilsTournament';
 import { WebSocket } from 'ws';
 
-
+let playersInLobbies = new Set<number>();
 let activeLobbies: { [key: string]: Lobby } = {};
 
 export class Lobby {
@@ -33,6 +33,7 @@ export class Lobby {
 
 	addPlayer(username: string, userId: number, socket: WebSocket, isHost: boolean) {
 		this.players[userId] = new Player(username, userId, socket, isHost);
+		playersInLobbies.add(userId);
 	}
 
 	makeHost(userId: number) {
@@ -48,6 +49,7 @@ export class Lobby {
 	destroyLobby() {
 		for (const player of Object.values(this.players)) {
 			player.socket.send(JSON.stringify({ destroyLobby: true }));
+			this.removePlayer(player.userId);
 		}
 		console.log("Lobby ", this.lobbyCode, " got destroyed!");
 		delete activeLobbies[this.lobbyCode];
@@ -56,6 +58,7 @@ export class Lobby {
 	removePlayer(userId: number) {
 		delete this.players[userId];
 		this.broadcastPlayers();
+		playersInLobbies.delete(userId);
 	}
 
 	broadcastPlayers() {
@@ -213,8 +216,7 @@ export class Lobby {
 	}
 
 	playerInGame(player: Player): boolean {
-		return !this.players[player.userId]?.disconnected
-
+		return this.players[player.userId] === null ? false : true;
 	}
 
 	tournamentFlow() {
@@ -240,7 +242,11 @@ export class Player {
 export function handleConnection(message: string, socket: WebSocket): ['notConnected' | 'isInWaitingLobby' | 'insideTournamentNotPlaying' | 'isPlaying', string, string, number] {
 	let parsedMessage = JSON.parse(message);
 	const lobbyCode = parsedMessage.lobbyCode;
-
+	if(playersInLobbies.has(parsedMessage.user_id)){
+		socket.send(JSON.stringify({ playerAlreadyPlaying: true }));
+		console.log('User is already in a lobby!');
+		return ['notConnected', lobbyCode, parsedMessage.username, parsedMessage.user_id];
+	}
 	if (parsedMessage.isHost) {
 		//Player wants to create lobby
 		if (activeLobbies[lobbyCode]) {
@@ -248,12 +254,18 @@ export function handleConnection(message: string, socket: WebSocket): ['notConne
 			console.log("Active lobbies: ", Object.keys(activeLobbies))
 			return ['notConnected', lobbyCode, parsedMessage.username, parsedMessage.user_id];
 		} else {
-			activeLobbies[lobbyCode] = new Lobby(lobbyCode);
-			socket.send(JSON.stringify({ lobbyCreation: true }));
-			activeLobbies[lobbyCode].addPlayer(parsedMessage.username, parsedMessage.user_id, socket, true);
-			activeLobbies[lobbyCode].makeHost(parsedMessage.user_id);
-			activeLobbies[lobbyCode].broadcastPlayers();
-			console.log("Active lobbies: ", Object.keys(activeLobbies))
+			try {
+				activeLobbies[lobbyCode] = new Lobby(lobbyCode);
+				socket.send(JSON.stringify({ lobbyCreation: true }));
+				activeLobbies[lobbyCode].addPlayer(parsedMessage.username, parsedMessage.user_id, socket, true);
+				activeLobbies[lobbyCode].makeHost(parsedMessage.user_id);
+				activeLobbies[lobbyCode].broadcastPlayers();
+				console.log("Active lobbies: ", Object.keys(activeLobbies))
+			} catch (error) {
+				console.error(`Error during host setup for lobby ${lobbyCode}:`, error);
+				delete activeLobbies[lobbyCode];
+				return ['notConnected', lobbyCode, parsedMessage.username, parsedMessage.user_id];
+			}
 			return ['isInWaitingLobby', lobbyCode, parsedMessage.username, parsedMessage.user_id];
 		}
 	} else {
@@ -263,14 +275,20 @@ export function handleConnection(message: string, socket: WebSocket): ['notConne
 			console.log("Active lobbies: ", Object.keys(activeLobbies))
 			return ['notConnected', lobbyCode, parsedMessage.username, parsedMessage.user_id];
 		} else {
-			if (getLobby(lobbyCode)!.tournament != undefined) {
-				socket.send(JSON.stringify({ lobbyJoining: 'Already in tournament' }));
+			try {
+				if (getLobby(lobbyCode)!.tournament != undefined) {
+					socket.send(JSON.stringify({ lobbyJoining: 'Already in tournament' }));
+					return ['notConnected', lobbyCode, parsedMessage.username, parsedMessage.user_id];
+				}
+				activeLobbies[lobbyCode].addPlayer(parsedMessage.username, parsedMessage.user_id, socket, false);
+				socket.send(JSON.stringify({ lobbyJoining: 'Successful' }));
+				activeLobbies[lobbyCode].broadcastPlayers();
+				console.log("Active lobbies: ", Object.keys(activeLobbies))
+			}
+			catch (error) {
+				console.error(`Error during host setup for lobby ${lobbyCode}:`, error);
 				return ['notConnected', lobbyCode, parsedMessage.username, parsedMessage.user_id];
 			}
-			activeLobbies[lobbyCode].addPlayer(parsedMessage.username, parsedMessage.user_id, socket, false);
-			socket.send(JSON.stringify({ lobbyJoining: 'Successful' }));
-			activeLobbies[lobbyCode].broadcastPlayers();
-			console.log("Active lobbies: ", Object.keys(activeLobbies))
 			return ['isInWaitingLobby', lobbyCode, parsedMessage.username, parsedMessage.user_id];
 		}
 	}

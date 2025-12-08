@@ -57,7 +57,7 @@ export class Game {
 		this.socketPlayer1.send(JSON.stringify({ leftPaddle, rightPaddle, ball }));
 		this.socketPlayer2.send(JSON.stringify({ leftPaddle, rightPaddle, ball }));
 		this.keysMap = {}
-		this.frameCalculationInterval = setInterval(() => this.calculateFrame(), 1000 / 60);
+		this.frameCalculationInterval = setInterval(() => this.calculateFrame(), 1000 / 30);
 		this.socketPlayer1.on('message', (data: any) => {
 			this.handleMessage(data.toString(), 1);
 		});

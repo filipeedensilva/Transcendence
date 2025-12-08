@@ -5,6 +5,10 @@ import * as keyboard from './keyboard_events'
 import * as obj from './objects'
 
 export function startMainLoop(leftScore: HTMLElement, rightScore: HTMLElement) {
+	// Smaller -> smoother
+	// Bigger -> snappier
+	//TODO Check what the factor should be in 42's computers
+	const INTERPOLATION_FACTOR = 0.4;
 	let wasResetting = false;
 
 	/*******************************
@@ -38,6 +42,7 @@ export function startMainLoop(leftScore: HTMLElement, rightScore: HTMLElement) {
 	});
 
 	function gameLoop() {
+		obj.pongBall.interpolate(INTERPOLATION_FACTOR);
 		game.scene.render()
 		leftScore.textContent = obj.leftPaddle.score.toString();
 		rightScore.textContent = obj.rightPaddle.score.toString();

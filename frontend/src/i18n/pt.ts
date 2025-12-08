@@ -109,6 +109,7 @@ export const pt: Messages = {
   DASHBOARD_ALERT_JOIN_LOBBY: "Entrar na sala {code}",
   LOBBY_DOESNT_EXIST: "Este lobby não existe!",
   LOBBY_ALERT_ALREADY_IN_TOURNAMENT: "Este lobby encontra-se a meio de um torneio!",
+  USER_ALREADY_IN_LOBBY: "O seu utilizador já está a ser usado para jogar num lobby!",
 
   // Dashboard: Local play
   DASHBOARD_LOCAL_PLAY: 'Jogo local',
