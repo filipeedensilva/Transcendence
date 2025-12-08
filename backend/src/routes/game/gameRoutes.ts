@@ -59,7 +59,6 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 			} else if (active === 'insideTournamentNotPlaying'){
 				if (JSON.parse(message).matchesStarted){
 					let lobby = getLobby(lobbyCode);
-					
 					if (lobby){
 						lobby.tournamentFlow();
 						active = 'isPlaying';
@@ -75,7 +74,7 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 			clearInterval(pingInterval);
 			if ((active === 'isInWaitingLobby' || active === 'insideTournamentNotPlaying') && getLobby(lobbyCode)?.isHost(username)) {
 				getLobby(lobbyCode)?.destroyLobby();
-			} else if (lobbyCode) {
+			} else if (active !== 'notConnected' && lobbyCode) {
 				getLobby(lobbyCode)!.players[userId]!.disconnected = true;
 				getLobby(lobbyCode)?.ifNoPlayersDestroyLobby();
 			}
