@@ -30,13 +30,17 @@ type TournamentUpdateDetail = {
   }[]
 }
 
+let tournamentFinished = false;
+let userEliminated = false;
+let myUserId: number | null = null;
+
+export function getTournamentStatus() {
+  return { finished: tournamentFinished, eliminated: userEliminated };
+}
+
 export function TournamentView(): HTMLElement {
   const root = document.createElement('div')
-  root.className = 'mx-auto w-[min(98vw,1200px)] flex flex-col items-center gap-6 pb-10'
-
-  let tournamentFinished = false;
-  let userEliminated = false;
-  let myUserId: number | null = null;
+  root.className = 'mx-auto w-[min(98vw,1200px)] flex flex-col items-center gap-6 pb-10';
 
   (async () => {
     try {
