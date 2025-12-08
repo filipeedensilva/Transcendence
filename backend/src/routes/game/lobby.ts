@@ -32,8 +32,12 @@ export class Lobby {
 	}
 
 	addPlayer(username: string, userId: number, socket: WebSocket, isHost: boolean) {
-		this.players[userId] = new Player(username, userId, socket, isHost);
-		playersInLobbies.add(userId);
+		if (this.players[userId])
+			this.players[userId].disconnected = false;
+		else {
+			this.players[userId] = new Player(username, userId, socket, isHost);
+			playersInLobbies.add(userId);
+		}
 	}
 
 	makeHost(userId: number) {
@@ -56,7 +60,7 @@ export class Lobby {
 	}
 
 	removePlayer(userId: number) {
-		delete this.players[userId];
+		this.players[userId]!.disconnected = true;
 		this.broadcastPlayers();
 		playersInLobbies.delete(userId);
 	}
@@ -67,7 +71,8 @@ export class Lobby {
 			isHost: this.isHost(player.username)
 		}));
 		for (const player of Object.values(this.players)) {
-			player.socket.send(JSON.stringify({ playerList: playersUsernamesList }));
+			if (player.disconnected === false)
+				player.socket.send(JSON.stringify({ playerList: playersUsernamesList }));
 		}
 	}
 
@@ -109,10 +114,10 @@ export class Lobby {
 		}
 	}
 
-	goToBrackets(showHost: boolean, player: WebSocket, otherDisconnected: boolean) {
+	goToBrackets(showHost: boolean, player: Player | undefined, otherDisconnected: boolean) {
 		if (!this.tournament) return;
 
-		if (player.socket.readyState === 1) {
+		if (player && player.socket.readyState === 1) {
 			player.socket.send(JSON.stringify({ goToBracketsPage: true, otherDisconnected, showHost }));
 		}
 	}
@@ -186,9 +191,7 @@ export class Lobby {
 				console.log("Player 1: ", this.roundMatches[i]?.player1_id, " | Player 2: ", this.roundMatches[i]?.player2_id)
 				let player1Id = this.roundMatches[i]?.player1_id;
 				let player2Id = this.roundMatches[i]?.player2_id;
-				if (player1Id != undefined && player2Id != undefined && this.players[player1Id] != undefined && this.players[player2Id] != undefined) {
-					this.games.push(new Game.Game(this, this.players[player1Id], this.players[player2Id], this.roundMatches[i]!.match_id));
-				}
+				this.games.push(new Game.Game(this, player1Id, player2Id, this.roundMatches[i]!.match_id));
 			}
 		}
 	}
@@ -210,13 +213,16 @@ export class Lobby {
 	}
 
 	ifNoPlayersDestroyLobby() {
-		if (Object.keys(this.players).length == 0) {
+		const activePlayerCount = Object.values(this.players).filter(p => !p.disconnected).length;
+
+		if (activePlayerCount === 0) {
 			delete activeLobbies[this.lobbyCode];
 		}
 	}
 
 	playerInGame(player: Player): boolean {
-		return this.players[player.userId] === null ? false : true;
+		const p = this.players[player.userId];
+		return p !== undefined && !p.disconnected;
 	}
 
 	tournamentFlow() {
@@ -236,13 +242,14 @@ export class Player {
 		this.socket = socket;
 		this.userId = userId;
 		this.isHost = isHost;
+		this.disconnected = false;
 	}
 }
 
 export function handleConnection(message: string, socket: WebSocket): ['notConnected' | 'isInWaitingLobby' | 'insideTournamentNotPlaying' | 'isPlaying', string, string, number] {
 	let parsedMessage = JSON.parse(message);
 	const lobbyCode = parsedMessage.lobbyCode;
-	if(playersInLobbies.has(parsedMessage.user_id)){
+	if (playersInLobbies.has(parsedMessage.user_id)) {
 		socket.send(JSON.stringify({ playerAlreadyPlaying: true }));
 		console.log('User is already in a lobby!');
 		return ['notConnected', lobbyCode, parsedMessage.username, parsedMessage.user_id];
