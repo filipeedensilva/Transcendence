@@ -236,6 +236,26 @@ export const en = {
   FRIENDS_SEND_FAILED: 'Unable to send request',
   FRIENDS_REQUEST_SENT: 'Sent',
 
+  // Confirm modals
+  COMMON_CONFIRM: "Confirm",
+  COMMON_CANCEL: "Cancel",
+  BRAND_LEAVE_GAME_TITLE: "Leave game?",
+  BRAND_LEAVE_GAME_BODY: "Going back to the dashboard counts as a loss.",
+  BRAND_LEAVE_GAME_CONFIRM: "Leave and forfeit",
+  BRAND_LEAVE_TOUR_BRACKETS_TITLE: "Leave the tournament?",
+  BRAND_LEAVE_TOUR_BRACKETS_BODY: "Going back to the dashboard counts as a loss.",
+  BRAND_LEAVE_TOUR_BRACKETS_CONFIRM: "Leave and forfeit",
+  BRAND_LEAVE_TOUR_BRACKETS_DONE_TITLE: "Leave the tournament?",
+  BRAND_LEAVE_TOUR_BRACKETS_DONE_BODY: "Go back to the dashboard?",
+  BRAND_LEAVE_TOUR_BRACKETS_DONE_CONFIRM: "Leave",
+
+  BRAND_LEAVE_LOBBY_TITLE_HOST: "Destroy lobby?",
+  BRAND_LEAVE_LOBBY_TITLE_GUEST: "Leave lobby?",
+  BRAND_LEAVE_LOBBY_BODY_HOST: "You are the host. Leaving will destroy the lobby for everyone.",
+  BRAND_LEAVE_LOBBY_BODY_GUEST: "You are about to leave the lobby.",
+  BRAND_LEAVE_LOBBY_CONFIRM_HOST: "Destroy lobby",
+  BRAND_LEAVE_LOBBY_CONFIRM_GUEST: "Leave lobby",
+
   // plus the dashboard / lobby / user keys we listed before
 
   LANGUAGE_LABEL: 'Language',

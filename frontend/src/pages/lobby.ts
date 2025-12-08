@@ -1,5 +1,5 @@
 import { button, iconButton, input } from '@/ui/form'
-import { BrandBox } from '@/ui/brand'
+import { BrandBox , wireBrandNavigation} from '@/ui/brand'
 import { Card, Section, segmented } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
 import { closeSocket, getLobbyPlayers, playerLeftWithButton, sendMessageToServer } from "@/pages/socket"; // Import the getter
@@ -50,7 +50,9 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
   const rootEl = document.createElement('div')
   rootEl.className = 'mx-auto w-[min(96vw,1100px)] space-y-6'
 
-  rootEl.append(BrandBox({ subtitle: deps.code ? `Lobby • ${deps.code}` : undefined }))
+  const brand = BrandBox({ subtitle: deps.code ? `Lobby • ${deps.code}` : undefined });
+  wireBrandNavigation(brand, 'lobby'); // shows host/guest modal, then closes socket and goes to dashboard
+  rootEl.append(brand);
 
   // --- Header ---
   const headerCard = Card()
@@ -96,12 +98,12 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
   const playersSection = Section(messageKeyTranslator('LOBBY_PLAYERS'))
   const playersListEl = document.createElement('div')
   playersListEl.className = 'space-y-2'
-  
+
   playersSection.appendChild(playersListEl)
   playersCard.appendChild(playersSection)
 
   // --- RENDER LOGIC ---
-  
+
   const renderList = (list: {username: string; isHost: boolean}[]) => {
     playersListEl.innerHTML = ''; // clear
     if (list.length === 0) {
@@ -112,7 +114,7 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
         const uiPlayer: LobbyPlayer = {
             id: p.username,
             name: p.username,
-            isHost: p.isHost 
+            isHost: p.isHost
         }
         playersListEl.appendChild(PlayerRow(uiPlayer));
     })
@@ -127,7 +129,7 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
     console.log("Lobby UI received update:", customEvent.detail);
     renderList(customEvent.detail);
   }
-  
+
   window.addEventListener('lobby-players-updated', onUpdate);
 
   // 4. Cleanup listener when this view is removed from DOM
