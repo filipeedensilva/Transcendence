@@ -49,7 +49,7 @@ function setRememberFlag(on: boolean) {
 	if (!on) localStorage.removeItem('lastView') // reload should go to Login
 }
 
-export function prompt2FASetup(user: User): Promise<{ enabled: boolean }>  {
+export function prompt2FASetup(user: User): Promise<{ enabled: boolean }> {
 	return new Promise((resolve) => {
 
 		if (user.twoFAEnabled) {
@@ -57,132 +57,115 @@ export function prompt2FASetup(user: User): Promise<{ enabled: boolean }>  {
 			return;
 		}
 
-		// --- Overlay (blurred background) ---
-		const overlay = document.createElement('div')
+		const overlay = document.createElement('div');
 		overlay.className =
-			'fixed inset-0 z-50 flex items-center justify-center ' +
-				'bg-slate-950/70 backdrop-blur-sm p-4'
+			'fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4';
 
-		// --- Modal card (same vibe as AuthCard) ---
-		const card = document.createElement('section')
-		card.className = 'card w-[min(92vw,420px)] p-6 space-y-5 text-center'
-		card.setAttribute('role', 'dialog')
-		card.setAttribute('aria-modal', 'true')
+		const card = document.createElement('section');
+		card.className =
+			'card w-[min(92vw,420px)] p-6 space-y-5 text-center';
+		card.setAttribute('role', 'dialog');
+		card.setAttribute('aria-modal', 'true');
 
-		// Headr icon / title
-		const iconWrap = document.createElement('div')
+		const iconWrap = document.createElement('div');
 		iconWrap.className =
-			'mx-auto mb-2 flex size-12 items-center justify-center rounded-2xl ' +
-				'bg-amber-500/15 text-2xl'
-		iconWrap.textContent = '🛡️'
+			'mx-auto mb-2 flex size-12 items-center justify-center rounded-2xl bg-amber-500/15 text-2xl';
+		iconWrap.textContent = '🛡️';
 
-		const titleEl = document.createElement('h2')
-		titleEl.className = 'text-xl font-semibold'
-		titleEl.textContent = 'Secure your account'
+		const titleEl = document.createElement('h2');
+		titleEl.className = 'text-xl font-semibold';
+		titleEl.textContent = messageKeyTranslator('MODAL_2FA_SETUP_TITLE');
 
-		const descEl = document.createElement('p')
-		descEl.className = 'text-sm text-slate-300'
-		descEl.textContent =
-			'Add two-factor authentication for extra protection. It only takes a moment.'
+		const descEl = document.createElement('p');
+		descEl.className = 'text-sm text-slate-300';
+		descEl.textContent = messageKeyTranslator('MODAL_2FA_SETUP_DESC');
 
-		// --- Primary actions row: Enable / Skip ---
-		const actionsRow = document.createElement('div')
-		actionsRow.className = 'flex flex-col gap-3 sm:flex-row sm:justify-center'
+		const actionsRow = document.createElement('div');
+		actionsRow.className = 'flex flex-col gap-3 sm:flex-row sm:justify-center';
 
-		const enableBtn = button('Enable 2FA', 'solid')
-		// Override the default full width for a tighter look
-		enableBtn.classList.remove('w-full')
-		enableBtn.classList.add('px-4', 'sm:w-auto')
+		const enableBtn = button(messageKeyTranslator('MODAL_2FA_SETUP_ENABLE'), 'solid');
+		enableBtn.classList.remove('w-full');
+		enableBtn.classList.add('px-4', 'sm:w-auto');
 
-		const skipBtn = button('Skip for now', 'ghost')
-		skipBtn.classList.remove('w-full')
-		skipBtn.classList.add('px-4', 'sm:w-auto')
+		const skipBtn = button(messageKeyTranslator('MODAL_2FA_SETUP_SKIP'), 'ghost');
+		skipBtn.classList.remove('w-full');
+		skipBtn.classList.add('px-4', 'sm:w-auto');
 
-		actionsRow.append(enableBtn, skipBtn)
+		actionsRow.append(enableBtn, skipBtn);
 
-		// --- QR + code area (initially hidden) ---
-		const qrContainer = document.createElement('div')
+		const qrContainer = document.createElement('div');
 		qrContainer.className =
-			'hidden space-y-4 pt-4 border-t border-slate-700/60 mt-2'
+			'hidden space-y-4 pt-4 border-t border-slate-700/60 mt-2';
 
-		const qrImg = document.createElement('img')
-		qrImg.className = 'mx-auto w-60 h-60 rounded-xl border border-slate-700/60 bg-slate-900/60 object-contain'
+		const qrImg = document.createElement('img');
+		qrImg.className =
+			'mx-auto w-60 h-60 rounded-xl border border-slate-700/60 bg-slate-900/60 object-contain';
 
 		const codeWrap = input({
 			id: 'twofa-code',
 			type: 'text',
-			placeholder: 'Enter 6-digit code',
-		})
-		const codeInput = codeWrap.querySelector('input') as HTMLInputElement
-		codeInput.maxLength = 6
-		codeInput.classList.add(
-			'text-center',
-			'text-2xl',
-			'tracking-[0.4em]',
-			'font-mono'
-		)
+			placeholder: messageKeyTranslator('MODAL_2FA_PLACEHOLDER'),
+		});
+		const codeInput = codeWrap.querySelector('input') as HTMLInputElement;
+		codeInput.maxLength = 6;
+		codeInput.classList.add('text-center', 'text-2xl', 'tracking-[0.4em]', 'font-mono');
 
-		const verifyBtn = button('Verify & activate', 'solid')
-		verifyBtn.classList.remove('w-full')
-		verifyBtn.classList.add('w-full')
+		const verifyBtn = button(messageKeyTranslator('MODAL_2FA_SETUP_VERIFY_ACTIVATE'), 'solid');
+		verifyBtn.classList.add('w-full');
 
-		const hint = document.createElement('p')
-		hint.className = 'text-xs text-slate-400'
-		hint.textContent = 'Open your authenticator app and scan the QR code.'
+		const hint = document.createElement('p');
+		hint.className = 'text-xs text-slate-400';
+		hint.textContent = messageKeyTranslator('MODAL_2FA_SETUP_HINT');
 
-		qrContainer.append(qrImg, codeWrap, verifyBtn, hint)
+		qrContainer.append(qrImg, codeWrap, verifyBtn, hint);
+		card.append(iconWrap, titleEl, descEl, actionsRow, qrContainer);
+		overlay.append(card);
+		document.body.appendChild(overlay);
 
-		// Assemble card
-		card.append(iconWrap, titleEl, descEl, actionsRow, qrContainer)
-		overlay.append(card)
-		document.body.appendChild(overlay)
-
-		// --- Behavior ---
-
-		// Close helper
 		function closeModal() {
-			overlay.remove()
+			overlay.remove();
 		}
 
 		skipBtn.addEventListener('click', () => {
-			closeModal()
+			closeModal();
 			resolve({ enabled: false });
-		})
+		});
 
 		enableBtn.addEventListener('click', async () => {
-			enableBtn.disabled = true
-			enableBtn.textContent = 'Generating...'
+			enableBtn.disabled = true;
+			enableBtn.textContent = messageKeyTranslator('MODAL_2FA_SETUP_GENERATING');
 
 			try {
 				const res = await fetch('/auth/2fa/enable', {
 					method: 'POST',
 					credentials: 'include',
-				})
+				});
 
-				const data = await res.json()
-				if (!res.ok) throw data
+				const data = await res.json();
+				if (!res.ok) throw data;
 
-				qrImg.src = data.qrcode
-				qrContainer.classList.remove('hidden')
-				enableBtn.remove()
-				codeInput.focus()
-			} catch (err: any) {
-				alert(err?.message || 'Failed to enable 2FA')
-				closeModal()
-				resolve({ enabled: false })
+				qrImg.src = data.qrcode;
+				qrContainer.classList.remove('hidden');
+				enableBtn.remove();
+				codeInput.focus();
+
+			} catch {
+				alert(messageKeyTranslator('MODAL_2FA_SETUP_ENABLE_FAILED'));
+				closeModal();
+				resolve({ enabled: false });
 			}
-		})
+		});
 
 		verifyBtn.addEventListener('click', async () => {
-			let token = codeInput.value.replace(/\D/g, '')
+			const token = codeInput.value.replace(/\D/g, '');
 
 			if (token.length !== 6) {
-				alert('Enter a valid 6-digit code.')
-				return
+				alert(messageKeyTranslator('MODAL_2FA_INVALID_CODE'));
+				return;
 			}
 
-			verifyBtn.disabled = true
-			verifyBtn.textContent = 'Verifying...'
+			verifyBtn.disabled = true;
+			verifyBtn.textContent = messageKeyTranslator('MODAL_2FA_VERIFYING');
 
 			try {
 				const res = await fetch('/auth/2fa/verify', {
@@ -190,41 +173,38 @@ export function prompt2FASetup(user: User): Promise<{ enabled: boolean }>  {
 					credentials: 'include',
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify({ token }),
-				})
+				});
 
-				const data = await res.json()
+				const data = await res.json();
 
 				if (!res.ok) {
-					alert(data.message || 'Invalid code')
-					verifyBtn.disabled = false
-					verifyBtn.textContent = 'Verify & activate'
-					return
+					alert(data.message || messageKeyTranslator('MODAL_2FA_GENERIC_ERROR'));
+					verifyBtn.disabled = false;
+					verifyBtn.textContent = messageKeyTranslator('MODAL_2FA_SETUP_VERIFY_ACTIVATE');
+					return;
 				}
 
-				// Success → close modal and refresh user info
-				closeModal()
-				resolve({ enabled: true })
+				closeModal();
+				resolve({ enabled: true });
 
-			} catch (err) {
-				alert('Network error')
-				verifyBtn.disabled = false
-				verifyBtn.textContent = 'Verify & activate'
+			} catch {
+				alert(messageKeyTranslator('MODAL_2FA_NETWORK_ERROR'));
+				verifyBtn.disabled = false;
+				verifyBtn.textContent = messageKeyTranslator('MODAL_2FA_SETUP_VERIFY_ACTIVATE');
 			}
-		})
+		});
 
 		codeInput.addEventListener('keyup', (e) => {
-			if (e.key === 'Enter') verifyBtn.click()
-		})
+			if (e.key === 'Enter') verifyBtn.click();
+		});
 
-		// Optional: close on Escape (but not on background click, so users don’t
-		// accidentally skip 2FA by misclicking)
 		overlay.addEventListener('keydown', (e: KeyboardEvent) => {
 			if (e.key === 'Escape') {
-				closeModal()
-				resolve({ enabled: false })
+				closeModal();
+				resolve({ enabled: false });
 			}
-		})
-	})
+		});
+	});
 }
 
 export function show2FAModal({

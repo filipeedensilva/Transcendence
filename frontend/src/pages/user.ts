@@ -141,6 +141,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
   let currentUsername: string = deps.user?.username ?? 'PlayerOne';
   let currentAlias: string | null = deps.user?.alias ?? null;
   let currentUserId: number = deps.user?.user_id ?? -1;
+	let currentTwoFAEnabled: boolean = deps.user?.twoFAEnabled ?? false;
 
   function applyAliasDisplay() {
     aliasText.textContent = currentAlias
@@ -345,7 +346,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 				return ;
 			}
 
-			if (deps.user?.twoFAEnabled) {
+			if (currentTwoFAEnabled) {
 				show2FAModal({
 					title: messageKeyTranslator('USER_2FA_REQUIRED'),
 					description: messageKeyTranslator('USER_2FA_PASSWORD_ACTION'),
@@ -415,13 +416,10 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 							credentials: "include",
 							headers: { "X-Action-Token": actionToken }
 						});
-
 						if (!res.ok) {
 							alert(messageKeyTranslator("USER_2FA_DISABLE_FAILED"));
 							return;
 						}
-
-						alert(messageKeyTranslator("USER_2FA_DISABLED"));
 						await refreshUser();
 					}
 				});
@@ -435,11 +433,11 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 				'border-green-600/40'
 			);
 
-			newBtn.addEventListener('click', () => {
-				prompt2FASetup(deps.user!, async () => {
-					alert(messageKeyTranslator("USER_2FA_ENABLED"));
+			newBtn.addEventListener('click', async () => {
+				const result = await prompt2FASetup(deps.user!);
+				if (result.enabled) {
 					await refreshUser();
-				});
+				}
 			});
 		}
 
@@ -457,6 +455,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 
 			currentUsername = updatedUser.username;
 			currentAlias = updatedUser.alias ?? null;
+			currentTwoFAEnabled = updatedUser.twoFAEnabled;
 
 			applyAliasDisplay();
 
