@@ -208,6 +208,57 @@ export const en = {
   USER_HISTORY_EMPTY: "No matches yet.",
   USER_HISTORY_ERROR: "Failed to load history.",
 
+	USER_SETTINGS_TITLE: "Change user settings",
+	USER_USERNAME_SECTION_TITLE: "Change username",
+	USER_USERNAME_UPDATE_BUTTON: "Update username",
+	USER_USERNAME_EMPTY_ERROR: "Please enter a username",
+	USER_USERNAME_UPDATED: "Username updated successfully",
+	USER_USERNAME_UPDATE_ERROR: "Failed to update username",
+
+	USER_PASSWORD_UPDATED: "Password updated successfully",
+	USER_PASSWORD_UPDATE_ERROR: "Failed to update password",
+	USER_PASSWORD_TOO_SHORT: "Password must be at least 8 characters",
+
+	USER_2FA_REQUIRED: "Two-factor authentication required",
+	USER_2FA_PASSWORD_ACTION: "Please verify your identity to update the password",
+
+	COMMON_CLOSE: "Close",
+
+	USER_INFO_SECTION_TITLE: "Account details",
+	USER_INFO_EMAIL: "Email",
+	USER_INFO_ID: "Username",
+	USER_INFO_CREATED: "Account created on",
+	USER_INFO_2FA: "Two-factor Authentication",
+
+	USER_2FA_DISABLE_BUTTON: "Disable 2FA",
+	USER_2FA_ENABLE_BUTTON: "Enable 2FA",
+	USER_2FA_DISABLE_CONFIRM: "Are you sure you want to disable two-factor authentication?",
+	USER_2FA_DISABLE_MODAL_TITLE: "Disable Two-Factor Authentication",
+	USER_2FA_DISABLE_MODAL_DESC: "Enter your 2FA code to confirm disabling two-factor authentication.",
+	USER_2FA_DISABLE_FAILED: "Failed to disable 2FA.",
+	USER_2FA_DISABLED: "Two-factor authentication has been disabled.",
+	USER_2FA_STATUS_ENABLED: "Enabled",
+	USER_2FA_STATUS_DISABLED: "Disabled",
+
+	MODAL_2FA_SETUP_TITLE: "Secure your account",
+	MODAL_2FA_SETUP_DESC: "Add two-factor authentication for extra protection. It only takes a moment.",
+	MODAL_2FA_SETUP_ENABLE: "Enable 2FA",
+	MODAL_2FA_SETUP_SKIP: "Skip for now",
+	MODAL_2FA_SETUP_GENERATING: "Generating...",
+	MODAL_2FA_SETUP_HINT: "Open your authenticator app and scan the QR code.",
+	MODAL_2FA_SETUP_VERIFY_ACTIVATE: "Verify & activate",
+	MODAL_2FA_SETUP_ENABLE_FAILED: "Failed to enable 2FA",
+	MODAL_2FA_NETWORK_ERROR: "Network error",
+
+	MODAL_2FA_TITLE: "Two-Factor Authentication",
+	MODAL_2FA_DESCRIPTION: "Enter the 6-digit code from your authenticator app.",
+	MODAL_2FA_PLACEHOLDER: "Enter 6-digit code",
+	MODAL_2FA_VERIFY: "Verify",
+	MODAL_2FA_VERIFYING: "Verifying...",
+	MODAL_2FA_CANCEL: "Cancel",
+	MODAL_2FA_INVALID_CODE: "Enter a valid 6-digit code.",
+	MODAL_2FA_GENERIC_ERROR: "Invalid code",
+
   // Friends
   FRIENDS_TITLE: 'Friends',
   FRIENDS_SEARCH_PLACEHOLDER: 'Search username…',

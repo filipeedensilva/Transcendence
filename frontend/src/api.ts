@@ -62,6 +62,27 @@ export async function updateMyAlias(alias: string) {
   })
 }
 
+export async function updateMyUsername(newUsername: string) {
+	return fetch(API_BASE + '/users/me/username', {
+		method: 'PATCH',
+		headers: { 'Content-Type': 'application/json' },
+		credentials: 'include',
+		body: JSON.stringify({ username: newUsername }),
+	});
+}
+
+export async function updateMyPassword(oldPassword: string, newPassword: string, actionToken?: string) {
+	return fetch(API_BASE + '/users/me/password', {
+		method: 'PATCH',
+		headers: {
+			'Content-Type': 'application/json',
+			...(actionToken ? { "X-Action-Token": actionToken } : {}),
+		},
+		credentials: 'include',
+		body: JSON.stringify({ oldPassword, newPassword }),
+	});
+}
+
 export async function uploadAvatar(file: File) {
   const formData = new FormData()
   formData.append('avatar', file)
