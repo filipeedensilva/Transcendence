@@ -28,7 +28,7 @@ export class Game {
 	isResetting = false;
 
 
-	constructor(lobby: Lobby, player1: Player, player2: Player, matchId: number) {
+	constructor(lobby: Lobby, player1Id: number | undefined, player2Id: number | undefined, matchId: number) {
 		switch (lobby.difficulty) {
 			case "easy":
 				this.ballSpeed = 0.06;
@@ -43,8 +43,26 @@ export class Game {
 		}
 		this.lobby = lobby;
 		this.matchId = matchId;
-		this.player1 = player1;
-		this.player2 = player2;
+		if (player1Id === undefined) {
+			this.closeGame(1)
+			return;
+		} else if (player2Id === undefined) {
+			this.closeGame(2);
+			return;
+		}
+		this.player1 = lobby.players[player1Id]!;
+		this.player2 = lobby.players[player2Id]!;
+		if (this.player1.disconnected) {
+			const winner = this.player2;
+			updateMatchResult(this.matchId, winner!.userId, 0, 3);
+			this.closeGame(1);
+			return;
+		} else if (this.player2.disconnected) {
+			const winner = this.player1;
+			updateMatchResult(this.matchId, winner!.userId, 3, 0);
+			this.closeGame(1);
+			return;
+		}
 		this.maxScore = lobby.maxScore;
 		let leftPaddle = new Paddle(PADDLEWIDTH, PADDLEHEIGHT, -14, MIDDLEHEIGHT, 0);
 		let rightPaddle = new Paddle(PADDLEWIDTH, PADDLEHEIGHT, 14, MIDDLEHEIGHT, 0);
@@ -52,12 +70,12 @@ export class Game {
 		this.rightPaddle = rightPaddle;
 		let ball = new Ball(0, MIDDLEHEIGHT, this.ballSpeed);
 		this.ball = ball;
-		this.socketPlayer1 = player1.socket;
-		this.socketPlayer2 = player2.socket;
+		this.socketPlayer1 = this.player1.socket;
+		this.socketPlayer2 = this.player2.socket;
 		this.socketPlayer1.send(JSON.stringify({ leftPaddle, rightPaddle, ball }));
 		this.socketPlayer2.send(JSON.stringify({ leftPaddle, rightPaddle, ball }));
 		this.keysMap = {}
-		this.frameCalculationInterval = setInterval(() => this.calculateFrame(), 1000 / 60);
+		this.frameCalculationInterval = setInterval(() => this.calculateFrame(), 1000 / 30);
 		this.socketPlayer1.on('message', (data: any) => {
 			this.handleMessage(data.toString(), 1);
 		});
@@ -114,17 +132,17 @@ export class Game {
 		}
 		if (this.leftPaddle.score === this.maxScore || this.rightPaddle.score === this.maxScore) {
 			const winner = this.leftPaddle.score > this.rightPaddle.score ? this.player1 : this.player2;
-			updateMatchResult(this.matchId, winner.userId, this.leftPaddle.score, this.rightPaddle.score);
+			updateMatchResult(this.matchId, winner!.userId, this.leftPaddle.score, this.rightPaddle.score);
 			this.socketPlayer1.send(JSON.stringify({ matchFinished: true }));
 			this.socketPlayer2.send(JSON.stringify({ matchFinished: true }));
 			this.closeGame(undefined);
-		} else if (!this.lobby.playerInGame(this.player1)) {
+		} else if (!this.lobby.playerInGame(this.player1!)) {
 			const winner = this.player2;
-			updateMatchResult(this.matchId, winner.userId, 0, 3);
+			updateMatchResult(this.matchId, winner!.userId, 0, 3);
 			this.closeGame(1);
-		} else if (!this.lobby.playerInGame(this.player2)) {
+		} else if (!this.lobby.playerInGame(this.player2!)) {
 			const winner = this.player1;
-			updateMatchResult(this.matchId, winner.userId, 3, 0);
+			updateMatchResult(this.matchId, winner!.userId, 3, 0);
 			this.closeGame(2);
 		}
 	}

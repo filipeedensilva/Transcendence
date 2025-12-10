@@ -107,6 +107,7 @@ export const en = {
   LOBBY_ALREADY_CREATED: "This lobby already exists!",
   LOBBY_DOESNT_EXIST: "This lobby doesn't exist!",
   LOBBY_ALERT_ALREADY_IN_TOURNAMENT: "This lobby is already in the middle of a tournament!",
+  USER_ALREADY_IN_LOBBY: "Your user is already being used to play in a lobby!",
 
   // Dashboard: Local play
   DASHBOARD_LOCAL_PLAY: "Local play",

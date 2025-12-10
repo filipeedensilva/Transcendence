@@ -13,11 +13,11 @@ export let gameResetting = false;
 
 export let ballLeft: "left" | "right" | null = null;
 
-export function setBallLeft(value: "left" | "right" | null){
+export function setBallLeft(value: "left" | "right" | null) {
 	ballLeft = value;
 }
 
-export function gameIsResetting(state: boolean){
+export function gameIsResetting(state: boolean) {
 	gameResetting = state;
 }
 
@@ -134,7 +134,7 @@ export class Paddle {
 		}
 	}
 
-	moveToPosition(x: number, y: number){
+	moveToPosition(x: number, y: number) {
 		this.mesh.position.x = x;
 		this.mesh.position.y = y;
 	}
@@ -153,6 +153,7 @@ export class Ball {
 	lastValidY: number;
 	ray: BABYLON.Ray;
 	playerStarting: number;
+	targetPosition: BABYLON.Vector3;
 
 	/**
 	 * Creates an instance of the class.
@@ -164,6 +165,7 @@ export class Ball {
 		this.mesh = BABYLON.MeshBuilder.CreateSphere('pongBall', { diameter: diameter }, game.scene);
 		this.mesh.position = position;
 		this.initialPosition = position.clone();
+		this.targetPosition = position.clone();
 		this.mesh.material = material;
 		this.vectorX = 1 * ballSpeed;
 		this.vectorY = 1 * ballSpeed;
@@ -242,9 +244,17 @@ export class Ball {
 			return [true, 'Right'];
 		return [false, ''];
 	}
-	moveToPosition(x: number, y: number){
-		this.mesh.position.x = x;
-		this.mesh.position.y = y;
+	moveToPosition(x: number, y: number) {
+		this.targetPosition.x = x;
+		this.targetPosition.y = y;
+	}
+
+	interpolate(lerpFactor: number) {
+		// Interpolate if the ball hasn't reached the target
+		if (!this.mesh.position.equals(this.targetPosition)) {
+			// BABYLON.Vector3.Lerp smoothly moves the position towards the target
+			this.mesh.position = BABYLON.Vector3.Lerp(this.mesh.position, this.targetPosition, lerpFactor);
+		}
 	}
 }
 

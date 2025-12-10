@@ -33,38 +33,45 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 		socket.on('message', (message: any) => {
 			console.log(`📩 Client says: ${message}`);
 
-			if (active === 'notConnected') {
-				//New player is trying to create or join a lobby
-				let messageHandled = handleConnection(message, socket);
-				active = messageHandled[0];
-				lobbyCode = messageHandled[1];
-				username = messageHandled[2];
-				userId = messageHandled[3];
-			} else if (active === 'isInWaitingLobby') {
-				//Player is already in lobby, messages arrive that signal inner lobby events
-				if (JSON.parse(message).tournament) {
-					//Tournament started
-					let lobby = getLobby(lobbyCode);
-					if (lobby) {
-						lobby.maxScore = JSON.parse(message).maxScore;
-						lobby.difficulty = JSON.parse(message).difficulty;
-						let tournamentSize: number | boolean;
-						if ((tournamentSize = lobby.getTournamentStarted()) === true)
-							active = 'insideTournamentNotPlaying';
-						else {
-							socket.send(JSON.stringify({invalidNumberOfPlayers: tournamentSize}))
+			try {
+				if (active === 'notConnected') {
+					//New player is trying to create or join a lobby
+					let messageHandled = handleConnection(message, socket);
+					active = messageHandled[0];
+					lobbyCode = messageHandled[1];
+					username = messageHandled[2];
+					userId = messageHandled[3];
+				} else if (active === 'isInWaitingLobby') {
+					//Player is already in lobby, messages arrive that signal inner lobby events
+					if (JSON.parse(message).tournament) {
+						//Tournament started
+						let lobby = getLobby(lobbyCode);
+						if (lobby) {
+							lobby.maxScore = JSON.parse(message).maxScore;
+							lobby.difficulty = JSON.parse(message).difficulty;
+							let tournamentSize: number | boolean;
+							if ((tournamentSize = lobby.getTournamentStarted()) === true)
+								active = 'insideTournamentNotPlaying';
+							else {
+								socket.send(JSON.stringify({ invalidNumberOfPlayers: tournamentSize }))
+							}
+						}
+					}
+				} else if (active === 'insideTournamentNotPlaying') {
+					if (JSON.parse(message).matchesStarted) {
+						let lobby = getLobby(lobbyCode);
+						if (lobby) {
+							lobby.tournamentFlow();
+							active = 'isPlaying';
 						}
 					}
 				}
-			} else if (active === 'insideTournamentNotPlaying'){
-				if (JSON.parse(message).matchesStarted){
-					let lobby = getLobby(lobbyCode);
-					if (lobby){
-						lobby.tournamentFlow();
-						active = 'isPlaying';
-					}
-				}
+			} catch (error) {
+				console.error(`Unhandled error processing message in game room for ${username}:`, error);
+				socket.send(JSON.stringify({ error: true, message: "Server error processing command." }));
+				socket.close(1011, "Internal server error"); // 1011 is server error
 			}
+
 		});
 
 		// Handle disconnect
@@ -72,11 +79,15 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 			console.log('👋 Client disconnected: ', username);
 			console.log('Client is host of lobby: ', getLobby(lobbyCode)?.isHost(username))
 			clearInterval(pingInterval);
+			let lobby = getLobby(lobbyCode);
 			if ((active === 'isInWaitingLobby' || active === 'insideTournamentNotPlaying') && getLobby(lobbyCode)?.isHost(username)) {
-				getLobby(lobbyCode)?.destroyLobby();
+				if (lobby)
+					getLobby(lobbyCode)?.destroyLobby();
 			} else if (active !== 'notConnected' && lobbyCode) {
-				getLobby(lobbyCode)!.players[userId]!.disconnected = true;
-				getLobby(lobbyCode)?.ifNoPlayersDestroyLobby();
+				if (lobby){
+					lobby.removePlayer(userId);
+					lobby.ifNoPlayersDestroyLobby();
+				}
 			}
 		});
 	});

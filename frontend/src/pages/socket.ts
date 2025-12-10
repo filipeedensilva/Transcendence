@@ -55,8 +55,11 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
 
             try {
                 const message = JSON.parse(event.data);
-
-                if (isHost === true) {
+                if (message.playerAlreadyPlaying === true) {
+                    console.log("User already in a lobby!");
+                    success = 'Player already playing';
+                }
+                else if (isHost === true) {
                     if (message.lobbyCreation === true) success = 'Successful';
                     else {
                         console.error(`Lobby ${lobbyCode} already exists.`);
@@ -80,6 +83,7 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
                 } else {
                     socket.close();
                 }
+                console.log("Success: ", success);
                 resolve(success);
 
             } catch (e) {
@@ -140,21 +144,21 @@ export function activeLobby() {
                     detail: parsedMessage // { tournament, matches, players }
                 });
                 window.dispatchEvent(tourEvent);
-            } else if (parsedMessage.goToBracketsPage !== undefined){
-                if(parsedMessage.otherDisconnected === false && parsedMessage.showHost === true)
+            } else if (parsedMessage.goToBracketsPage !== undefined) {
+                if (parsedMessage.otherDisconnected === false && parsedMessage.showHost === true)
                     window.dispatchEvent(new CustomEvent('go-to-brackets-host'));
                 else if (parsedMessage.otherDisconnected === false && parsedMessage.showHost === false)
                     window.dispatchEvent(new CustomEvent('go-to-brackets'))
                 else if (parsedMessage.otherDisconnected === true)
                     window.dispatchEvent(new CustomEvent('go-to-brackets-other-disconnected'));
             } else if (parsedMessage.type === 'match-countdown') {
-                const event = new CustomEvent('match-countdown', { 
-                    detail: parsedMessage.seconds 
+                const event = new CustomEvent('match-countdown', {
+                    detail: parsedMessage.seconds
                 });
                 window.dispatchEvent(event);
-            
-            } else if (parsedMessage.resetting !== undefined){
-                if(parsedMessage.resetting === true){
+
+            } else if (parsedMessage.resetting !== undefined) {
+                if (parsedMessage.resetting === true) {
                     window.dispatchEvent(new CustomEvent('game-reset'));
                 } else {
                     window.dispatchEvent(new CustomEvent('game-stop-resetting'));

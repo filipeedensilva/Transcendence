@@ -92,24 +92,28 @@ export const pt: Messages = {
   DASHBOARD_LATEST_TOURNAMENT: 'Último torneio',
   DASHBOARD_RECENT_MATCHES: 'Partidas recentes',
 
-  DASHBOARD_CREATE_LOBBY: 'Criar lobby',
-  DASHBOARD_LOBBY_CODE_PLACEHOLDER: 'Código do lobby',
-  DASHBOARD_GENERATE_CODE: 'Gerar novo código',
-  DASHBOARD_COPY_CODE: 'Copiar código',
-  DASHBOARD_START_LOBBY: 'Iniciar lobby',
-  DASHBOARD_ALERT_NEED_CODE: 'Primeiro gera um código de lobby',
-  DASHBOARD_ALERT_GO_TO_LOBBY: 'Ir para o lobby {code}',
-  LOBBY_ALREADY_CREATED: 'Esse lobby já existe!',
+  // Dashboard: Create lobby
+  DASHBOARD_CREATE_LOBBY: "Criar uma sala",
+  DASHBOARD_LOBBY_CODE_PLACEHOLDER: "Código da sala",
+  DASHBOARD_GENERATE_CODE: "Gerar novo código",
+  DASHBOARD_COPY_CODE: "Copiar código",
+  DASHBOARD_START_LOBBY: "Iniciar sala",
+  DASHBOARD_ALERT_NEED_CODE: "Gere um código de sala primeiro",
+  DASHBOARD_ALERT_GO_TO_LOBBY: "Ir para a sala {code}",
+  LOBBY_ALREADY_CREATED: "Este lobby já existe!",
 
-  DASHBOARD_JOIN_LOBBY: 'Entrar no lobby',
-  DASHBOARD_JOIN_CODE_PLACEHOLDER: 'Escreve o código',
-  DASHBOARD_JOIN_LOBBY_BTN: 'Entrar',
-  DASHBOARD_JOIN_CODE_INVALID: 'Código inválido (4–8 caracteres)',
-  DASHBOARD_ALERT_JOIN_LOBBY: 'Entrar no lobby {code}',
-  LOBBY_DOESNT_EXIST: 'Esse lobby não existe!',
-  LOBBY_ALERT_ALREADY_IN_TOURNAMENT: 'Esse lobby já está a meio de um torneio!',
 
-  // --- Local play ---
+  // Dashboard: Join lobby
+  DASHBOARD_JOIN_LOBBY: "Entrar numa sala",
+  DASHBOARD_JOIN_CODE_PLACEHOLDER: "Introduzir código",
+  DASHBOARD_JOIN_LOBBY_BTN: "Entrar",
+  DASHBOARD_JOIN_CODE_INVALID: "Introduza um código válido (4–8 caracteres)",
+  DASHBOARD_ALERT_JOIN_LOBBY: "Entrar na sala {code}",
+  LOBBY_DOESNT_EXIST: "Este lobby não existe!",
+  LOBBY_ALERT_ALREADY_IN_TOURNAMENT: "Este lobby encontra-se a meio de um torneio!",
+  USER_ALREADY_IN_LOBBY: "O seu utilizador já está a ser usado para jogar num lobby!",
+
+  // Dashboard: Local play
   DASHBOARD_LOCAL_PLAY: 'Jogo local',
   DASHBOARD_PLAY_TO: 'Jogar até',
   DASHBOARD_DIFFICULTY: 'Dificuldade',
