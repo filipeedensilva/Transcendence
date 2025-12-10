@@ -172,10 +172,6 @@ function render() {
     case 'dashboard':
       el = DashboardView({
         user: currentUser,
-        onUserChanged: async () => {
-          await refreshUser();
-          render();
-        },
         onCreateLobby: (lobbyCode) => {
           console.log('Entered Lobby ', lobbyCode)
           navigate('lobby', `code=${lobbyCode}`)
@@ -287,6 +283,13 @@ history.replaceState({ view: current }, '', targetUrl)
 window.addEventListener('popstate', async (e) => { // Mark as async to allow fetch
   const v = (e.state?.view as AppView | undefined) ?? viewFromPathname(location.pathname) ?? 'login'
 
+	if (currentUser && v === 'signup') {
+		history.replaceState({ view: 'dashboard' }, '', '/dashboard')
+		current = 'dashboard'
+		render()
+		return;
+	}
+
   // 1. Intercept Back Button: Dashboard -> Login
   if (current === 'dashboard' && v === 'login') {
     const confirmed = confirm(messageKeyTranslator('DASHBOARD_LOGOUT_CONFIRM'));
@@ -342,16 +345,25 @@ window.addEventListener('submit', (e) => e.preventDefault())
 
 // First paint then attempt session hydration (handles direct /dashboard after OAuth redirect)
 render()
-hydrateSession()
+await hydrateSession()
+
+function isProtectedView(v: AppView): boolean {
+  return !['login', 'signup', 'guest', 'guestDashboard'].includes(v);
+}
 
 async function hydrateSession() {
   // Do not override the anonymous guest flow with a remembered JWT session
   if (current === 'guest' || current === 'guestDashboard') return
-  if (currentUser) return
+  if (currentUser) {
+		if (current === 'login' || current === 'signup') {
+			navigate('dashboard')
+		}
+		return ;
+	}
   try {
     const res = await getCurrentUser()
     if (!res.ok) {
-      if (current !== 'login') {
+      if (isProtectedView(current)) {
         stopUserPresence();
         navigate('login');
       }
@@ -369,7 +381,7 @@ async function hydrateSession() {
     currentUser = user
     // Ensure presence is running for an existing session
     startUserPresence()
-    if (current === 'login') {
+    if (current === 'login' || current === 'signup') {
       navigate('dashboard')
       return
     }

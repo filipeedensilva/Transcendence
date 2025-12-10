@@ -21,7 +21,7 @@ export default fp(async function jwtAuthPlugin(app: FastifyInstance) {
 			console.log(payload);
 			request.user = payload;
 		} catch {
-			reply.status(401).send({ message: "Unauthorized" });
+			return reply.status(401).send({ status: "error", message: "Unauthorized" });
 		}
 	});
 });
