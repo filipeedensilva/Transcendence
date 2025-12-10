@@ -1,9 +1,10 @@
-import { BrandBox } from '@/ui/brand'
+import { BrandBox , wireBrandNavigation} from '@/ui/brand'
 import { iconButton } from '@/ui/form'
 import { navigate } from '@/main'
 import { Card } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
 import { isHost, sendMessageToServer } from './socket'
+import { getCurrentUser } from '@/api'
 
 // Types matching the JSON sent by backend
 type TournamentUpdateDetail = {
@@ -29,14 +30,37 @@ type TournamentUpdateDetail = {
   }[]
 }
 
+let tournamentFinished = false;
+let userEliminated = false;
+let myUserId: number | null = null;
+
+export function getTournamentStatus() {
+  return { finished: tournamentFinished, eliminated: userEliminated };
+}
+
 export function TournamentView(): HTMLElement {
   const root = document.createElement('div')
-  root.className = 'mx-auto w-[min(98vw,1200px)] flex flex-col items-center gap-6 pb-10'
+  root.className = 'mx-auto w-[min(98vw,1200px)] flex flex-col items-center gap-6 pb-10';
 
+  (async () => {
+    try {
+      const res = await getCurrentUser();
+      if (res.ok) {
+        const data = await res.json();
+        myUserId = data?.user?.user_id ?? null;
+      }
+    } catch {
+      myUserId = null;
+    }
+  })();
   // --- Header ---
 
-  const header = BrandBox({ subtitle: messageKeyTranslator('TOURNAMENT_BRACKET') })
-  root.append(header)
+  const header = BrandBox({ subtitle: messageKeyTranslator('TOURNAMENT_BRACKET') });
+  wireBrandNavigation(header, 'tournament', {
+    tournamentStatus: () => ({ finished: tournamentFinished, eliminated: userEliminated }),
+  });
+  root.append(header);
+
 
   if (isHost()) {
     const startBtn = document.createElement('button')
@@ -70,9 +94,23 @@ export function TournamentView(): HTMLElement {
 
   // --- Event Listener ---
   const onUpdate = (e: Event) => {
-    const detail = (e as CustomEvent).detail as TournamentUpdateDetail
-    renderBracket(container, detail)
-  }
+    const detail = (e as CustomEvent).detail as TournamentUpdateDetail;
+    const totalRounds = Math.log2(detail.tournament.size);
+    const finalMatch = detail.matches.find(m => m.round === totalRounds);
+    tournamentFinished = !!finalMatch?.winner_id;
+
+    if (myUserId) {
+      const stillPlaying = detail.matches.some(
+        m => m.winner_id === null && (m.player1_id === myUserId || m.player2_id === myUserId)
+      );
+      userEliminated = !stillPlaying;
+    } else {
+      userEliminated = false;
+    }
+
+    renderBracket(container, detail);
+  };
+
 
   // Listen for socket updates
   window.addEventListener('tournament-info', onUpdate)

@@ -237,3 +237,88 @@ export const openAliasModal = (
 	document.body.appendChild(overlay)
 	aliasInputEl.focus()
   }
+
+
+  // src/ui/confirmModal.ts
+type ConfirmTone = 'default' | 'danger';
+
+export type ConfirmModalOpts = {
+  title: string;
+  body?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  tone?: ConfirmTone;
+};
+
+export function confirmModal(opts: ConfirmModalOpts): Promise<boolean> {
+  const {
+    title,
+    body = '',
+    confirmLabel = 'Confirm',
+    cancelLabel = 'Cancel',
+    tone = 'default',
+  } = opts;
+
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.className =
+      'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
+
+    const card = document.createElement('div');
+    card.className = 'card p-6 max-w-md w-full space-y-4 relative';
+
+    const titleEl = document.createElement('h2');
+    titleEl.className = 'text-xl font-semibold';
+    titleEl.textContent = title;
+
+    const bodyEl = document.createElement('p');
+    bodyEl.className = 'text-sm text-slate-300';
+    bodyEl.textContent = body;
+
+    const buttons = document.createElement('div');
+    buttons.className = 'flex justify-end gap-2 mt-2';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.textContent = cancelLabel;
+    cancelBtn.className =
+      'px-4 py-2 text-sm font-medium rounded-lg border border-slate-600 hover:border-slate-500';
+
+    const confirmBtn = document.createElement('button');
+    confirmBtn.textContent = confirmLabel;
+    confirmBtn.className =
+      'px-4 py-2 text-sm font-medium rounded-lg text-white transition-all ' +
+      (tone === 'danger'
+        ? 'bg-red-700 hover:bg-red-600 border border-red-500/60'
+        : 'bg-brand hover:bg-brand-600 border border-brand/60');
+
+    buttons.append(cancelBtn, confirmBtn);
+    card.append(titleEl, bodyEl, buttons);
+    overlay.append(card);
+    document.body.append(overlay);
+
+    const close = (value: boolean) => {
+      cleanup();
+      resolve(value);
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close(false);
+      if (e.key === 'Enter') close(true);
+    };
+
+    const cleanup = () => {
+      document.removeEventListener('keydown', onKeyDown);
+      overlay.remove();
+    };
+
+    cancelBtn.addEventListener('click', () => close(false));
+    confirmBtn.addEventListener('click', () => close(true));
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) close(false);
+    });
+    document.addEventListener('keydown', onKeyDown);
+
+    // Optional: focus the confirm button for quick Enter
+    confirmBtn.focus();
+  });
+}

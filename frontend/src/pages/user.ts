@@ -1,6 +1,6 @@
 // src/pages/user.ts
 import { input, button, iconButton } from '@/ui/form'
-import { BrandBox } from '@/ui/brand'
+import { BrandBox, wireBrandNavigation } from '@/ui/brand'
 import { getMyFullProfile, updateMyAlias, updateMyUsername, updateMyPassword } from '@/api'
 import { messageKeyTranslator } from '@/i18n'
 import { DEFAULT_AVATAR, User } from '@/domain/types'
@@ -94,7 +94,8 @@ export function UserPageView(deps: UserDeps): HTMLElement {
   const root = document.createElement('div')
   root.className = 'mx-auto w-[min(96vw,1000px)] space-y-8'
 
-  const brand = BrandBox()
+  const brand = BrandBox();
+  wireBrandNavigation(brand, 'user'); // default path → dashboard
 
   // ---------------- Avatar + Alias (editable) ----------------
   const profileCard = Card()
@@ -276,7 +277,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 				console.error(err);
 				currentPassError.textContent = messageKeyTranslator('USER_PASSWORD_UPDATE_ERROR')
 				currentPassError.classList.remove('hidden')
-			} finally { 
+			} finally {
 				pwSaveBtn.disabled = false;
 			}
 		}

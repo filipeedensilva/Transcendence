@@ -12,6 +12,9 @@ import { closeSocket, isSocketOpen, isHost, playerLeftWithButton, notHost } from
 import { messageKeyTranslator } from './i18n'
 import { startUserPresence, stopUserPresence } from '@/presenceClient'
 import { TournamentView } from './pages/tournamentBrackets'
+import { confirmModal } from '@/pages/userModals';
+import { getTournamentStatus } from '@/pages/tournamentBrackets'; // or expose one
+
 
 
 let currentUser: User | null = null;
@@ -279,53 +282,82 @@ const here = normPath(location.pathname)
 const targetUrl = here === want ? `${want}${location.search}` : want
 history.replaceState({ view: current }, '', targetUrl)
 
+type BeforeLeaveResult = 'allow' | 'block';
+type BeforeLeaveFn = (next: AppView) => Promise<BeforeLeaveResult>;
+
+const beforeLeave: Partial<Record<AppView, BeforeLeaveFn>> = {
+  dashboard: async (next) => {
+    if (next !== 'login') return 'allow';
+    const ok = await confirmModal({
+      title: messageKeyTranslator('DASHBOARD_LOGOUT_CONFIRM'),
+      confirmLabel: messageKeyTranslator('COMMON_CONFIRM'),
+      cancelLabel: messageKeyTranslator('COMMON_CANCEL'),
+    });
+    if (ok) {
+      currentUser = null;
+      try { await fetch('/auth/logout', { method: 'POST', credentials: 'include' }); } catch {}
+    }
+    return ok ? 'allow' : 'block';
+  },
+
+  lobby: async () => {
+    const host = isHost();
+    const ok = await confirmModal({
+      title: host ? messageKeyTranslator('BRAND_LEAVE_LOBBY_TITLE_HOST') : messageKeyTranslator('BRAND_LEAVE_LOBBY_TITLE_GUEST'),
+      body: host ? messageKeyTranslator('BRAND_LEAVE_LOBBY_BODY_HOST') : messageKeyTranslator('BRAND_LEAVE_LOBBY_BODY_GUEST'),
+      confirmLabel: host ? messageKeyTranslator('BRAND_LEAVE_LOBBY_CONFIRM_HOST') : messageKeyTranslator('BRAND_LEAVE_LOBBY_CONFIRM_GUEST'),
+      cancelLabel: messageKeyTranslator('COMMON_CANCEL'),
+      tone: host ? 'danger' : 'default',
+    });
+    if (ok) { closeSocket(); playerLeftWithButton(); }
+    return ok ? 'allow' : 'block';
+  },
+
+  game: async () => {
+    const ok = await confirmModal({
+      title: messageKeyTranslator('BRAND_LEAVE_GAME_TITLE'),
+      body: messageKeyTranslator('BRAND_LEAVE_GAME_BODY'),
+      confirmLabel: messageKeyTranslator('BRAND_LEAVE_GAME_CONFIRM'),
+      cancelLabel: messageKeyTranslator('COMMON_CANCEL'),
+      tone: 'danger',
+    });
+    if (ok) { closeSocket(); playerLeftWithButton(); }
+    return ok ? 'allow' : 'block';
+  },
+
+  tournamentBrackets: async () => {
+    const { finished, eliminated } = getTournamentStatus?.() ?? { finished: false, eliminated: false };
+    const safe = finished || eliminated;
+    const ok = await confirmModal({
+      title: safe ? messageKeyTranslator('BRAND_LEAVE_TOUR_BRACKETS_DONE_TITLE') : messageKeyTranslator('BRAND_LEAVE_TOUR_BRACKETS_TITLE'),
+      body: safe ? messageKeyTranslator('BRAND_LEAVE_TOUR_BRACKETS_DONE_BODY') : messageKeyTranslator('BRAND_LEAVE_TOUR_BRACKETS_BODY'),
+      confirmLabel: safe ? messageKeyTranslator('BRAND_LEAVE_TOUR_BRACKETS_DONE_CONFIRM') : messageKeyTranslator('BRAND_LEAVE_TOUR_BRACKETS_CONFIRM'),
+      cancelLabel: messageKeyTranslator('COMMON_CANCEL'),
+      tone: safe ? 'default' : 'danger',
+    });
+    if (ok) { closeSocket(); playerLeftWithButton(); }
+    return ok ? 'allow' : 'block';
+  },
+};
+
+
 // Back/forward
 window.addEventListener('popstate', async (e) => { // Mark as async to allow fetch
-  const v = (e.state?.view as AppView | undefined) ?? viewFromPathname(location.pathname) ?? 'login'
+  const next = (e.state?.view as AppView | undefined) ?? viewFromPathname(location.pathname) ?? 'login'
+  if (next === current) return
 
-	if (currentUser && v === 'signup') {
-		history.replaceState({ view: 'dashboard' }, '', '/dashboard')
-		current = 'dashboard'
-		render()
-		return;
-	}
-
-  // 1. Intercept Back Button: Dashboard -> Login
-  if (current === 'dashboard' && v === 'login') {
-    const confirmed = confirm(messageKeyTranslator('DASHBOARD_LOGOUT_CONFIRM'));
-
-    if (!confirmed) {
-
-      history.pushState({ view: 'dashboard' }, '', '/dashboard');
-      return;
-    } else {
-
-      currentUser = null;
-      try {
-        await fetch('/auth/logout', { method: 'POST', credentials: 'include' });
-      } catch { }
+  const guard = beforeLeave[current]
+  if (guard) {
+    const res = await guard(next)
+    if (res === 'block') {
+      history.pushState({ view: current }, '', pathFor(current))
+      return
     }
   }
 
-
-
-  // 2. Standard Navigation Logic
-  if (v !== current) {
-    if (current === 'lobby' || current === 'game' || current === 'tournamentBrackets') {
-      const confirmed = isHost() ? confirm(messageKeyTranslator('LOBBY_ALERT_DESTROY')) : confirm(messageKeyTranslator('LOBBY_ALERT_LEAVE'));
-      if (confirmed) {
-        closeSocket();
-        playerLeftWithButton();
-        history.replaceState({ view: 'dashboard' }, '', '/dashboard');
-      } else {
-        const viewToGo = '/' + current
-        history.pushState({ view: current }, '', viewToGo);
-        return;
-      }
-    }
-    current = v
-    render()
-  }
+  current = next
+  render()
+  hydrateSession()
 })
 
 // Intercept internal links: <a href="/dashboard">…
