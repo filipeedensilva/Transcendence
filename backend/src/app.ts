@@ -9,7 +9,7 @@ import multipart from '@fastify/multipart';
 import jwtAuthPlugin from './plugins/jwtPlugin'
 import twoFactorAuth from './plugins/twoFactorAuth';
 // Schemas and Routes
-import { testInfoResponse, errorResponse, validationErrorResponse, authTokenResponse, SuccessResponse } from './routes/indexSchemas';
+import { testInfoResponse, errorResponse, validationErrorResponse, authTokenResponse, SuccessResponse, authActionTokenResponse } from './routes/indexSchemas';
 import { indexRoutes } from './routes/index';
 import { getAllTournamentsResponse, tournamentSchema, getTournamentResponse } from './routes/tournaments/tournamentSchemas';
 import { tournamentRoutes } from './routes/tournaments/tournamentRoutes';
@@ -176,6 +176,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {testInfoR
 	app.addSchema(errorResponse);
 	app.addSchema(SuccessResponse);
 	app.addSchema(validationErrorResponse);
+	app.addSchema(authActionTokenResponse);
 	// Presence
 	app.addSchema(userOnlineSchema);
 	app.addSchema(getOnlineStatusResponse);
