@@ -4,6 +4,8 @@
 export const LOGIN_TYPES = ['password', 'google', '42', 'guest'] as const;
 export type LoginTypes = (typeof LOGIN_TYPES)[number];
 
+export const DEFAULT_AVATAR = 'https://api.dicebear.com/9.x/shapes/svg?seed=ft_user';
+
 export interface User {
 	user_id: number;
 	username: string;
@@ -27,11 +29,9 @@ export interface FriendRequest {
 	created_at: string;
 }
 export interface Friends {
-	user_id_1: number;
-	user_id_1_username: string;
-	user_id_1_alias: string | null;
-	user_id_2: number;
-	user_id_2_username: string;
-	user_id_2_alias: string | null;
-	created_at: string;
+	friend_id: number;
+	friend_username: string;
+	friend_alias: string | null;
+	online: boolean;
+	lastSeen: string | null;
 }

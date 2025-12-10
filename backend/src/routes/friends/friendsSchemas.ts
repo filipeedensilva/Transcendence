@@ -102,7 +102,24 @@ export const getAllUserFriendsResponse = {
 		status: { type: 'string' },
 		data: {
 			type: 'array',
-			items: { $ref: 'Friends#' }
+			items: {
+				type: 'object',
+				properties: {
+					friend_id: { type: 'integer' },
+					friend_username: { type: 'string' },
+					friend_alias: { type: ['string', 'null'] },
+					online: { type: 'boolean' },
+					lastSeen: { type: 'integer' }
+				},
+				required: [
+					'friend_id',
+					'friend_username',
+					'friend_alias',
+					'online',
+					'lastSeen'
+				],
+				additionalProperties: false
+			}
 		}
 	},
 	required: ['status', 'data'],

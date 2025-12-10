@@ -10,7 +10,11 @@ import type { User } from '@/domain/types'
 import { AppFooter } from '@/ui/app_footer'
 import { closeSocket, isSocketOpen, isHost, playerLeftWithButton, notHost } from './pages/socket'
 import { messageKeyTranslator } from './i18n'
+import { startUserPresence, stopUserPresence } from '@/presenceClient'
 import { TournamentView } from './pages/tournamentBrackets'
+import { confirmModal } from '@/pages/userModals';
+import { getTournamentStatus } from '@/pages/tournamentBrackets'; // or expose one
+
 
 
 let currentUser: User | null = null;
@@ -113,6 +117,8 @@ function render() {
           // backend confirmed normal login
           if (!user) { navigate('login'); return }
           currentUser = user
+          // Start presence WS after login
+          startUserPresence()
           navigate('dashboard')
         },
       })
@@ -125,6 +131,8 @@ function render() {
           // backend confirmed signup and created a user
           if (!user) { navigate('login'); return }
           currentUser = user
+          // Start presence WS after signup
+          startUserPresence()
           navigate('dashboard')
         },
       })
@@ -167,10 +175,6 @@ function render() {
     case 'dashboard':
       el = DashboardView({
         user: currentUser,
-        onUserChanged: async () => {
-          await refreshUser();
-          render();
-        },
         onCreateLobby: (lobbyCode) => {
           console.log('Entered Lobby ', lobbyCode)
           navigate('lobby', `code=${lobbyCode}`)
@@ -267,6 +271,8 @@ export function navigate(to: AppView, queryParams?: string) {
   }
   history.pushState({ view: to }, '', url)
   render()
+  // Re-check session on each navigation
+  hydrateSession()
 }
 
 // Seed initial history entry (normalize path to our route string)
@@ -276,46 +282,82 @@ const here = normPath(location.pathname)
 const targetUrl = here === want ? `${want}${location.search}` : want
 history.replaceState({ view: current }, '', targetUrl)
 
+type BeforeLeaveResult = 'allow' | 'block';
+type BeforeLeaveFn = (next: AppView) => Promise<BeforeLeaveResult>;
+
+const beforeLeave: Partial<Record<AppView, BeforeLeaveFn>> = {
+  dashboard: async (next) => {
+    if (next !== 'login') return 'allow';
+    const ok = await confirmModal({
+      title: messageKeyTranslator('DASHBOARD_LOGOUT_CONFIRM'),
+      confirmLabel: messageKeyTranslator('COMMON_CONFIRM'),
+      cancelLabel: messageKeyTranslator('COMMON_CANCEL'),
+    });
+    if (ok) {
+      currentUser = null;
+      try { await fetch('/auth/logout', { method: 'POST', credentials: 'include' }); } catch {}
+    }
+    return ok ? 'allow' : 'block';
+  },
+
+  lobby: async () => {
+    const host = isHost();
+    const ok = await confirmModal({
+      title: host ? messageKeyTranslator('BRAND_LEAVE_LOBBY_TITLE_HOST') : messageKeyTranslator('BRAND_LEAVE_LOBBY_TITLE_GUEST'),
+      body: host ? messageKeyTranslator('BRAND_LEAVE_LOBBY_BODY_HOST') : messageKeyTranslator('BRAND_LEAVE_LOBBY_BODY_GUEST'),
+      confirmLabel: host ? messageKeyTranslator('BRAND_LEAVE_LOBBY_CONFIRM_HOST') : messageKeyTranslator('BRAND_LEAVE_LOBBY_CONFIRM_GUEST'),
+      cancelLabel: messageKeyTranslator('COMMON_CANCEL'),
+      tone: host ? 'danger' : 'default',
+    });
+    if (ok) { closeSocket(); playerLeftWithButton(); }
+    return ok ? 'allow' : 'block';
+  },
+
+  game: async () => {
+    const ok = await confirmModal({
+      title: messageKeyTranslator('BRAND_LEAVE_GAME_TITLE'),
+      body: messageKeyTranslator('BRAND_LEAVE_GAME_BODY'),
+      confirmLabel: messageKeyTranslator('BRAND_LEAVE_GAME_CONFIRM'),
+      cancelLabel: messageKeyTranslator('COMMON_CANCEL'),
+      tone: 'danger',
+    });
+    if (ok) { closeSocket(); playerLeftWithButton(); }
+    return ok ? 'allow' : 'block';
+  },
+
+  tournamentBrackets: async () => {
+    const { finished, eliminated } = getTournamentStatus?.() ?? { finished: false, eliminated: false };
+    const safe = finished || eliminated;
+    const ok = await confirmModal({
+      title: safe ? messageKeyTranslator('BRAND_LEAVE_TOUR_BRACKETS_DONE_TITLE') : messageKeyTranslator('BRAND_LEAVE_TOUR_BRACKETS_TITLE'),
+      body: safe ? messageKeyTranslator('BRAND_LEAVE_TOUR_BRACKETS_DONE_BODY') : messageKeyTranslator('BRAND_LEAVE_TOUR_BRACKETS_BODY'),
+      confirmLabel: safe ? messageKeyTranslator('BRAND_LEAVE_TOUR_BRACKETS_DONE_CONFIRM') : messageKeyTranslator('BRAND_LEAVE_TOUR_BRACKETS_CONFIRM'),
+      cancelLabel: messageKeyTranslator('COMMON_CANCEL'),
+      tone: safe ? 'default' : 'danger',
+    });
+    if (ok) { closeSocket(); playerLeftWithButton(); }
+    return ok ? 'allow' : 'block';
+  },
+};
+
+
 // Back/forward
 window.addEventListener('popstate', async (e) => { // Mark as async to allow fetch
-  const v = (e.state?.view as AppView | undefined) ?? viewFromPathname(location.pathname) ?? 'login'
+  const next = (e.state?.view as AppView | undefined) ?? viewFromPathname(location.pathname) ?? 'login'
+  if (next === current) return
 
-  // 1. Intercept Back Button: Dashboard -> Login
-  if (current === 'dashboard' && v === 'login') {
-    const confirmed = confirm(messageKeyTranslator('DASHBOARD_LOGOUT_CONFIRM'));
-
-    if (!confirmed) {
-
-      history.pushState({ view: 'dashboard' }, '', '/dashboard');
-      return;
-    } else {
-
-      currentUser = null;
-      try {
-        await fetch('/auth/logout', { method: 'POST', credentials: 'include' });
-      } catch { }
+  const guard = beforeLeave[current]
+  if (guard) {
+    const res = await guard(next)
+    if (res === 'block') {
+      history.pushState({ view: current }, '', pathFor(current))
+      return
     }
   }
 
-
-
-  // 2. Standard Navigation Logic
-  if (v !== current) {
-    if (current === 'lobby' || current === 'game' || current === 'tournamentBrackets') {
-      const confirmed = isHost() ? confirm(messageKeyTranslator('LOBBY_ALERT_DESTROY')) : confirm(messageKeyTranslator('LOBBY_ALERT_LEAVE'));
-      if (confirmed) {
-        closeSocket();
-        playerLeftWithButton();
-        history.replaceState({ view: 'dashboard' }, '', '/dashboard');
-      } else {
-        const viewToGo = '/' + current
-        history.pushState({ view: current }, '', viewToGo);
-        return;
-      }
-    }
-    current = v
-    render()
-  }
+  current = next
+  render()
+  hydrateSession()
 })
 
 // Intercept internal links: <a href="/dashboard">…
@@ -335,31 +377,50 @@ window.addEventListener('submit', (e) => e.preventDefault())
 
 // First paint then attempt session hydration (handles direct /dashboard after OAuth redirect)
 render()
-hydrateSession()
+await hydrateSession()
+
+function isProtectedView(v: AppView): boolean {
+  return !['login', 'signup', 'guest', 'guestDashboard'].includes(v);
+}
 
 async function hydrateSession() {
   // Do not override the anonymous guest flow with a remembered JWT session
   if (current === 'guest' || current === 'guestDashboard') return
-  if (currentUser) return
-  // If we are on the login page and no jwt cookie, skip calling /auth/me (avoid expected 401 noise)
-  const hasJwtCookie = document.cookie.split(';').some(c => c.trim().startsWith('jwt='))
-  if ((current === 'login' || current === 'signup') && !hasJwtCookie) return
+  if (currentUser) {
+		if (current === 'login' || current === 'signup') {
+			navigate('dashboard')
+		}
+		return ;
+	}
   try {
     const res = await getCurrentUser()
     if (!res.ok) {
-      if (current !== 'login') navigate('login')
+      if (isProtectedView(current)) {
+        stopUserPresence();
+        navigate('login');
+      }
+      // console.log('[hydrateSession] exit:getCurrentUser-not-ok', { status: res.status, current });
       return
     }
     const data = await res.json()
     const user: User | undefined = data?.user
     if (!user) {
+      stopUserPresence();
       if (current !== 'login') navigate('login')
+      // console.log('[hydrateSession] exit:no-user-in-response', { current });
       return
     }
     currentUser = user
+    // Ensure presence is running for an existing session
+    startUserPresence()
+    if (current === 'login' || current === 'signup') {
+      navigate('dashboard')
+      return
+    }
     render()
   } catch {
     if (current !== 'login') navigate('login')
+    // console.log('[hydrateSession] exit:error-caught', { current })
   }
 }
 
@@ -418,4 +479,8 @@ window.addEventListener('tournament-update', (e) => {
   });
   if (current === 'tournamentBrackets')
     window.dispatchEvent(infoEvent);
+});
+
+window.addEventListener('beforeunload', () => {
+    stopUserPresence();
 });

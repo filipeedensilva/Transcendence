@@ -1,8 +1,11 @@
 import { FastifyInstance, RouteOptions, FastifyRequest, FastifyReply, FastifyPluginCallback } from 'fastify';
 import { User, LoginRequest, UserCreationError, PasswordSignupBody, OAuthSignupBody } from '../../domain/interfaces';
-import { createUser, getAllUsers, getUserByEmail, getUserByID, getUserByUsername, getUserFullProfile, updateUserAlias } from '../../db/utilsUser';
+import { createUser, getAllUsers, getUserByEmail, getUserByID, getUserByUsername, getUserFullProfile, updateUserAlias, updateUserUsername, updateUserPassword } from '../../db/utilsUser';
 import { LoginTypes, ValidationErrorCodes } from '../../domain/constants';
 import { genSalt, hash, compare } from "bcrypt-ts";
+import sharp from 'sharp';
+import fs from 'fs/promises';
+import path from 'path';
 
 const getAllUsersOpts = (app: FastifyInstance): RouteOptions => ({
 	method: 'GET',
@@ -90,7 +93,6 @@ const getUserFullProfileOpts = (app: FastifyInstance): RouteOptions => ({
 		return reply.send({ status: 'ok', data });
 	},
 });
-
 
 // Get user by ID
 const getUserByIdOpts = (app: FastifyInstance): RouteOptions => ({
@@ -402,6 +404,259 @@ const updateMyAliasOpts = (app: FastifyInstance): RouteOptions => ({
 	},
 })
 
+const updateMyUsernameOpts = (app: FastifyInstance): RouteOptions => ({
+	method: 'PATCH',
+	url: '/users/me/username',
+	preHandler: [app.jwtAuth],
+	schema: {
+		body: {
+			type: 'object',
+			required: ['username'],
+			properties: {
+				username: { type: 'string' }
+			},
+			additionalProperties: false,
+		},
+		response: {
+			200: {
+				type: 'object',
+				properties: {
+					status: { type: 'string' },
+					username: { type: 'string' },
+				},
+			},
+			400: { $ref: 'ErrorResponse#' },
+			409: { $ref: 'ErrorResponse#' },
+			500: { $ref: 'ErrorResponse#' },
+		},
+	},
+	handler: (req: FastifyRequest, reply: FastifyReply) => {
+		const { username } = req.body as {username: string};
+		const userId = (req.user as any).user_id;
+
+		try {
+			const trimmedUsername = username.trim();
+
+			if (trimmedUsername.length === 0) {
+				return reply.code(400).send({ status: 'error', message: "Invalid username" });
+			}
+
+			updateUserUsername(userId, trimmedUsername);
+			return reply.code(200).send({ status: 'ok', username: trimmedUsername });
+		} catch (error: unknown) {
+			const err = error as { code?: string; message?: string };
+			const errorCode: string = String(err?.code ?? '');
+			const errorMessage: string = String(err?.message ?? '');
+			if (errorCode === 'SQLITE_CONSTRAINT_UNIQUE') {
+				if (errorMessage.includes("users.username")) {
+					return reply.code(409).send({ status: 'error', message: 'Username already exists' });
+				}
+			}
+			return reply.code(500).send({ status: 'error', message: errorMessage || 'Server error' });
+		}
+	}
+})
+
+const updateMyPasswordOpts = (app: FastifyInstance): RouteOptions => ({
+	method: 'PATCH',
+	url: '/users/me/password',
+	preHandler: [app.jwtAuth],
+	schema: {
+		body: {
+			type: 'object',
+			required: ['oldPassword', 'newPassword'],
+			properties: {
+				oldPassword: { type: 'string' },
+				newPassword: { type: 'string' },
+			},
+			additionalProperties: false,
+		},
+		response: {
+			200: {
+				type: 'object',
+				properties: { status: { type: 'string' } },
+			},
+			400: { $ref: 'ErrorResponse#' },
+			401: { $ref: 'ErrorResponse#' },
+			500: { $ref: 'ErrorResponse#' },
+		},
+	},
+	handler: async (req: FastifyRequest, reply: FastifyReply) => {
+		const { oldPassword, newPassword } = req.body as { oldPassword: string, newPassword: string };
+		const userId = (req.user as any).user_id;
+
+		const user: User | null = getUserByID(userId);
+		if (!user) {
+			return reply.code(404).send({ status: 'error', message: 'User not found' });
+		}
+		if (user.twoFAEnabled) {
+			const actionToken = req.headers["x-action-token"];
+			if (!actionToken) {
+				return reply.code(403).send({ status: 'error', message: '2FA verification required' });
+			}
+			const decoded = app.jwt.verify(actionToken);
+			if (!decoded.allowAction)
+				return reply.code(403).send({ status: 'error', message: 'Invalid or expired 2FA action token'});
+		}
+
+		try {
+			const valid: boolean = await compare(oldPassword, user.password);
+			if (!valid) {
+				return reply.code(401).send({ status: 'error', message: 'Password is incorrect' });
+			}
+			const salt = await genSalt(10);
+			const securePassword = await hash(newPassword, salt);
+
+			updateUserPassword(userId, securePassword);
+			return reply.code(200).send({ status: 'ok' });
+		} catch {
+			return reply.code(500).send({ status: 'error', message: 'Server error' });
+		}
+	}
+})
+
+export const updateMyAvatarOpts = (app: FastifyInstance): RouteOptions => ({
+	method: 'POST',
+	url: '/users/me/avatar',
+	preHandler: [app.jwtAuth],
+	schema: {
+		response: {
+			200: {
+				type: 'object',
+				required: ['status'],
+				properties: {
+					status: { type: 'string' }
+				},
+				additionalProperties: false,
+			},
+			400: { $ref: 'ErrorResponse#' },
+			401: { $ref: 'ErrorResponse#' },
+			500: { $ref: 'ErrorResponse#' },
+		},
+	},
+	handler: async (req: FastifyRequest, reply: FastifyReply) => {
+		const userId = (req.user as any).user_id;
+		if (!userId) {
+			return reply.code(401).send({ status: 'error', message: 'Unauthorized' });
+		}
+
+		try {
+			// Get the uploaded file (field name is 'avatar')
+			const data = await req.file();
+
+			if (!data) {
+				return reply.code(400).send({ status: 'error', message: 'No file uploaded' });
+			}
+
+			// Validate file type (must be an image)
+			const mimeType = data.mimetype;
+			if (!mimeType.startsWith('image/')) {
+				return reply.code(400).send({ status: 'error', message: 'File must be an image' });
+			}
+
+			// Convert to buffer
+			const buffer = await data.toBuffer();
+
+			const uploadsDir = path.join(__dirname, '../../../sqlite/avatars');
+
+			// Ensure directory exists
+			await fs.mkdir(uploadsDir, { recursive: true });
+
+			// Resize image to 400x400 and convert to webp for optimal storage
+			const resizedBuffer = await sharp(buffer)
+				.resize(400, 400, { fit: 'cover' })
+				.webp({ quality: 85 })
+				.toBuffer();
+
+			// Save with userId as filename
+			const filename = `${userId}.webp`;
+			const filepath = path.join(uploadsDir, filename);
+			await fs.writeFile(filepath, resizedBuffer);
+
+			return reply.send({ status: 'ok' });
+		} catch (error) {
+			console.error('Avatar upload error:', error);
+			return reply.code(500).send({ status: 'error', message: 'Failed to upload avatar' });
+		}
+	},
+})
+
+const getUserAvatarOpts = (app: FastifyInstance): RouteOptions => ({
+	method: 'GET',
+	url: '/users/me/avatar',
+	preHandler: [app.jwtAuth],
+	schema: {
+		response: {
+			200: { type: 'string' },
+			401: { $ref: 'ErrorResponse#' },
+			404: { $ref: 'ErrorResponse#' },
+			500: { $ref: 'ErrorResponse#' }
+		},
+	},
+	handler: async (req: FastifyRequest, reply: FastifyReply) => {
+		const userId = (req as any)?.user?.user_id;
+		if (!userId) {
+			return reply.code(401).send({ status: 'error', message: 'Unauthorized' });
+		}
+		try {
+			const avatarDir = path.join(__dirname, '../../../sqlite/avatars');
+			const filepath = path.join(avatarDir, `${userId}.webp`);
+			try {
+				await fs.access(filepath);
+				const stream = require('fs').createReadStream(filepath);
+				return reply
+					.type('image/webp')
+					.header('Cache-Control', 'no-cache')
+					.send(stream);
+			} catch {
+				return reply.code(404).send({ status: 'error', message: 'Avatar not found' });
+			}
+		} catch (error) {
+			req.log.error({ err: error }, 'Failed to serve avatar');
+			return reply.code(500).send({ status: 'error', message: 'Failed to load avatar' });
+		}
+	},
+});
+
+const deleteMyAvatarOpts = (app: FastifyInstance): RouteOptions => ({
+	method: 'DELETE',
+	url: '/users/me/avatar',
+	preHandler: [app.jwtAuth],
+	schema: {
+		response: {
+			200: {
+				type: 'object',
+				required: ['status'],
+				properties: { status: { type: 'string' } },
+				additionalProperties: false,
+			},
+			401: { $ref: 'ErrorResponse#' },
+			500: { $ref: 'ErrorResponse#' },
+		},
+	},
+	handler: async (req: FastifyRequest, reply: FastifyReply) => {
+		const userId = (req.user as any).user_id;
+		if (!userId) {
+			return reply.code(401).send({ status: 'error', message: 'Unauthorized' });
+		}
+
+		try {
+			const avatarDir = path.join(__dirname, '../../../sqlite/avatars');
+			const fp = path.join(avatarDir, `${userId}.webp`);
+			try {
+				await fs.unlink(fp);
+			} catch {
+				// ignore if not exists
+			}
+
+			return reply.send({ status: 'ok' });
+		} catch (error) {
+			req.log.error({ err: error }, 'Failed to delete avatar');
+			return reply.code(500).send({ status: 'error', message: 'Failed to delete avatar' });
+		}
+	},
+});
+
 export const usersRoutes: FastifyPluginCallback = (app: FastifyInstance, _options, done) => {
 	// List users
 	app.route(getAllUsersOpts(app));
@@ -419,7 +674,12 @@ export const usersRoutes: FastifyPluginCallback = (app: FastifyInstance, _option
 	app.route(userPasswordLoginOpts(app));
 	app.route(userOAuthRegisterOpts(app));
 
-	app.route(updateMyAliasOpts(app))
+	app.route(updateMyAliasOpts(app));
+	app.route(updateMyUsernameOpts(app));
+	app.route(updateMyPasswordOpts(app));
+	app.route(updateMyAvatarOpts(app));
+	app.route(getUserAvatarOpts(app));
+	app.route(deleteMyAvatarOpts(app));
 
 	done();
 }

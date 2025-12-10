@@ -62,6 +62,37 @@ export async function updateMyAlias(alias: string) {
   })
 }
 
+export async function updateMyUsername(newUsername: string) {
+	return fetch(API_BASE + '/users/me/username', {
+		method: 'PATCH',
+		headers: { 'Content-Type': 'application/json' },
+		credentials: 'include',
+		body: JSON.stringify({ username: newUsername }),
+	});
+}
+
+export async function updateMyPassword(oldPassword: string, newPassword: string, actionToken?: string) {
+	return fetch(API_BASE + '/users/me/password', {
+		method: 'PATCH',
+		headers: {
+			'Content-Type': 'application/json',
+			...(actionToken ? { "X-Action-Token": actionToken } : {}),
+		},
+		credentials: 'include',
+		body: JSON.stringify({ oldPassword, newPassword }),
+	});
+}
+
+export async function uploadAvatar(file: File) {
+  const formData = new FormData()
+  formData.append('avatar', file)
+  return fetch(API_BASE + '/users/me/avatar', {
+    method: 'POST',
+    credentials: 'include',
+    body: formData,
+  })
+}
+
 // Friends API
 export async function getFriendRequests() {
   return fetch(API_BASE + '/friends/requests', {
@@ -107,6 +138,13 @@ export async function getUsernamesList(search?: string) {
   })
 }
 
+export async function deleteMyAvatar() {
+  return fetch(API_BASE + '/users/me/avatar', {
+    method: 'DELETE',
+    credentials: 'include',
+  })
+}
+
 export async function sendFriendRequest(receiver_username: string) {
   return fetch(API_BASE + '/friends/requests', {
     method: 'POST',
@@ -114,4 +152,14 @@ export async function sendFriendRequest(receiver_username: string) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ receiver_username }),
   })
+}
+
+// Avatar: GET my avatar as a Blob (200) or null if not found
+export async function getMyAvatar(): Promise<Blob | null> {
+  const res = await fetch(API_BASE + '/users/me/avatar', {
+    method: 'GET',
+    credentials: 'include',
+  })
+  if (!res.ok) return null
+  return await res.blob()
 }

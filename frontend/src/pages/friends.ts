@@ -152,9 +152,9 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
       state.sentToUsernames = new Set(requests.sent.map(r => r.receiver_username))
       state.receivedFromUsernames = new Set(requests.received.map(r => r.sender_username))
 
-      const meId = deps.getCurrentUserId()
+      // New API returns flattened friend entries
       state.friendUsernames = new Set(
-        friends.map(f => (meId === f.user_id_1 ? f.user_id_2_username : f.user_id_1_username))
+        friends.map(f => f.friend_username)
       )
 
       renderReceivedRequests()
@@ -261,7 +261,6 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
 
   function renderFriendsList() {
     const friends = state.friends
-    const meId = deps.getCurrentUserId()
     friendsList.innerHTML = ''
     if (!friends.length) {
       const empty = document.createElement('div')
@@ -274,11 +273,31 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
       const row = document.createElement('div')
       row.className = 'flex items-center justify-between gap-3'
       const label = document.createElement('div')
-      const isUser1 = meId === f.user_id_1
-      const otherUsername = isUser1 ? f.user_id_2_username : f.user_id_1_username
-      const otherAlias = isUser1 ? f.user_id_2_alias : f.user_id_1_alias
-      const otherUserId = isUser1 ? f.user_id_2 : f.user_id_1
-      label.textContent = otherAlias ? `${otherUsername} (${otherAlias})` : otherUsername
+      const otherUsername = f.friend_username
+      const otherAlias = f.friend_alias
+      const otherUserId = f.friend_id
+
+      // Status + name wrapper
+      const nameWrap = document.createElement('div')
+      nameWrap.className = 'flex items-center gap-2'
+
+      // Online status dot
+      const statusDot = document.createElement('span')
+      statusDot.className = 'inline-block size-2 rounded-full'
+      statusDot.title = f.online ? 'Online' : (f.lastSeen ? `Last seen: ${f.lastSeen}` : 'Offline')
+      if (f.online) {
+        statusDot.classList.add('bg-green-400')
+      } else {
+        statusDot.classList.add('bg-red-500')
+      }
+
+      // Name text
+      const nameText = document.createElement('span')
+      nameText.textContent = otherAlias ? `${otherUsername} (${otherAlias})` : otherUsername
+
+      nameWrap.append(statusDot, nameText)
+      label.appendChild(nameWrap)
+
       const actions = document.createElement('div')
       actions.className = 'flex gap-2'
       const removeBtn = iconButton('✕', messageKeyTranslator('FRIENDS_REMOVE'), { style: 'ghost', width: 'sm', height: 'sm', fontSize: 'sm' })
