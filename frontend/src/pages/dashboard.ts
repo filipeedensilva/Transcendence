@@ -12,6 +12,7 @@ export type DashboardDeps = {
   user: User | null
   avatarUrl?: string
   onCreateLobby: (lobbyCode: string) => void
+  onLocalStart: (settings: { maxScore: number, difficulty: string }) => void
 }
 
 export function meIsHost(isHost: boolean) {
@@ -110,11 +111,11 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
         // Network error; still close presence socket before redirect
         stopUserPresence()
         window.location.href = '/login'
-			}
-		})
-	}
+      }
+    })
+  }
 
-	topCard.append(avatarImg, info, logoutBtn);
+  topCard.append(avatarImg, info, logoutBtn);
 
   // ---------- Latest tournament ----------
   const tourCard = Card()
@@ -285,11 +286,10 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
 
   const startLocal = iconButton('▶', messageKeyTranslator('DASHBOARD_LOCAL_START'), { width: 'lg' })
   startLocal.addEventListener('click', () => {
-    alert(
-      messageKeyTranslator('DASHBOARD_LOCAL_ALERT')
-        .replace('{playTo}', String(playTo))
-        .replace('{difficulty}', difficulty)
-    )
+    deps.onLocalStart({
+      maxScore: playTo,
+      difficulty: difficulty
+    });
   })
 
   const spacer = document.createElement('div')

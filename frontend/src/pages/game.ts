@@ -101,6 +101,7 @@ export function GamePageView(props: GamePageProps): HTMLElement {
       // Pass the raw string (or parsed object if you prefer) to your handler
       parseMessage((e as CustomEvent).detail);
     };
+
     window.addEventListener('game-update', onGameUpdate);
 
     const onGameReset = () => {
