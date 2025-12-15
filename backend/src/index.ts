@@ -30,7 +30,7 @@ const gracefulShutdown = async (): Promise<void> => {
 }
 
 // Test Database with setters and getters
-// testDatabase();
+testDatabase();
 
 start();
 

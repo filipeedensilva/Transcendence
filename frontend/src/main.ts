@@ -260,20 +260,42 @@ function render() {
 
 
 // ---------------- Navigation helpers ----------------
+const sensitiveViews = new Set<AppView>(['lobby', 'game', 'tournamentBrackets']);
 
-export function navigate(to: AppView, queryParams?: string) {
-  if (to === current && !queryParams) return
-  current = to
-  setLastAuthView(to)
-  let url = pathFor(to)
-  if (queryParams) {
-    url += '?' + queryParams
-  }
-  history.pushState({ view: to }, '', url)
-  render()
-  // Re-check session on each navigation
-  hydrateSession()
+export function navigate(to: AppView, queryParams?: string, opts?: { replace?: boolean }) {
+  if (to === current && !queryParams) return;
+
+  const leaveSensitive = sensitiveViews.has(current) && current !== to;
+  const replace = opts?.replace ?? leaveSensitive;
+
+  current = to;
+  setLastAuthView(to);
+
+  let url = pathFor(to);
+  if (queryParams) url += `?${queryParams}`;
+
+  if (replace) history.replaceState({ view: to }, '', url);
+  else history.pushState({ view: to }, '', url);
+
+  render();
+  hydrateSession();
 }
+
+
+
+// export function navigate(to: AppView, queryParams?: string) {
+//   if (to === current && !queryParams) return
+//   current = to
+//   setLastAuthView(to)
+//   let url = pathFor(to)
+//   if (queryParams) {
+//     url += '?' + queryParams
+//   }
+//   history.pushState({ view: to }, '', url)
+//   render()
+//   // Re-check session on each navigation
+//   hydrateSession()
+// }
 
 // Seed initial history entry (normalize path to our route string)
 // Preserve existing query string on first load if path already matches
@@ -345,6 +367,11 @@ const beforeLeave: Partial<Record<AppView, BeforeLeaveFn>> = {
 window.addEventListener('popstate', async (e) => { // Mark as async to allow fetch
   const next = (e.state?.view as AppView | undefined) ?? viewFromPathname(location.pathname) ?? 'login'
   if (next === current) return
+
+  if (!sensitiveViews.has(current) && sensitiveViews.has(next)) {
+    history.go(-1);
+    return;
+  }
 
   const guard = beforeLeave[current]
   if (guard) {

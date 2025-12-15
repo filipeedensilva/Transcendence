@@ -433,11 +433,7 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
 						return ;
 					}
 					// Success path: backend returns { jwt }; use it to hydrate via /auth/me.
-					let jwt: string | null = null
-					try {
-						const body = await res.json()
-						jwt = typeof body?.jwt === 'string' ? body.jwt : null
-					} catch {/* ignore if no body */}
+					const jwt: string | null = typeof body?.jwt === 'string' ? body.jwt : null;
 					const meRes = await getCurrentUser(jwt || undefined)
 					if (!meRes.ok) { flash(pwNotice, messageKeyTranslator('LOGIN_FAILED')); return }
 					const meJson = await meRes.json()
