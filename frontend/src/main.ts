@@ -169,7 +169,11 @@ function render() {
           // optional: clear alias if you don't want it remembered
           // localStorage.removeItem('guestAlias')
           navigate('login')
-        },
+        }, onLocalStart: ({ maxScore, difficulty }) => {
+          const settings = { maxScore, difficulty };
+          sessionStorage.setItem('localGameSettings', JSON.stringify(settings));
+          navigate('localGame');
+        }
       })
       break
     }
@@ -395,7 +399,7 @@ render()
 await hydrateSession()
 
 function isProtectedView(v: AppView): boolean {
-  return !['login', 'signup', 'guest', 'guestDashboard'].includes(v);
+  return !['login', 'signup', 'guest', 'guestDashboard', 'localGame'].includes(v);
 }
 
 async function hydrateSession() {
@@ -502,5 +506,9 @@ window.addEventListener('beforeunload', () => {
 
 
 window.addEventListener('local-game-end', () => {
-  navigate('dashboard');
+  if (currentUser) {
+    navigate('dashboard');
+  } else {
+    navigate('guestDashboard');
+  }
 });
