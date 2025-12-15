@@ -76,7 +76,7 @@ export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, 
 						{ user_id: user.user_id, username: user.username, alias: user.alias, needs2FA: true },
 						{ expiresIn: '5m' }
 					);
-					const redirectUrl = `https://localhost/login?from=${user.loginType}&2fa_required=1&token=${tempToken}`;
+					const redirectUrl = `https://localhost:1025/login?from=${user.loginType}&2fa_required=1&token=${tempToken}`;
 					return reply.redirect(redirectUrl);
 				}
 				const jwtToken = app.jwt.sign(
@@ -98,7 +98,7 @@ export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, 
 						sameSite: 'strict',
 						maxAge: 60 * 60,
 					})
-					.redirect('https://localhost:443/dashboard');
+					.redirect('https://localhost:1025/dashboard');
 			} catch (error) {
 				req.server.log.error(error);
 				return reply.status(500).send({ status: 'error', message: '42 OAuth callback failed' });

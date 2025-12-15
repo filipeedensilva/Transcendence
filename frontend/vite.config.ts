@@ -6,8 +6,8 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     allowedHosts: true,
-    // HMR through your Nginx proxy on 443
-    hmr: {protocol: 'wss', clientPort: 443 },
+    // HMR through your Nginx proxy on 1025
+    hmr: {protocol: 'wss', clientPort: 1025 },
 	// historyApiFallback: true,
   },
   resolve: {

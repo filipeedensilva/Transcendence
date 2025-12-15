@@ -108,7 +108,7 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 						{ user_id: user.user_id, username: user.username, alias: user.alias, needs2FA: true },
 						{ expiresIn: '5m' }
 					);
-					const redirectUrl = `https://localhost/login?from=${user.loginType}&2fa_required=1&token=${tempToken}`;
+					const redirectUrl = `https://localhost:1025/login?from=${user.loginType}&2fa_required=1&token=${tempToken}`;
 					return reply.redirect(redirectUrl);
 				}
 				// Issue session JWT for existing Google user
@@ -132,7 +132,7 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 						sameSite: 'strict',
 						maxAge: 60 * 60,
 					})
-					.redirect('https://localhost:443/dashboard');
+					.redirect('https://localhost:1025/dashboard');
 			} catch (error) {
 				// Fallback on unexpected errors during OAuth flow
 				app.log.error(error);
