@@ -32,12 +32,14 @@ export class Lobby {
 	}
 
 	addPlayer(username: string, userId: number, socket: WebSocket, isHost: boolean) {
-		if (this.players[userId])
+		if (this.players[userId]) {
 			this.players[userId].disconnected = false;
+			this.players[userId].socket = socket;
+		}
 		else {
 			this.players[userId] = new Player(username, userId, socket, isHost);
-			playersInLobbies.add(userId);
 		}
+		playersInLobbies.add(userId);
 	}
 
 	makeHost(userId: number) {
@@ -66,10 +68,12 @@ export class Lobby {
 	}
 
 	broadcastPlayers() {
-		const playersUsernamesList = Object.values(this.players).map(player => ({
-			username: player.username,
-			isHost: this.isHost(player.username)
-		}));
+		const playersUsernamesList = Object.values(this.players)
+			.filter(player => !player.disconnected)
+			.map(player => ({
+				username: player.username,
+				isHost: this.isHost(player.username)
+			}));
 		for (const player of Object.values(this.players)) {
 			if (player.disconnected === false)
 				player.socket.send(JSON.stringify({ playerList: playersUsernamesList }));
