@@ -2,6 +2,13 @@ import { FastifyInstance, FastifyReply, FastifyRequest, FastifyPluginCallback } 
 import { getUserByEmail } from '../../db/utilsUser';
 import { User } from '../../domain/interfaces';
 
+export function publicOrigin(req: FastifyRequest) {
+  const proto = String(req.headers['x-forwarded-proto'] ?? 'http').split(',')[0]!.trim();
+  const host  = String(req.headers['x-forwarded-host'] ?? req.headers.host ?? '').split(',')[0]!.trim();
+  const withPort = host.includes(':') ? host : `${host}:1025`;
+  return `https://${withPort}`;
+}
+
 export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _opts, done) => {
 	app.route({
 		method: 'GET',
@@ -24,6 +31,7 @@ export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, 
 						message: 'Missing code'
 					});
 				}
+				const origin = publicOrigin(req);
 				if (!app.oauth2FortyTwo) {
 					req.server.log.error('oauth2FortyTwo plugin not registered');
 					return reply.status(500).send({ status: 'error', message: 'OAuth service unavailable' });
@@ -76,7 +84,7 @@ export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, 
 						{ user_id: user.user_id, username: user.username, alias: user.alias, needs2FA: true },
 						{ expiresIn: '5m' }
 					);
-					const redirectUrl = `https://localhost:1025/login?from=${user.loginType}&2fa_required=1&token=${tempToken}`;
+					const redirectUrl = `${origin}/login?from=${user.loginType}&2fa_required=1&token=${tempToken}`;
 					return reply.redirect(redirectUrl);
 				}
 				const jwtToken = app.jwt.sign(
@@ -98,7 +106,7 @@ export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, 
 						sameSite: 'strict',
 						maxAge: 60 * 60,
 					})
-					.redirect('https://localhost:1025/dashboard');
+					.redirect(`${origin}/dashboard`);
 			} catch (error) {
 				req.server.log.error(error);
 				return reply.status(500).send({ status: 'error', message: '42 OAuth callback failed' });

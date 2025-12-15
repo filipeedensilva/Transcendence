@@ -1,17 +1,21 @@
 import { FastifyInstance, FastifyReply, FastifyRequest, FastifyPluginCallback } from 'fastify';
 import { OAuth2Client } from 'google-auth-library';
 import { getUserByEmail } from '../../db/utilsUser';
+import { publicOrigin } from './auth42Routes';
 import { User } from '../../domain/interfaces';
 
-const client = new OAuth2Client(
-	process.env.GOOGLE_CLIENT_ID,
-	process.env.GOOGLE_CLIENT_SECRET,
-	process.env.GOOGLE_REDIRECT_URI
-)
 
 export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _opts, done) => {
-	app.get('/google', async (_req: FastifyRequest, reply: FastifyReply) => {
-		const url = client.generateAuthUrl({ access_type: 'offline', scope: ['profile', 'email'] });
+	app.get('/google', async (req: FastifyRequest, reply: FastifyReply) => {
+		const origin = publicOrigin(req);
+		const redirectUri = `${origin}/auth/google/callback`;
+
+		const client = new OAuth2Client(
+		process.env.GOOGLE_CLIENT_ID,
+		process.env.GOOGLE_CLIENT_SECRET,
+		redirectUri
+		);
+		const url = client.generateAuthUrl({ access_type: 'offline', scope: ['profile', 'email'], redirect_uri: redirectUri });
 		reply.redirect(url);
 	});
 
@@ -40,6 +44,14 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 		},
 		handler: async (req: FastifyRequest, reply: FastifyReply) => {
 			// Extract authorization code from provider callback
+			const origin = publicOrigin(req);
+			const redirectUri = `${origin}/auth/google/callback`;
+
+			const client = new OAuth2Client(
+				process.env.GOOGLE_CLIENT_ID,
+				process.env.GOOGLE_CLIENT_SECRET,
+				redirectUri
+			)
 			const { code } = req.query as { code: string };
 			if (!code) {
 				return reply.status(400).send({
