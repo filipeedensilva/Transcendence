@@ -4,6 +4,7 @@ import { messageKeyTranslator } from '@/i18n'
 import { validateEmail, validateUsername, validatePassword, validatePasswordMatch, validateAlias, USERNAME_FILTER, EMAIL_REGEX_STRICT } from '@/domain/validation_utils'
 import type { User } from '@/domain/types'
 import { extractUser } from '@/domain/utils'
+import { infoModal } from '@/pages/userModals';
 
 export type View = 'login' | 'signup' | 'guest'
 
@@ -150,7 +151,10 @@ export function prompt2FASetup(user: User): Promise<{ enabled: boolean }> {
 				codeInput.focus();
 
 			} catch {
-				alert(messageKeyTranslator('MODAL_2FA_SETUP_ENABLE_FAILED'));
+				await infoModal({
+					title: messageKeyTranslator('MODAL_2FA_SETUP_ENABLE_FAILED'),
+					tone: 'danger',
+				});
 				closeModal();
 				resolve({ enabled: false });
 			}
@@ -160,7 +164,10 @@ export function prompt2FASetup(user: User): Promise<{ enabled: boolean }> {
 			const token = codeInput.value.replace(/\D/g, '');
 
 			if (token.length !== 6) {
-				alert(messageKeyTranslator('MODAL_2FA_INVALID_CODE'));
+				await infoModal({
+					title: messageKeyTranslator('MODAL_2FA_INVALID_CODE'),
+					tone: 'danger',
+				});
 				return;
 			}
 
@@ -178,7 +185,11 @@ export function prompt2FASetup(user: User): Promise<{ enabled: boolean }> {
 				const data = await res.json();
 
 				if (!res.ok) {
-					alert(data.message || messageKeyTranslator('MODAL_2FA_GENERIC_ERROR'));
+					await infoModal({
+						title: data.message || messageKeyTranslator('MODAL_2FA_GENERIC_ERROR'),
+						tone: 'danger',
+					});
+
 					verifyBtn.disabled = false;
 					verifyBtn.textContent = messageKeyTranslator('MODAL_2FA_SETUP_VERIFY_ACTIVATE');
 					return;
@@ -188,7 +199,10 @@ export function prompt2FASetup(user: User): Promise<{ enabled: boolean }> {
 				resolve({ enabled: true });
 
 			} catch {
-				alert(messageKeyTranslator('MODAL_2FA_NETWORK_ERROR'));
+				await infoModal({
+					title: messageKeyTranslator('MODAL_2FA_NETWORK_ERROR'),
+					tone: 'danger',
+				});
 				verifyBtn.disabled = false;
 				verifyBtn.textContent = messageKeyTranslator('MODAL_2FA_SETUP_VERIFY_ACTIVATE');
 			}
@@ -285,7 +299,7 @@ verifyBtn.addEventListener('click', async () => {
 	const token = codeInput.value.replace(/\D/g, '');
 
 	if (token.length !== 6) {
-		alert(messageKeyTranslator('MODAL_2FA_INVALID_CODE'));
+		await infoModal({ title: messageKeyTranslator('MODAL_2FA_INVALID_CODE'), tone: 'danger' });
 		return;
 	}
 
@@ -308,7 +322,7 @@ verifyBtn.addEventListener('click', async () => {
 	if (!res.ok) {
 		verifyBtn.disabled = false;
 		verifyBtn.textContent = messageKeyTranslator('MODAL_2FA_VERIFY');
-		alert(messageKeyTranslator('MODAL_2FA_GENERIC_ERROR'));
+		await infoModal({ title: messageKeyTranslator('MODAL_2FA_GENERIC_ERROR'), tone: 'danger' });
 		return;
 	}
 

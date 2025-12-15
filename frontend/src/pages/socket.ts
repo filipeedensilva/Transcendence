@@ -1,5 +1,6 @@
 import { messageKeyTranslator } from '@/i18n';
 import { setSocket } from './game/init';
+import { infoModal } from '@/pages/userModals';
 
 let socket: WebSocket;
 let amIHost: boolean = false;
@@ -108,7 +109,7 @@ export function activeLobby() {
     let lobbyDestroyed = false;
     leftOnPurpose = false;
 
-    socket.onmessage = (event) => {
+    socket.onmessage = async (event) => {
         try {
             //console.log("Received message: ", event.data);
             let parsedMessage = JSON.parse(event.data);
@@ -138,7 +139,7 @@ export function activeLobby() {
                 gameIsRunning = false;
                 window.dispatchEvent(new CustomEvent('go-to-brackets'));
             } else if (parsedMessage.invalidNumberOfPlayers !== undefined) {
-                alert(messageKeyTranslator('LOBBY_ALERT_INVALID_PLAYER_NUMBER'))
+                await infoModal({title: messageKeyTranslator('LOBBY_ALERT_INVALID_PLAYER_NUMBER'), tone: 'danger'});
             } else if (parsedMessage.type === 'tournament-update') {
                 const tourEvent = new CustomEvent('tournament-update', {
                     detail: parsedMessage // { tournament, matches, players }

@@ -12,7 +12,7 @@ import { closeSocket, isSocketOpen, isHost, playerLeftWithButton, notHost } from
 import { messageKeyTranslator } from './i18n'
 import { startUserPresence, stopUserPresence } from '@/presenceClient'
 import { TournamentView } from './pages/tournamentBrackets'
-import { confirmModal } from '@/pages/userModals';
+import { confirmModal, infoModal } from '@/pages/userModals';
 import { getTournamentStatus } from '@/pages/tournamentBrackets'; // or expose one
 
 
@@ -463,15 +463,15 @@ async function refreshUser() {
   }
 }
 
-window.addEventListener('lobby-closed', () => {
-  alert(messageKeyTranslator('LOBBY_WAS_CLOSED'));
+window.addEventListener('lobby-closed', async () => {
+  await infoModal({ title: messageKeyTranslator('LOBBY_WAS_CLOSED') });
   if (current !== 'dashboard') {
     navigate('dashboard');
   }
 });
 
-window.addEventListener('connection-lost', () => {
-  alert(messageKeyTranslator('PLAYER_GOT_DISCONNECTED'));
+window.addEventListener('connection-lost', async () => {
+  await infoModal({ title: messageKeyTranslator('PLAYER_GOT_DISCONNECTED') });
   if (current !== 'dashboard') {
     navigate('dashboard');
   }
@@ -491,8 +491,8 @@ window.addEventListener('go-to-brackets-host', (e) => {
   navigate('tournamentBrackets');
 });
 
-window.addEventListener('go-to-brackets-other-disconnected', (e) => {
-  alert(messageKeyTranslator('ALERT_OTHER_DISCONNECTED_WON_AUTOMATICALLY'));
+window.addEventListener('go-to-brackets-other-disconnected', async () => {
+  await infoModal({ title: messageKeyTranslator('ALERT_OTHER_DISCONNECTED_WON_AUTOMATICALLY') });
   notHost();
   navigate('tournamentBrackets');
 });

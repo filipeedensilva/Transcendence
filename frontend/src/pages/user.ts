@@ -7,7 +7,7 @@ import { DEFAULT_AVATAR, User } from '@/domain/types'
 import { createFriendsSection } from '@/pages/friends'
 import { prompt2FASetup } from '@/pages/auth'
 import { show2FAModal } from '@/pages/auth'
-import { openAliasModal, openAvatarModal } from './userModals'
+import { openAliasModal, openAvatarModal, infoModal, confirmModal } from './userModals'
 import { loadMyAvatarInto } from '@/domain/avatar'
 
 let activeModal: HTMLElement | null = null;
@@ -267,7 +267,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 
 				if (!res.ok) throw new Error('password update failed');
 
-				alert(messageKeyTranslator('USER_PASSWORD_UPDATED'));
+				await infoModal({ title: messageKeyTranslator('USER_PASSWORD_UPDATED') });
 
 				currentPassEl.value = '';
 				newPassEl.value = '';
@@ -355,9 +355,14 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 				'text-red-200',
 				'border-red-800/60'
 			);
-			newBtn.addEventListener('click', () => {
-				if (!confirm(messageKeyTranslator("USER_2FA_DISABLE_CONFIRM")))
-					return;
+			newBtn.addEventListener('click', async () => {
+				const ok = await confirmModal({
+					title: messageKeyTranslator("USER_2FA_DISABLE_CONFIRM"),
+					confirmLabel: messageKeyTranslator('COMMON_CONFIRM'),
+					cancelLabel: messageKeyTranslator('COMMON_CANCEL'),
+					tone: 'danger',
+				});
+				if (!ok) return;
 
 				show2FAModal({
 					tempToken: null,
@@ -370,7 +375,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 							headers: { "X-Action-Token": actionToken }
 						});
 						if (!res.ok) {
-							alert(messageKeyTranslator("USER_2FA_DISABLE_FAILED"));
+							await infoModal({title: messageKeyTranslator('USER_2FA_DISABLE_FAILED'), tone: 'danger'});
 							return;
 						}
 						await refreshUser();
