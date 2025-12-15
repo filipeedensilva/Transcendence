@@ -11,10 +11,10 @@ const getAllUserFriendRequestsOpts = (app: FastifyInstance): RouteOptions => ({
 	preHandler: [app.jwtAuth],
 	schema: { response: { 200: { $ref: 'AllUserFriendRequestsResponse#' } } },
 	handler: (req: FastifyRequest, reply: FastifyReply) => {
-		console.log(req);
+		// console.log(req);
 		const userId = (req.user as { user_id: number }).user_id;
 		const requests: UserFriendRequests = getAllUserFriendRequests(userId);
-		console.log(requests);
+		// console.log(requests);
 		reply.send({ status: 'ok', data: requests});
 	}
 });
@@ -159,7 +159,7 @@ export const getAllUserFriendsOpts = (app: FastifyInstance): RouteOptions => ({
 			};
 		});
 
-		console.log(allFriendsData);
+		// console.log(allFriendsData);
 		return reply.send({ status: 'ok', data: allFriendsData });
 	}
 });

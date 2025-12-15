@@ -1,8 +1,8 @@
 type UserId = number;
-// 30 seconds in ms
-const OFFLINE_GRACE_MS: number = 30000
+// 10 seconds in ms
+const OFFLINE_GRACE_MS: number = 10000
 // 1 minute in ms
-const CLEANUP_TIMEOUT: number = 60_000
+const CLEANUP_INTERVAL_MS: number = 60_000
 // 1 day in ms
 const ONE_DAY_MS: number = 24 * 60 * 60 * 1000;
 
@@ -27,7 +27,7 @@ class PresenceStore {
 	constructor(opts?: { offlineGraceMs?: number }) {
 		this.offlineGraceMs = opts?.offlineGraceMs ?? OFFLINE_GRACE_MS;
 		// Set cleanup every minute
-		setInterval(() => this.cleanup(), CLEANUP_TIMEOUT);
+		setInterval(() => this.cleanup(), CLEANUP_INTERVAL_MS);
 	}
 
 	// If user is not in state map, add it
@@ -77,7 +77,7 @@ class PresenceStore {
 		userState.lastSeen = Date.now();
 		dbg('disconnect', { userId, connections: userState.connections, lastSeen: userState.lastSeen });
 		// If no more open tabs
-		if (userState.connections === 0) {
+		if (userState.connections === 0 && !userState.timeout) {
 			// Clear pending timeout as we are creating a new one
 			if (userState.timeout) {
 				clearTimeout(userState.timeout);
@@ -94,11 +94,12 @@ class PresenceStore {
 					dbg('grace:skipped-no-state', { userId });
 					return;
 				}
+				// If still offline (no reconnects/heartbeats cleared timer), finalize grace
 				if (current.connections === 0) {
 					// Keep lastSeen as the last activity time
 					// Stays offline until next connect/heartbeat
 					current.timeout = null;
-					dbg('grace:expired-marked-offline', { userId, lastSeen: current.lastSeen });
+					dbg('grace:expired-still-offline', { userId, lastSeen: current.lastSeen });
 				}
 			}, this.offlineGraceMs);
 			dbg('disconnect:set-grace-timeout', { userId, graceMs: this.offlineGraceMs });
@@ -127,7 +128,7 @@ class PresenceStore {
 			dbg('isOnline:false-no-state', { userId });
 			return false;
 		}
-		const isOnline: boolean = userState.connections > 0;
+		const isOnline: boolean = userState.connections > 0 || userState.timeout !== null;
 		dbg('isOnline', { userId, isOnline });
 		return isOnline;
 	}
@@ -138,7 +139,7 @@ class PresenceStore {
 			dbg('getStatus:no-state', { userId });
 			return { userId, online: false, lastSeen: 0 };
 		}
-		const isOnline: boolean = userState.connections > 0;
+		const isOnline: boolean = this.isOnline(userId);
 		const status = { userId, online: isOnline, lastSeen: userState.lastSeen };
 		dbg('getStatus', status);
 		return status;

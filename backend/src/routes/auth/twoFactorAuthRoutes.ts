@@ -88,7 +88,7 @@ export const verify2FAOpts = (app: FastifyInstance): RouteOptions => ({
 			});
 		}
 
-		console.log("The mode for the verification is ", mode);
+		// console.log("The mode for the verification is ", mode);
 
 		// Fetch user and 2FA secret
 		const row = getDb()
@@ -176,12 +176,12 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 				name: `Transcendence - ${username}`,
 			});
 
-			console.log("Stored secret:", secret.base32);
+			// console.log("Stored secret:", secret.base32);
 			getDb()
 				.prepare('UPDATE users SET twoFASecret = ? WHERE user_id = ?')
 				.run(secret.base32, user_id);
 
-			console.log("Stored secret:", secret.base32);
+			// console.log("Stored secret:", secret.base32);
 			const otpauth = secret.otpauth_url!;
 			const qrcode = await app.QRCode.toDataURL(otpauth);
 			return reply.status(200).send({ qrcode, secret: secret });

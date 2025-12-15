@@ -1,11 +1,12 @@
-// 30 seconds
+// 15 seconds
 const HEARTBEAT_MS: number = 15000;
-// 30 seconds
-const RECONNECT_DELAY_MS: number = 30000;
+// 10 seconds
+const RECONNECT_DELAY_MS: number = 10000;
 let websocket: WebSocket | null = null;
 let heartbeatTimer: number | null = null;
 let reconnectTimer: number | null = null;
 let currentUserId: number | null = null;
+let shouldReconnect: boolean = true;
 
 const dbg = (...args: any[]) => { console.log('[presence-client]', ...args); }
 
@@ -32,18 +33,16 @@ const clearTimers = (): void => {
 	}
 }
 
-const isAlreadyOpen = (): boolean => {
-	if (websocket && (websocket.readyState === WebSocket.OPEN || websocket.readyState === WebSocket.CONNECTING)) {
-		return true;
-	}
-	return false;
-}
+const isAlreadyOpen = (): boolean =>
+	websocket?.readyState === WebSocket.OPEN ||
+	websocket?.readyState === WebSocket.CONNECTING;
 
 export function startUserPresence(): void {
 	if (isAlreadyOpen()) {
 		dbg('start:already-open');
 		return;
 	}
+	shouldReconnect = true;
 	clearTimers();
 
 	const url = buildWebsocketUrl();
@@ -54,10 +53,9 @@ export function startUserPresence(): void {
 		dbg('open', { userId: currentUserId });
 		// Heartbeat
 		heartbeatTimer = window.setInterval(() => {
-		try {
-			websocket?.send(JSON.stringify({ type: 'ping' }));
+		if (websocket?.readyState === WebSocket.OPEN) {
+			websocket.send(JSON.stringify({ type: 'ping' }));
 			dbg('ping-sent', { userId: currentUserId });
-		} catch {
 		}
 		}, HEARTBEAT_MS);
 	};
@@ -66,7 +64,11 @@ export function startUserPresence(): void {
 		dbg('close', { userId: currentUserId });
 		clearTimers();
 		websocket = null;
-		// Try to reconnect after 30s; if not logged-in, server will reject until cookie exists
+		if (!shouldReconnect || reconnectTimer) {
+			dbg('close:no-reconnect');
+			return;
+		}
+		// Try to reconnect after 10s; if not logged-in, server will reject until cookie exists
 		reconnectTimer = window.setTimeout(() => {
 			dbg('reconnect-attempt', { userId: currentUserId });
 			startUserPresence()
@@ -90,6 +92,7 @@ export function startUserPresence(): void {
 }
 
 export function stopUserPresence(): void {
+	shouldReconnect = false;
 	dbg('stop', { userId: currentUserId });
 	clearTimers();
 	try {
@@ -97,4 +100,5 @@ export function stopUserPresence(): void {
 	} catch {
 	}
 	websocket = null;
+	currentUserId = null;
 }

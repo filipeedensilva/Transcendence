@@ -396,7 +396,7 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
 	const fromAuth = params.get("from");
 	const tempToken = params.get("token");
 	const requires2FA = params.get("2fa_required");
-	console.log("🔍 LoginView OAuth params:", { fromAuth, requires2FA, tempToken });
+	// console.log("🔍 LoginView OAuth params:", { fromAuth, requires2FA, tempToken });
 
 	if ((fromAuth === "google" || fromAuth === "42") && requires2FA === "1" && tempToken) {
 		show2FAModal({ tempToken });
@@ -507,7 +507,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 		history.replaceState(history.state, '', location.pathname)
 	}
 
-	console.log(oauthParams);
+	// console.log(oauthParams);
 	const subtitle = oauthParams ? `Signing up with ${oauthParams.provider}` : undefined
 	const card: HTMLElement = AuthCard('Create Account', subtitle)
 	const formElement: HTMLFormElement = document.createElement('form')
