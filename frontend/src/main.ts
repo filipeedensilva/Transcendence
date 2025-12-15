@@ -4,6 +4,7 @@ import { DashboardView } from '@/pages/dashboard'
 import { getCurrentUser } from '@/api'
 import { UserPageView } from '@/pages/user'
 import { GamePageView } from '@/pages/game'
+import { LocalGamePageView } from './pages/localGame'
 import { LobbyView } from '@/pages/lobby'
 import { GuestDashboardView } from '@/pages/guestDashboard'
 import type { User } from '@/domain/types'
@@ -15,7 +16,8 @@ import { TournamentView } from './pages/tournamentBrackets'
 import { confirmModal, infoModal } from '@/pages/userModals';
 import { getTournamentStatus } from '@/pages/tournamentBrackets'; // or expose one
 
-
+export let maxScore = 0;
+export let difficulty = 0;
 
 let currentUser: User | null = null;
 let params: URLSearchParams;
@@ -24,7 +26,7 @@ let codeFromUrl: string | null;
 const root = document.getElementById('app') as HTMLDivElement
 
 // ---------------- Router types ----------------
-type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'guestDashboard' | 'me' | 'game' | 'lobby' | 'tournamentBrackets'
+type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'guestDashboard' | 'me' | 'game' | 'lobby' | 'tournamentBrackets' | 'localGame'
 
 const routes: Record<AppView, string> = {
   login: '/login',
@@ -35,7 +37,8 @@ const routes: Record<AppView, string> = {
   me: '/user',
   game: '/game',
   lobby: '/lobby',
-  tournamentBrackets: '/tournamentBrackets'
+  tournamentBrackets: '/tournamentBrackets',
+  localGame: '/localGame'
 }
 
 /**
@@ -179,6 +182,11 @@ function render() {
           console.log('Entered Lobby ', lobbyCode)
           navigate('lobby', `code=${lobbyCode}`)
         },
+        onLocalStart: ({ maxScore, difficulty }) => {
+          const settings = { maxScore, difficulty };
+          sessionStorage.setItem('localGameSettings', JSON.stringify(settings));
+          navigate('localGame');
+        }
       })
       break
 
@@ -228,6 +236,13 @@ function render() {
       el = GamePageView({
         user: currentUser,
         lobbyId: codeFromUrl || undefined
+      })
+      break
+
+    case 'localGame':
+      params = new URLSearchParams(window.location.search)
+      codeFromUrl = params.get('code')
+      el = LocalGamePageView({
       })
       break
 
@@ -317,7 +332,7 @@ const beforeLeave: Partial<Record<AppView, BeforeLeaveFn>> = {
     });
     if (ok) {
       currentUser = null;
-      try { await fetch('/auth/logout', { method: 'POST', credentials: 'include' }); } catch {}
+      try { await fetch('/auth/logout', { method: 'POST', credentials: 'include' }); } catch { }
     }
     return ok ? 'allow' : 'block';
   },
@@ -414,11 +429,11 @@ async function hydrateSession() {
   // Do not override the anonymous guest flow with a remembered JWT session
   if (current === 'guest' || current === 'guestDashboard') return
   if (currentUser) {
-		if (current === 'login' || current === 'signup') {
-			navigate('dashboard')
-		}
-		return ;
-	}
+    if (current === 'login' || current === 'signup') {
+      navigate('dashboard')
+    }
+    return;
+  }
   try {
     const res = await getCurrentUser()
     if (!res.ok) {
@@ -509,5 +524,10 @@ window.addEventListener('tournament-update', (e) => {
 });
 
 window.addEventListener('beforeunload', () => {
-    stopUserPresence();
+  stopUserPresence();
+});
+
+
+window.addEventListener('local-game-end', () => {
+  navigate('dashboard');
 });
