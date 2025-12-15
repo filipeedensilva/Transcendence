@@ -22,7 +22,7 @@ export function gameIsResetting(state: boolean) {
 
 export class Paddle {
     mesh: BABYLON.Mesh;
-    
+
     x: number;
     y: number;
     width = PADDLEWIDTH;
@@ -39,7 +39,7 @@ export class Paddle {
 
         this.mesh = BABYLON.MeshBuilder.CreateBox(name, { width: this.width, height: this.height, depth: 1 }, game.scene);
         this.mesh.position = new BABYLON.Vector3(this.x, this.y, 0);
-        
+
         game.shadowGenerator.addShadowCaster(this.mesh);
         const paddleMaterial = new BABYLON.StandardMaterial("paddleMat", game.scene);
         paddleMaterial.diffuseColor = new BABYLON.Color3(1, 0.412, 0.706);
@@ -109,7 +109,7 @@ export class Paddle {
 
 export class Ball {
     mesh: BABYLON.Mesh;
-    
+
     x: number;
     y: number;
     radius = BALL_RADIUS;
@@ -208,7 +208,8 @@ export function reset() {
     rightPaddle.reset();
 }
 
-export function initObjects() {
+export function initObjects(difficulty: string) {
+    gameResetting = false;
     tilesMaterial = new BABYLON.StandardMaterial('tilesMaterial', game.scene);
     const tilesTexture = game.tiles;
     tilesTexture.uScale = game.info.amountOfTiles;
@@ -217,8 +218,12 @@ export function initObjects() {
 
     leftPaddle = new Paddle("leftPaddle", -14, MIDDLEHEIGHT);
     rightPaddle = new Paddle("rightPaddle", 14, MIDDLEHEIGHT);
-    
-    pongBall = new Ball(MIDDLEHEIGHT, 0.09); // 0.09 = medium difficulty no server
+
+    let ballSpeed = 0.09; // medium
+    if (difficulty === 'easy') ballSpeed = 0.06;
+    else if (difficulty === 'hard') ballSpeed = 0.12;
+
+    pongBall = new Ball(MIDDLEHEIGHT, ballSpeed);
 
     ground = BABYLON.MeshBuilder.CreateGround('Ground', { width: 100, height: 100 }, game.scene);
     ground.material = tilesMaterial;

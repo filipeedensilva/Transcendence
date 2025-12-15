@@ -16,7 +16,8 @@ import { TournamentView } from './pages/tournamentBrackets'
 import { confirmModal } from '@/pages/userModals';
 import { getTournamentStatus } from '@/pages/tournamentBrackets'; // or expose one
 
-
+export let maxScore = 0;
+export let difficulty = 0;
 
 let currentUser: User | null = null;
 let params: URLSearchParams;
@@ -182,8 +183,9 @@ function render() {
           navigate('lobby', `code=${lobbyCode}`)
         },
         onLocalStart: ({ maxScore, difficulty }) => {
-          console.log('START LOCAL', { maxScore, difficulty })
-          navigate('localGame', `maxScore=${maxScore}&difficulty=${difficulty}`)
+          const settings = { maxScore, difficulty };
+          sessionStorage.setItem('localGameSettings', JSON.stringify(settings));
+          navigate('localGame');
         }
       })
       break
@@ -240,7 +242,8 @@ function render() {
     case 'localGame':
       params = new URLSearchParams(window.location.search)
       codeFromUrl = params.get('code')
-      el = LocalGamePageView({})
+      el = LocalGamePageView({
+      })
       break
 
     default:
@@ -495,4 +498,9 @@ window.addEventListener('tournament-update', (e) => {
 
 window.addEventListener('beforeunload', () => {
   stopUserPresence();
+});
+
+
+window.addEventListener('local-game-end', () => {
+  navigate('dashboard');
 });

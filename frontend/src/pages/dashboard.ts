@@ -259,18 +259,18 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   localRow.className =
     'mt-2 flex items-center gap-3 flex-nowrap overflow-x-auto whitespace-nowrap'
 
-  let playTo: 5 | 7 | 10 = 7
-  let difficulty: 'easy' | 'medium' | 'hard' = 'medium'
+  let localGameMaxScore: 5 | 7 | 10 = 7
+  let localGameDifficulty: 'easy' | 'medium' | 'hard' = 'medium'
 
-  const playToCtl = segmented({
+  const localGameMaxScoreCtl = segmented({
     label: messageKeyTranslator('DASHBOARD_PLAY_TO'),
     values: [
       { value: 5, text: '5' },
       { value: 7, text: '7' },
       { value: 10, text: '10' },
     ],
-    initial: playTo,
-    onChange: v => (playTo = v),
+    initial: localGameMaxScore,
+    onChange: v => (localGameMaxScore = v),
   })
 
   const diffCtl = segmented({
@@ -280,22 +280,22 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
       { value: 'medium', text: messageKeyTranslator('DASHBOARD_DIFFICULTY_MEDIUM') },
       { value: 'hard', text: messageKeyTranslator('DASHBOARD_DIFFICULTY_HARD') },
     ],
-    initial: difficulty,
-    onChange: v => (difficulty = v),
+    initial: localGameDifficulty,
+    onChange: v => (localGameDifficulty = v),
   })
 
   const startLocal = iconButton('▶', messageKeyTranslator('DASHBOARD_LOCAL_START'), { width: 'lg' })
   startLocal.addEventListener('click', () => {
     deps.onLocalStart({
-      maxScore: playTo,
-      difficulty: difficulty
+      maxScore: localGameMaxScore,
+      difficulty: localGameDifficulty
     });
   })
 
   const spacer = document.createElement('div')
   spacer.className = 'grow'
 
-  localRow.append(playToCtl, diffCtl, spacer, startLocal)
+  localRow.append(localGameMaxScoreCtl, diffCtl, spacer, startLocal)
   localCard.append(localTitle, localRow)
 
   // Layout grid

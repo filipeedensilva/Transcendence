@@ -25,7 +25,7 @@ export let info = {
 	amountOfTiles: 20
 }
 
-export function initGame(canvas: HTMLCanvasElement) {
+export function initGame(canvas: HTMLCanvasElement, difficulty: string = 'medium') {
 
 	/*******************************
 	 Initialize BABYLON Engine and Scene
@@ -78,7 +78,7 @@ export function initGame(canvas: HTMLCanvasElement) {
 	const glowLayer = new BABYLON.GlowLayer("glow", scene);
 	glowLayer.intensity = 0.4;
 
-	initObjects();
+	initObjects(difficulty);
 }
 
 export function dimLights(dim: boolean): boolean {
