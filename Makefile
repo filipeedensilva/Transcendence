@@ -16,12 +16,12 @@ COMPOSE := docker compose -p $(PROJECT_NAME) -f $(DOCKER_COMPOSE)
 # Main targets
 # -----------------------------
 # Bring up the stack (ensure certs exist first)
-up: certs
+up: down certs
 	@mkdir -p $(SQLITE_DIR)
 	@mkdir -p $(DATABASE_DIR)
 	@mkdir -p $(AVATARS_DIR)
 	$(COMPOSE) up -d --build
-	@ip a | grep inet | sed -n '3p' | awk '{print $$2}' | cut -d/ -f1
+	@printf "\n%s.sslip.io:1025\n" "$$(ip a | grep inet | sed -n '3p' | awk '{print $$2}' | cut -d/ -f1)"
 
 down:
 	$(COMPOSE) down
