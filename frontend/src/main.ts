@@ -279,7 +279,7 @@ function render() {
 
 
 // ---------------- Navigation helpers ----------------
-const sensitiveViews = new Set<AppView>(['lobby', 'game', 'tournamentBrackets']);
+const sensitiveViews = new Set<AppView>(['lobby', 'game', 'localGame', 'tournamentBrackets']);
 
 export function navigate(to: AppView, queryParams?: string, opts?: { replace?: boolean }) {
   if (to === current && !queryParams) return;
@@ -363,6 +363,17 @@ const beforeLeave: Partial<Record<AppView, BeforeLeaveFn>> = {
       tone: 'danger',
     });
     if (ok) { closeSocket(); playerLeftWithButton(); }
+    return ok ? 'allow' : 'block';
+  },
+
+  localGame: async () => {
+    const ok = await confirmModal({
+      title: messageKeyTranslator('BRAND_LEAVE_LOCAL_TITLE'),
+      body: messageKeyTranslator('BRAND_LEAVE_LOCAL_BODY'),
+      confirmLabel: messageKeyTranslator('BRAND_LEAVE_LOCAL_CONFIRM'),
+      cancelLabel: messageKeyTranslator('COMMON_CANCEL'),
+      tone: 'default',
+    });
     return ok ? 'allow' : 'block';
   },
 
