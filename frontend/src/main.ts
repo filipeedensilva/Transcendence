@@ -184,7 +184,8 @@ function render() {
         user: currentUser,
         onCreateLobby: (lobbyCode) => {
           console.log('Entered Lobby ', lobbyCode)
-          navigate('lobby', `code=${lobbyCode}`)
+          sessionStorage.setItem('lobbyCode', lobbyCode);
+          navigate('lobby')
         },
         onLocalStart: ({ maxScore, difficulty }) => {
           const settings = { maxScore, difficulty };
@@ -208,7 +209,7 @@ function render() {
       params = new URLSearchParams(window.location.search)
       codeFromUrl = params.get('code')
       el = LobbyView({
-        code: codeFromUrl || undefined,
+        code: sessionStorage.getItem('lobbyCode') || undefined,
         meIsHost: isHost(), // or false for joiner
         onStart: ({ maxScore, difficulty }) => {
           console.log('START', { maxScore, difficulty })
@@ -239,7 +240,7 @@ function render() {
       codeFromUrl = params.get('code')
       el = GamePageView({
         user: currentUser,
-        lobbyId: codeFromUrl || undefined
+        lobbyId: sessionStorage.getItem('lobbyCode') || undefined
       })
       break
 
