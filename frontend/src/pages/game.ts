@@ -1,6 +1,6 @@
 import { initGame } from "@/pages/game/init";
 import { attachKeyboard } from "@/pages/game/keyboard_events";
-import { startMain op } from "@/pages/game/main";
+import { startMainLoop } from "@/pages/game/main";
 import { initObjects } from "@/pages/game/objects"
 import { BrandBox } from '@/ui/brand'
 import { gameReset, parseMessage } from "./game/handleServerMessages";
