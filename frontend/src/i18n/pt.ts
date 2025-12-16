@@ -211,8 +211,9 @@ export const pt: Messages = {
 	USER_USERNAME_UPDATED: "Nome de utilizador atualizado com sucesso",
 	USER_USERNAME_UPDATE_ERROR: "Falha ao atualizar o nome de utilizador",
 
-	USER_PASSWORD_UPDATED: "Palavra-passe atualizada com sucesso",
-	USER_PASSWORD_UPDATE_ERROR: "Falha ao atualizar a palavra-passe",
+  USER_PASSWORD_UPDATED: "Palavra-passe atualizada com sucesso",
+  USER_PASSWORD_UPDATE_ERROR: "Falha ao atualizar a palavra-passe",
+  USER_PASSWORD_TOO_SHORT: "A palavra-passe tem de ter pelo menos 8 caracteres",
 
 	USER_2FA_REQUIRED: "Autenticação de dois fatores necessária",
 	USER_2FA_PASSWORD_ACTION: "Verifica a tua identidade para atualizar a palavra-passe",
@@ -287,6 +288,9 @@ export const pt: Messages = {
   BRAND_LEAVE_GAME_TITLE: 'Sair do jogo?',
   BRAND_LEAVE_GAME_BODY: 'Voltar ao dashboard conta como derrota.',
   BRAND_LEAVE_GAME_CONFIRM: 'Sair e desistir',
+  BRAND_LEAVE_LOCAL_TITLE: 'Sair do jogo?',
+  BRAND_LEAVE_LOCAL_BODY: 'Voltar ao dashboard vai terminar este jogo local.',
+  BRAND_LEAVE_LOCAL_CONFIRM: 'Terminar e sair',
   BRAND_LEAVE_TOUR_BRACKETS_TITLE: 'Sair do torneio?',
   BRAND_LEAVE_TOUR_BRACKETS_BODY: 'Voltar ao dashboard conta como derrota.',
   BRAND_LEAVE_TOUR_BRACKETS_CONFIRM: 'Sair e desistir',
