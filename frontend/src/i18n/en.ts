@@ -27,7 +27,7 @@ export const en = {
 
   AUTH_LOGIN_TITLE: 'Storage Room Showdown',
   AUTH_SIGNUP_TITLE: 'Create Account',
-  AUTH_GUEST_TITLE: 'Play without account',
+  AUTH_GUEST_TITLE: 'Play without an account',
 
   AUTH_EMAIL_LABEL_LOGIN: 'Email Address',
   AUTH_EMAIL_LABEL_SIGNUP: 'Email',
