@@ -2,7 +2,7 @@ import { initGame } from "@/pages/game/init";
 import { attachKeyboard } from "@/pages/game/keyboard_events";
 import { startMainLoop } from "@/pages/game/main";
 import { initObjects } from "@/pages/game/objects"
-import { BrandBox } from '@/ui/brand'
+import { BrandBox, wireBrandNavigation } from '@/ui/brand'
 import { gameReset, parseMessage } from "./game/handleServerMessages";
 
 // Define what this page needs to work
@@ -18,11 +18,21 @@ let rightScore: HTMLElement;
 export function GamePageView(props: GamePageProps): HTMLElement {
   const page = document.createElement("div");
   page.className = "relative flex flex-col items-center justify-center";
+  page.dataset.viewRoot = '1';
+
+  let destroy: (() => void) | null = null;
+  (page as any).__destroy = () => {
+    if (destroy) {
+      destroy();
+      destroy = null;
+    }
+  };
 
   // Fallback to 'default' if no lobbyId provided
   const activeLobbyId = props.lobbyId || 'default';
 
   const brand = BrandBox({ subtitle: `Lobby: ${activeLobbyId}` });
+  wireBrandNavigation(brand, 'game');
   page.appendChild(brand);
 
   const gameElements = document.createElement("div");
@@ -136,13 +146,22 @@ export function GamePageView(props: GamePageProps): HTMLElement {
     setTimeout(() => veil.remove(), 320);
 
     // Cleanup
-    (page as any).__destroy = () => {
+    destroy = () => {
       try { stop?.(); } catch { }
       try { detachKeyboard?.(); } catch { }
       try { observer.disconnect(); } catch { }
       try { mq.removeEventListener?.("change", dprListener); } catch { }
     };
   });
+
+  // Auto-clean if removed from DOM (e.g., navigation without explicit destroy call)
+  const cleanupObserver = new MutationObserver(() => {
+    if (!document.body.contains(page)) {
+      (page as any).__destroy?.();
+      cleanupObserver.disconnect();
+    }
+  });
+  cleanupObserver.observe(document.body, { childList: true, subtree: true });
 
   return page;
 }
