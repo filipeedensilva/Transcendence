@@ -220,7 +220,7 @@ export const openAliasModal = (
 			overlay.remove()
 		} catch (err) {
 			console.error('Alias save error:', err)
-			alert(messageKeyTranslator('USER_ALIAS_MODAL_ERROR'))
+			await infoModal({title: messageKeyTranslator('USER_ALIAS_MODAL_ERROR'), tone: 'danger' });
 			saveBtn.disabled = false
 		}
 	})
@@ -238,8 +238,6 @@ export const openAliasModal = (
 	aliasInputEl.focus()
   }
 
-
-  // src/ui/confirmModal.ts
 type ConfirmTone = 'default' | 'danger';
 
 export type ConfirmModalOpts = {
@@ -320,5 +318,78 @@ export function confirmModal(opts: ConfirmModalOpts): Promise<boolean> {
 
     // Optional: focus the confirm button for quick Enter
     confirmBtn.focus();
+  });
+}
+
+type InfoTone = 'default' | 'danger';
+
+export type InfoModalOpts = {
+  title: string;
+  body?: string;
+  buttonLabel?: string;
+  tone?: InfoTone;
+};
+
+export function infoModal(opts: InfoModalOpts): Promise<void> {
+  const {
+    title,
+    body = '',
+    buttonLabel = 'OK',
+    tone = 'default',
+  } = opts;
+
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.className =
+      'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
+
+    const card = document.createElement('div');
+    card.className = 'card p-6 max-w-md w-full space-y-4 relative';
+
+    const titleEl = document.createElement('h2');
+    titleEl.className = 'text-xl font-semibold';
+    titleEl.textContent = title;
+
+    const bodyEl = document.createElement('p');
+    bodyEl.className = 'text-sm text-slate-300';
+    bodyEl.textContent = body;
+
+    const buttonRow = document.createElement('div');
+    buttonRow.className = 'flex justify-end gap-2 mt-2';
+
+    const okBtn = document.createElement('button');
+    okBtn.textContent = buttonLabel;
+    okBtn.className =
+      'px-4 py-2 text-sm font-medium rounded-lg text-white transition-all ' +
+      (tone === 'danger'
+        ? 'bg-red-700 hover:bg-red-600 border border-red-500/60'
+        : 'bg-brand hover:bg-brand-600 border border-brand/60');
+
+    buttonRow.append(okBtn);
+    card.append(titleEl, bodyEl, buttonRow);
+    overlay.append(card);
+    document.body.append(overlay);
+
+    const close = () => {
+      cleanup();
+      resolve();
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.key === 'Enter') close();
+    };
+
+    const cleanup = () => {
+      document.removeEventListener('keydown', onKeyDown);
+      overlay.remove();
+    };
+
+    okBtn.addEventListener('click', close);
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) close();
+    });
+    document.addEventListener('keydown', onKeyDown);
+
+    okBtn.focus();
   });
 }

@@ -7,7 +7,7 @@ import { DEFAULT_AVATAR, User } from '@/domain/types'
 import { createFriendsSection } from '@/pages/friends'
 import { prompt2FASetup } from '@/pages/auth'
 import { show2FAModal } from '@/pages/auth'
-import { openAliasModal, openAvatarModal } from './userModals'
+import { openAliasModal, openAvatarModal, infoModal, confirmModal } from './userModals'
 import { loadMyAvatarInto } from '@/domain/avatar'
 
 let activeModal: HTMLElement | null = null;
@@ -145,6 +145,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
   let currentAlias: string | null = deps.user?.alias ?? null;
   let currentUserId: number = deps.user?.user_id ?? -1;
   let currentTwoFAEnabled: boolean = deps.user?.twoFAEnabled ?? false;
+  let currentLoginType = deps.user?.loginType ?? 'password';
 
   function applyAliasDisplay() {
     aliasText.textContent = currentAlias
@@ -215,113 +216,117 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 
 		usernameSec.append(usernameInputWrap, usernameError, usernameSaveBtn)
 
+		const sections: HTMLElement[] = [usernameSec];
 		// ======== Change Password Inputs =========
-		const pwSec = Section(messageKeyTranslator('USER_PW_SECTION_TITLE'))
-		pwSec.classList.add('space-y-3')
+		if (currentLoginType === 'password') {
+			const pwSec = Section(messageKeyTranslator('USER_PW_SECTION_TITLE'))
+			pwSec.classList.add('space-y-3')
 
-		const currentPass = input({
-			id: 'pw-cur',
-			type: 'password',
-			placeholder: messageKeyTranslator('USER_PASSWORD_CURRENT_PLACEHOLDER'),
-			withToggle: true,
-		})
-		const currentPassError = document.createElement('p');
-		currentPassError.className = 'text-red-400 text-sm hidden';
+			const currentPass = input({
+				id: 'pw-cur',
+				type: 'password',
+				placeholder: messageKeyTranslator('USER_PASSWORD_CURRENT_PLACEHOLDER'),
+				withToggle: true,
+			})
+			const currentPassError = document.createElement('p');
+			currentPassError.className = 'text-red-400 text-sm hidden';
 
-		const newPass = input({
-			id: 'pw-new',
-			type: 'password',
-			placeholder: messageKeyTranslator('USER_PASSWORD_NEW_PLACEHOLDER'),
-			withToggle: true,
-		})
-		const newPassError = document.createElement('p');
-		newPassError.className = 'text-red-400 text-sm hidden';
+			const newPass = input({
+				id: 'pw-new',
+				type: 'password',
+				placeholder: messageKeyTranslator('USER_PASSWORD_NEW_PLACEHOLDER'),
+				withToggle: true,
+			})
+			const newPassError = document.createElement('p');
+			newPassError.className = 'text-red-400 text-sm hidden';
 
-		const newPass2 = input({
-			id: 'pw-new2',
-			type: 'password',
-			placeholder: messageKeyTranslator('USER_PASSWORD_NEW_REPEAT_PLACEHOLDER'),
-			withToggle: true,
-		})
-		const newPass2Error = document.createElement('p');
-		newPass2Error.className = 'text-red-400 text-sm hidden';
+			const newPass2 = input({
+				id: 'pw-new2',
+				type: 'password',
+				placeholder: messageKeyTranslator('USER_PASSWORD_NEW_REPEAT_PLACEHOLDER'),
+				withToggle: true,
+			})
+			const newPass2Error = document.createElement('p');
+			newPass2Error.className = 'text-red-400 text-sm hidden';
 
-		const currentPassEl = currentPass.querySelector('input') as HTMLInputElement
-		const newPassEl = newPass.querySelector('input') as HTMLInputElement
-		const newPass2El = newPass2.querySelector('input') as HTMLInputElement
+			const currentPassEl = currentPass.querySelector('input') as HTMLInputElement
+			const newPassEl = newPass.querySelector('input') as HTMLInputElement
+			const newPass2El = newPass2.querySelector('input') as HTMLInputElement
 
-		const pwSaveBtn = button(
-			messageKeyTranslator('USER_PASSWORD_UPDATE_BUTTON'),
-			'solid'
-		)
+			const pwSaveBtn = button(
+				messageKeyTranslator('USER_PASSWORD_UPDATE_BUTTON'),
+				'solid'
+			)
 
-		async function submitPasswordUpdate(actionToken: string | null) {
-			pwSaveBtn.disabled = true;
+			async function submitPasswordUpdate(actionToken: string | null) {
+				pwSaveBtn.disabled = true;
 
-			try {
-				const res = await updateMyPassword(
-					currentPassEl.value,
-					newPassEl.value,
-					actionToken ?? undefined
-				);
+				try {
+					const res = await updateMyPassword(
+						currentPassEl.value,
+						newPassEl.value,
+						actionToken ?? undefined
+					);
 
-				if (!res.ok) throw new Error('password update failed');
+					if (!res.ok) throw new Error('password update failed');
 
-				alert(messageKeyTranslator('USER_PASSWORD_UPDATED'));
+					await infoModal({ title: messageKeyTranslator('USER_PASSWORD_UPDATED') });
 
-				currentPassEl.value = '';
-				newPassEl.value = '';
-				newPass2El.value = '';
-				closeModal();
-			} catch (err) {
-				console.error(err);
-				currentPassError.textContent = messageKeyTranslator('USER_PASSWORD_UPDATE_ERROR')
-				currentPassError.classList.remove('hidden')
-			} finally {
-				pwSaveBtn.disabled = false;
-			}
-		}
-
-		pwSaveBtn.addEventListener('click', async () => {
-			[currentPassError, newPassError, newPass2Error].forEach(err => {
-				err.textContent = '';
-				err.classList.add('hidden');
-			});
-			if (!newPassEl.value || newPassEl.value !== newPass2El.value) {
-				newPass2Error.textContent = messageKeyTranslator('USER_PASSWORD_MISMATCH_ERROR')
-				newPass2Error.classList.remove('hidden')
-				return ;
+					currentPassEl.value = '';
+					newPassEl.value = '';
+					newPass2El.value = '';
+					closeModal();
+				} catch (err) {
+					console.error(err);
+					currentPassError.textContent = messageKeyTranslator('USER_PASSWORD_UPDATE_ERROR')
+					currentPassError.classList.remove('hidden')
+				} finally {
+					pwSaveBtn.disabled = false;
+				}
 			}
 
-			if (newPassEl.value.length < 8) {
-				newPassError.textContent = messageKeyTranslator('USER_PASSWORD_TOO_SHORT')
-				newPassError.classList.remove('hidden')
-				return ;
-			}
-
-			if (currentTwoFAEnabled) {
-				show2FAModal({
-					title: messageKeyTranslator('USER_2FA_REQUIRED'),
-					description: messageKeyTranslator('USER_2FA_PASSWORD_ACTION'),
-
-					onVerified: async (actionToken: string) => {
-						await submitPasswordUpdate(actionToken);
-					}
+			pwSaveBtn.addEventListener('click', async () => {
+				[currentPassError, newPassError, newPass2Error].forEach(err => {
+					err.textContent = '';
+					err.classList.add('hidden');
 				});
+				if (!newPassEl.value || newPassEl.value !== newPass2El.value) {
+					newPass2Error.textContent = messageKeyTranslator('USER_PASSWORD_MISMATCH_ERROR')
+					newPass2Error.classList.remove('hidden')
+					return ;
+				}
 
-				return;
-			}
+				if (newPassEl.value.length < 8) {
+					newPassError.textContent = messageKeyTranslator('USER_PASSWORD_TOO_SHORT')
+					newPassError.classList.remove('hidden')
+					return ;
+				}
 
-			await submitPasswordUpdate(null);
+				if (currentTwoFAEnabled) {
+					show2FAModal({
+						title: messageKeyTranslator('USER_2FA_REQUIRED'),
+						description: messageKeyTranslator('USER_2FA_PASSWORD_ACTION'),
 
-		})
+						onVerified: async (actionToken: string) => {
+							await submitPasswordUpdate(actionToken);
+						}
+					});
 
-		pwSec.append(currentPass, currentPassError, newPass, newPassError, newPass2, newPass2Error, pwSaveBtn)
+					return;
+				}
+
+				await submitPasswordUpdate(null);
+
+			})
+
+			pwSec.append(currentPass, currentPassError, newPass, newPassError, newPass2, newPass2Error, pwSaveBtn)
+			sections.push(pwSec);
+		}
 
 		// ======== Open Combined Modal =========
 		openModal(
 			messageKeyTranslator('USER_SETTINGS_TITLE'),
-			[usernameSec, pwSec],
+			sections,
 			[
 				(() => {
 					const cancel = button(messageKeyTranslator('COMMON_CLOSE'), 'ghost')
@@ -355,9 +360,14 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 				'text-red-200',
 				'border-red-800/60'
 			);
-			newBtn.addEventListener('click', () => {
-				if (!confirm(messageKeyTranslator("USER_2FA_DISABLE_CONFIRM")))
-					return;
+			newBtn.addEventListener('click', async () => {
+				const ok = await confirmModal({
+					title: messageKeyTranslator("USER_2FA_DISABLE_CONFIRM"),
+					confirmLabel: messageKeyTranslator('COMMON_CONFIRM'),
+					cancelLabel: messageKeyTranslator('COMMON_CANCEL'),
+					tone: 'danger',
+				});
+				if (!ok) return;
 
 				show2FAModal({
 					tempToken: null,
@@ -370,7 +380,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 							headers: { "X-Action-Token": actionToken }
 						});
 						if (!res.ok) {
-							alert(messageKeyTranslator("USER_2FA_DISABLE_FAILED"));
+							await infoModal({title: messageKeyTranslator('USER_2FA_DISABLE_FAILED'), tone: 'danger'});
 							return;
 						}
 						await refreshUser();

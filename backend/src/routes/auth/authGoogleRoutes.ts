@@ -87,7 +87,7 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 					// Determine frontend origin: prefer explicit env, else use Host header (https assumed behind TLS proxy)
 					const resolvedOrigin = process.env.ALLOWED_ORIGIN
 						? process.env.ALLOWED_ORIGIN.trim().replace(/\/$/, '')
-						: `https://${req.headers.host || 'localhost'}`;
+						: `https://${req.headers.host || 'localhost:1025'}`;
 
 					// Suggest a sanitized username (lowercase, allowed chars, max 20, fallback)
 					const rawName = payload.name;

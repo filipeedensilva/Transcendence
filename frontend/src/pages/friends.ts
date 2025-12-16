@@ -12,6 +12,8 @@ import {
 
 import type { FriendRequest, Friends } from '@/domain/types'
 import { messageKeyTranslator } from '@/i18n'
+import { infoModal } from '@/pages/userModals';
+
 
 function Card(): HTMLElement {
   const c = document.createElement('div')
@@ -197,7 +199,7 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
           await loadFriends()
         } catch (e) {
           console.error(e)
-          alert(messageKeyTranslator('NETWORK_ERROR'))
+          await infoModal({ title: messageKeyTranslator('NETWORK_ERROR'), tone: 'danger' });
           acceptBtn.disabled = false
           declineBtn.disabled = false
         }
@@ -211,7 +213,7 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
           await loadFriends()
         } catch (e) {
           console.error(e)
-          alert(messageKeyTranslator('NETWORK_ERROR'))
+          await infoModal({ title: messageKeyTranslator('NETWORK_ERROR'), tone: 'danger' });
           acceptBtn.disabled = false
           declineBtn.disabled = false
         }
@@ -249,7 +251,7 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
           await loadFriends()
         } catch (e) {
           console.error(e)
-          alert(messageKeyTranslator('NETWORK_ERROR'))
+          await infoModal({ title: messageKeyTranslator('NETWORK_ERROR'), tone: 'danger' });
           cancelBtn.disabled = false
         }
       })
@@ -309,7 +311,7 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
           await loadFriends()
         } catch (e) {
           console.error(e)
-          alert(messageKeyTranslator('NETWORK_ERROR'))
+          await infoModal({ title: messageKeyTranslator('NETWORK_ERROR'), tone: 'danger' });
           removeBtn.disabled = false
         }
       })
@@ -406,9 +408,12 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
             try {
               const j = await res.json()
               const code = j?.code || 'unknown'
-              alert(`${messageKeyTranslator('FRIENDS_SEND_FAILED')}: ${code}`)
+              await infoModal({
+                title: `${messageKeyTranslator('FRIENDS_SEND_FAILED')}: ${code}`,
+                tone: 'danger',
+              });
             } catch {
-              alert(messageKeyTranslator('FRIENDS_SEND_FAILED'))
+              await infoModal({ title: messageKeyTranslator('FRIENDS_SEND_FAILED'), tone: 'danger' });
             }
             addBtn.disabled = false
             return
@@ -417,7 +422,7 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
           await loadFriends()
         } catch (e) {
           console.error(e)
-          alert('Failed to send request')
+          await infoModal({ title: messageKeyTranslator('NETWORK_ERROR'), tone: 'danger' });
           addBtn.disabled = false
         }
       })

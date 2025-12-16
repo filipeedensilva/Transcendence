@@ -38,7 +38,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {testInfoR
 		logger: options.logger ?? false,
 	});
 
-	const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'https://localhost';
+	const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'https://localhost:1025';
 
 	// Websocket
 	app.register(websocket);
