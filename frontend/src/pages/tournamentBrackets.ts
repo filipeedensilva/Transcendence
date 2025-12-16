@@ -55,7 +55,8 @@ export function TournamentView(): HTMLElement {
   })();
   // --- Header ---
 
-  const header = BrandBox({ subtitle: messageKeyTranslator('TOURNAMENT_BRACKET') });
+  let code = sessionStorage.getItem('lobbyCode');
+  const header = BrandBox({ subtitle: code ? `Lobby • ${code}` : undefined  });
   wireBrandNavigation(header, 'tournament', {
     tournamentStatus: () => ({ finished: tournamentFinished, eliminated: userEliminated }),
   });
