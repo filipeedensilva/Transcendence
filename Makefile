@@ -21,6 +21,7 @@ up: certs
 	@mkdir -p $(DATABASE_DIR)
 	@mkdir -p $(AVATARS_DIR)
 	$(COMPOSE) up -d --build
+	@ip a | grep inet | sed -n '3p' | awk '{print $$2}' | cut -d/ -f1
 
 down:
 	$(COMPOSE) down

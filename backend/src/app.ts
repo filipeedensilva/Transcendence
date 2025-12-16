@@ -8,6 +8,7 @@ import websocket from '@fastify/websocket';
 import multipart from '@fastify/multipart';
 import jwtAuthPlugin from './plugins/jwtPlugin'
 import twoFactorAuth from './plugins/twoFactorAuth';
+import publicOrigin from './routes/auth/auth42Routes'
 // Schemas and Routes
 import { testInfoResponse, errorResponse, validationErrorResponse, authTokenResponse, SuccessResponse, authActionTokenResponse } from './routes/indexSchemas';
 import { indexRoutes } from './routes/index';
@@ -101,13 +102,8 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {testInfoR
 	});
 
 	// Build a safe default callback URI if env is missing
-	const fortyTwoCallbackUri: string = (
-		process.env.FORTYTWO_REDIRECT_URI &&
-		process.env.FORTYTWO_REDIRECT_URI.trim().length > 0
-	)
-		? process.env.FORTYTWO_REDIRECT_URI
-		: `${ALLOWED_ORIGIN.replace(/\/$/, '')}/auth/42/callback`;
-
+	const origin = publicOrigin(req);
+	const fortyTwoCallbackUri: string = `${origin}/auth/42/callback`;
 	// Fail fast if critical OAuth env vars are missing
 	if (!process.env.FORTYTWO_CLIENT_ID || !process.env.FORTYTWO_CLIENT_SECRET) {
 		throw new Error('Missing FORTYTWO_CLIENT_ID or FORTYTWO_CLIENT_SECRET');

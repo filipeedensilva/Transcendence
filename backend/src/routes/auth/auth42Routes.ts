@@ -3,7 +3,6 @@ import { getUserByEmail } from '../../db/utilsUser';
 import { User } from '../../domain/interfaces';
 
 export function publicOrigin(req: FastifyRequest) {
-  const proto = String(req.headers['x-forwarded-proto'] ?? 'http').split(',')[0]!.trim();
   const host  = String(req.headers['x-forwarded-host'] ?? req.headers.host ?? '').split(',')[0]!.trim();
   const withPort = host.includes(':') ? host : `${host}:1025`;
   return `https://${withPort}`;
@@ -47,7 +46,6 @@ export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, 
 				if (!payload || !payload?.email || !payload?.login) {
 					return reply.status(500).send({ status: 'error', message: 'Failed to fetch user from 42 API' });
 				}
-				// console.log(payload);
 
 				const user: User | null = getUserByEmail(payload.email);
 				if (!user) {

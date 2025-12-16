@@ -4,7 +4,6 @@ import { getUserByEmail } from '../../db/utilsUser';
 import { publicOrigin } from './auth42Routes';
 import { User } from '../../domain/interfaces';
 
-
 export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _opts, done) => {
 	app.get('/google', async (req: FastifyRequest, reply: FastifyReply) => {
 		const origin = publicOrigin(req);
@@ -13,9 +12,9 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 		const client = new OAuth2Client(
 		process.env.GOOGLE_CLIENT_ID,
 		process.env.GOOGLE_CLIENT_SECRET,
-		redirectUri
+		redirectUri,
 		);
-		const url = client.generateAuthUrl({ access_type: 'offline', scope: ['profile', 'email'], redirect_uri: redirectUri });
+		const url = client.generateAuthUrl({ access_type: 'offline', scope: ['profile', 'email'] });
 		reply.redirect(url);
 	});
 
@@ -50,7 +49,7 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 			const client = new OAuth2Client(
 				process.env.GOOGLE_CLIENT_ID,
 				process.env.GOOGLE_CLIENT_SECRET,
-				redirectUri
+				redirectUri,
 			)
 			const { code } = req.query as { code: string };
 			if (!code) {
@@ -81,7 +80,6 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 				if (!payload || !payload?.email || !payload?.name) {
 					return reply.code(500).send({ status: 'error', message: 'Failed to fetch user from google API' });
 				}
-				// console.log(payload);
 
 				// Attempt to find existing user by email
 				const user: User | null = getUserByEmail(payload.email);
@@ -99,7 +97,7 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 						.slice(0, 20) || 'username';
 
 					// Build signup URL with minimal safe context (no tokens)
-					const signupUrl = new URL('/signup', resolvedOrigin);
+					const signupUrl = new URL('/signup', origin);
 					signupUrl.searchParams.set('provider', 'google');
 					signupUrl.searchParams.set('email', payload.email);
 					signupUrl.searchParams.set('name', suggestedUsername);
@@ -144,7 +142,7 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 						sameSite: 'strict',
 						maxAge: 60 * 60,
 					})
-					.redirect('https://localhost:1025/dashboard');
+					.redirect(`${origin}/dashboard`);
 			} catch (error) {
 				// Fallback on unexpected errors during OAuth flow
 				app.log.error(error);
