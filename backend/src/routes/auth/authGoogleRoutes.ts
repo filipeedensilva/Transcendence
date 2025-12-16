@@ -14,7 +14,7 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 		process.env.GOOGLE_CLIENT_SECRET,
 		redirectUri,
 		);
-		const url = client.generateAuthUrl({ access_type: 'offline', scope: ['profile', 'email'] });
+		const url = client.generateAuthUrl({ access_type: 'offline', scope: ['profile', 'email'], redirect_uri: redirectUri });
 		reply.redirect(url);
 	});
 
@@ -84,11 +84,6 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 				// Attempt to find existing user by email
 				const user: User | null = getUserByEmail(payload.email);
 				if (!user) {
-					// Determine frontend origin: prefer explicit env, else use Host header (https assumed behind TLS proxy)
-					const resolvedOrigin = process.env.ALLOWED_ORIGIN
-						? process.env.ALLOWED_ORIGIN.trim().replace(/\/$/, '')
-						: `https://${req.headers.host || 'localhost:1025'}`;
-
 					// Suggest a sanitized username (lowercase, allowed chars, max 20, fallback)
 					const rawName = payload.name;
 					const suggestedUsername = rawName
