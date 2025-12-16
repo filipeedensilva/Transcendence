@@ -7,7 +7,7 @@ const PADDLEWIDTH = 0.5;
 const PADDLEHEIGHT = 3.5;
 const CEILING_BOTTOM_Y = 15;
 const BALL_RADIUS = 0.5;
-const PADDLESSPEED = 0.1;
+const PADDLESSPEED = 0.3;
 const SCREENLIMIT = 16;
 
 export class Game {
@@ -31,13 +31,13 @@ export class Game {
 	constructor(lobby: Lobby, player1Id: number | undefined, player2Id: number | undefined, matchId: number) {
 		switch (lobby.difficulty) {
 			case "easy":
-				this.ballSpeed = 0.06;
+				this.ballSpeed = 0.12;
 				break;
 			case "medium":
-				this.ballSpeed = 0.09;
+				this.ballSpeed = 0.20;
 				break;
 			case "hard":
-				this.ballSpeed = 0.12;
+				this.ballSpeed = 0.30;
 				break;
 
 		}
