@@ -1,4 +1,4 @@
-import { button, iconButton, input } from '@/ui/form'
+import { button, iconButton } from '@/ui/form'
 import { BrandBox , wireBrandNavigation} from '@/ui/brand'
 import { Card, Section, segmented } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
@@ -27,7 +27,7 @@ function PlayerRow(player: LobbyPlayer): HTMLElement {
 
   const avatarImg = document.createElement('img')
   avatarImg.className = 'size-9 rounded-full object-cover ring-1 ring-white/10'
-  const fallback = 'https://api.dicebear.com/9.x/shapes/svg?seed=' + encodeURIComponent(player.name);
+  const fallback = 'https://api.dicebear.com/9.x/pixel-art/svg?seed=' + encodeURIComponent(player.id);
   avatarImg.src = player.avatarUrl ?? fallback;
   avatarImg.onerror = () => { avatarImg.src = fallback; };
   avatarImg.alt = `${player.name} avatar`
@@ -117,16 +117,18 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
 
   // --- RENDER LOGIC ---
 
-  const renderList = (list: {username: string; userId: number; isHost: boolean}[]) => {
+  const renderList = (list: {username: string; userId: number; alias?: string | null; isHost: boolean}[]) => {
     playersListEl.innerHTML = ''; // clear
     if (list.length === 0) {
         playersListEl.textContent = 'Waiting for players...';
         return;
     }
     list.forEach(p => {
+		const displayName = p.alias ? `${p.alias} (${p.username})` : p.username;
+
         const uiPlayer: LobbyPlayer = {
-          id: String(p.userId),
-          name: p.username,
+          id: p.username,
+          name: displayName,
           isHost: p.isHost,
           avatarUrl: `/api/users/${p.userId}/avatar`,
         }

@@ -4,6 +4,7 @@ import { Match, Tournament } from '../../domain/interfaces';
 import * as Game from './gameObjects'
 import { getMatchesByTournament } from '../../db/utilsMatches';
 import { getTournamentUsers } from '../../db/utilsTournament';
+import { getUserByID } from '../../db/utilsUser';
 import { WebSocket } from 'ws';
 
 let playersInLobbies = new Set<number>();
@@ -32,12 +33,17 @@ export class Lobby {
 	}
 
 	addPlayer(username: string, userId: number, socket: WebSocket, isHost: boolean) {
+		const alias = getUserByID(userId)?.alias ?? null;
+
 		if (this.players[userId]) {
 			this.players[userId].disconnected = false;
 			this.players[userId].socket = socket;
+
+			// optional: refresh alias on reconnect
+			this.players[userId].alias = alias;
 		}
 		else {
-			this.players[userId] = new Player(username, userId, socket, isHost);
+			this.players[userId] = new Player(username, userId, alias, socket, isHost);
 		}
 		playersInLobbies.add(userId);
 	}
@@ -72,6 +78,7 @@ export class Lobby {
 			.filter(player => !player.disconnected)
 			.map(player => ({
 				username: player.username,
+				alias: player.alias,
 				userId: player.userId,
 				isHost: this.isHost(player.username)
 			}));
@@ -237,13 +244,15 @@ export class Lobby {
 
 export class Player {
 	username: string;
+	alias: string | null;
 	socket: WebSocket;
 	userId: number;
 	isHost: boolean;
 	disconnected: boolean = false;
 
-	constructor(username: string, userId: number, socket: WebSocket, isHost: boolean) {
+	constructor(username: string, userId: number, alias: string | null, socket: WebSocket, isHost: boolean) {
 		this.username = username;
+		this.alias = alias;
 		this.socket = socket;
 		this.userId = userId;
 		this.isHost = isHost;

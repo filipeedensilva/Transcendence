@@ -65,7 +65,10 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
   const nameLink = document.createElement('a')
   nameLink.href = '/user'
   nameLink.className = 'text-xl font-semibold hover:underline cursor-pointer'
-  nameLink.textContent = deps.user ? deps.user.username : 'PlayerOne'
+  nameLink.textContent = deps.user
+  ? (deps.user.alias ? `${deps.user.alias} (${deps.user.username})` : deps.user.username)
+  : 'PlayerOne'
+
 
   const chips = document.createElement('div')
   chips.className = 'flex gap-2 mt-1'
@@ -407,11 +410,9 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
           dateCell.textContent = m.date.slice(0, 10)
 
           const oppCell = document.createElement('div')
-          const oppLabel = m.opponent_alias
-            ? `${m.opponent_username} (${m.opponent_alias})`
-            : m.opponent_username
-          oppCell.textContent = messageKeyTranslator('DASHBOARD_MATCH_VS_PREFIX')
-            .replace('{opponent}', oppLabel)
+		  const oppLabel = m.opponent_username
+		  oppCell.textContent = messageKeyTranslator('DASHBOARD_MATCH_VS_PREFIX')
+		    .replace('{opponent}', oppLabel)
 
           const resCell = document.createElement('div')
           resCell.className = 'text-right'
