@@ -16,7 +16,7 @@ COMPOSE := docker compose -p $(PROJECT_NAME) -f $(DOCKER_COMPOSE)
 # Main targets
 # -----------------------------
 # Bring up the stack (ensure certs exist first)
-up: down certs
+up: certs
 	@mkdir -p $(SQLITE_DIR)
 	@mkdir -p $(DATABASE_DIR)
 	@mkdir -p $(AVATARS_DIR)
