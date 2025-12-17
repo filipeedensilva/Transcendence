@@ -21,6 +21,7 @@ up: certs
 	@mkdir -p $(DATABASE_DIR)
 	@mkdir -p $(AVATARS_DIR)
 	$(COMPOSE) up -d --build
+	@printf "\n%s.sslip.io:1025\n" "$$(ip a | grep inet | sed -n '3p' | awk '{print $$2}' | cut -d/ -f1)"
 
 down:
 	$(COMPOSE) down

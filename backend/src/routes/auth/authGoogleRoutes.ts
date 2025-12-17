@@ -1,17 +1,20 @@
 import { FastifyInstance, FastifyReply, FastifyRequest, FastifyPluginCallback } from 'fastify';
 import { OAuth2Client } from 'google-auth-library';
 import { getUserByEmail } from '../../db/utilsUser';
+import { publicOrigin } from './auth42Routes';
 import { User } from '../../domain/interfaces';
 
-const client = new OAuth2Client(
-	process.env.GOOGLE_CLIENT_ID,
-	process.env.GOOGLE_CLIENT_SECRET,
-	process.env.GOOGLE_REDIRECT_URI
-)
-
 export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _opts, done) => {
-	app.get('/google', async (_req: FastifyRequest, reply: FastifyReply) => {
-		const url = client.generateAuthUrl({ access_type: 'offline', scope: ['profile', 'email'] });
+	app.get('/google', async (req: FastifyRequest, reply: FastifyReply) => {
+		const origin = publicOrigin(req);
+		const redirectUri = `${origin}/auth/google/callback`;
+
+		const client = new OAuth2Client(
+		process.env.GOOGLE_CLIENT_ID,
+		process.env.GOOGLE_CLIENT_SECRET,
+		redirectUri,
+		);
+		const url = client.generateAuthUrl({ access_type: 'offline', scope: ['profile', 'email'], redirect_uri: redirectUri });
 		reply.redirect(url);
 	});
 
@@ -40,6 +43,14 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 		},
 		handler: async (req: FastifyRequest, reply: FastifyReply) => {
 			// Extract authorization code from provider callback
+			const origin = publicOrigin(req);
+			const redirectUri = `${origin}/auth/google/callback`;
+
+			const client = new OAuth2Client(
+				process.env.GOOGLE_CLIENT_ID,
+				process.env.GOOGLE_CLIENT_SECRET,
+				redirectUri,
+			)
 			const { code } = req.query as { code: string };
 			if (!code) {
 				return reply.status(400).send({
@@ -69,16 +80,10 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 				if (!payload || !payload?.email || !payload?.name) {
 					return reply.code(500).send({ status: 'error', message: 'Failed to fetch user from google API' });
 				}
-				// console.log(payload);
 
 				// Attempt to find existing user by email
 				const user: User | null = getUserByEmail(payload.email);
 				if (!user) {
-					// Determine frontend origin: prefer explicit env, else use Host header (https assumed behind TLS proxy)
-					const resolvedOrigin = process.env.ALLOWED_ORIGIN
-						? process.env.ALLOWED_ORIGIN.trim().replace(/\/$/, '')
-						: `https://${req.headers.host || 'localhost:1025'}`;
-
 					// Suggest a sanitized username (lowercase, allowed chars, max 20, fallback)
 					const rawName = payload.name;
 					const suggestedUsername = rawName
@@ -87,7 +92,7 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 						.slice(0, 20) || 'username';
 
 					// Build signup URL with minimal safe context (no tokens)
-					const signupUrl = new URL('/signup', resolvedOrigin);
+					const signupUrl = new URL('/signup', origin);
 					signupUrl.searchParams.set('provider', 'google');
 					signupUrl.searchParams.set('email', payload.email);
 					signupUrl.searchParams.set('name', suggestedUsername);
@@ -132,7 +137,7 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 						sameSite: 'strict',
 						maxAge: 60 * 60,
 					})
-					.redirect('https://localhost:1025/dashboard');
+					.redirect(`${origin}/dashboard`);
 			} catch (error) {
 				// Fallback on unexpected errors during OAuth flow
 				app.log.error(error);

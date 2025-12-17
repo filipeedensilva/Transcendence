@@ -2,6 +2,12 @@ import { FastifyInstance, FastifyReply, FastifyRequest, FastifyPluginCallback } 
 import { getUserByEmail } from '../../db/utilsUser';
 import { User } from '../../domain/interfaces';
 
+export function publicOrigin(req: FastifyRequest) {
+  const host  = String(req.headers['x-forwarded-host'] ?? req.headers.host ?? '').split(',')[0]!.trim();
+  const withPort = host.includes(':') ? host : `${host}:1025`;
+  return `https://${withPort}`;
+}
+
 export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _opts, done) => {
 	app.route({
 		method: 'GET',
@@ -24,6 +30,7 @@ export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, 
 						message: 'Missing code'
 					});
 				}
+				const origin = publicOrigin(req);
 				if (!app.oauth2FortyTwo) {
 					req.server.log.error('oauth2FortyTwo plugin not registered');
 					return reply.status(500).send({ status: 'error', message: 'OAuth service unavailable' });
@@ -39,15 +46,9 @@ export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, 
 				if (!payload || !payload?.email || !payload?.login) {
 					return reply.status(500).send({ status: 'error', message: 'Failed to fetch user from 42 API' });
 				}
-				// console.log(payload);
 
 				const user: User | null = getUserByEmail(payload.email);
 				if (!user) {
-					// Determine frontend origin: prefer explicit env, else use Host header (https assumed behind TLS proxy)
-					const resolvedOrigin = process.env.ALLOWED_ORIGIN
-						? process.env.ALLOWED_ORIGIN.trim().replace(/\/$/, '')
-						: `https://${req.headers.host || 'localhost:1025'}`;
-
 					// Suggest a sanitized username (lowercase, allowed chars, max 20, fallback)
 					const rawName = payload.login;
 					const suggestedUsername = rawName
@@ -56,7 +57,7 @@ export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, 
 						.slice(0, 20) || 'username';
 
 					// Build signup URL with minimal safe context (no tokens)
-					const signupUrl = new URL('/signup', resolvedOrigin);
+					const signupUrl = new URL('/signup', origin);
 					signupUrl.searchParams.set('provider', '42');
 					signupUrl.searchParams.set('email', payload.email);
 					signupUrl.searchParams.set('name', suggestedUsername);
@@ -76,7 +77,7 @@ export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, 
 						{ user_id: user.user_id, username: user.username, alias: user.alias, needs2FA: true },
 						{ expiresIn: '5m' }
 					);
-					const redirectUrl = `https://localhost:1025/login?from=${user.loginType}&2fa_required=1&token=${tempToken}`;
+					const redirectUrl = `${origin}/login?from=${user.loginType}&2fa_required=1&token=${tempToken}`;
 					return reply.redirect(redirectUrl);
 				}
 				const jwtToken = app.jwt.sign(
@@ -98,7 +99,7 @@ export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, 
 						sameSite: 'strict',
 						maxAge: 60 * 60,
 					})
-					.redirect('https://localhost:1025/dashboard');
+					.redirect(`${origin}/dashboard`);
 			} catch (error) {
 				req.server.log.error(error);
 				return reply.status(500).send({ status: 'error', message: '42 OAuth callback failed' });

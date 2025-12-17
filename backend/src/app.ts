@@ -101,13 +101,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {testInfoR
 	});
 
 	// Build a safe default callback URI if env is missing
-	const fortyTwoCallbackUri: string = (
-		process.env.FORTYTWO_REDIRECT_URI &&
-		process.env.FORTYTWO_REDIRECT_URI.trim().length > 0
-	)
-		? process.env.FORTYTWO_REDIRECT_URI
-		: `${ALLOWED_ORIGIN.replace(/\/$/, '')}/auth/42/callback`;
-
+	const fortyTwoCallbackUri = process.env.FORTYTWO_REDIRECT_URI;
 	// Fail fast if critical OAuth env vars are missing
 	if (!process.env.FORTYTWO_CLIENT_ID || !process.env.FORTYTWO_CLIENT_SECRET) {
 		throw new Error('Missing FORTYTWO_CLIENT_ID or FORTYTWO_CLIENT_SECRET');
