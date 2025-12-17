@@ -15,6 +15,7 @@ services:
       - frontend
       - backend
     restart: unless-stopped
+    command: ["nginx", "-g", "daemon off;"]
 
   frontend:
     build:

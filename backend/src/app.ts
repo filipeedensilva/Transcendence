@@ -6,6 +6,8 @@ import fastifyCookie from '@fastify/cookie';
 import fastifyOauth2 from '@fastify/oauth2';
 import websocket from '@fastify/websocket';
 import multipart from '@fastify/multipart';
+import swagger from '@fastify/swagger';
+import swaggerUI from '@fastify/swagger-ui';
 import jwtAuthPlugin from './plugins/jwtPlugin'
 import twoFactorAuth from './plugins/twoFactorAuth';
 // Schemas and Routes
@@ -13,7 +15,7 @@ import { testInfoResponse, errorResponse, validationErrorResponse, authTokenResp
 import { indexRoutes } from './routes/index';
 import { getAllTournamentsResponse, tournamentSchema, getTournamentResponse } from './routes/tournaments/tournamentSchemas';
 import { tournamentRoutes } from './routes/tournaments/tournamentRoutes';
-import { userSchema, getAllUsersResponse, getUserResponse, duplicateUserResponse, getCurrentUserResponse, getAllUsersListResponse } from './routes/users/userSchemas';
+import { userSchema, getAllUsersResponse, getUserResponse, duplicateUserResponse, getCurrentUserResponse, getAllUsersListResponse, publicApiUserSchema, getAllUsersPublicApiResponse, getPublicApiUserResponse } from './routes/users/userSchemas';
 import { usersRoutes } from './routes/users/userRoutes';
 import { friendErrorResponse, friendRequestSchema, friendsSchema, getAllUserFriendRequestsResponse, getAllUserFriendsResponse, getFriendRequestResponse, getFriendsResponse } from './routes/friends/friendsSchemas';
 import { userFriendsRoutes } from './routes/friends/friendsRoutes';
@@ -25,6 +27,7 @@ import { gameRoutes } from './routes/game/gameRoutes';
 import { twoFactorAuthRoutes } from './routes/auth/twoFactorAuthRoutes';
 import { getOnlineStatusResponse, userOnlineSchema } from './routes/presence/presenceSchemas';
 import { presenceRoutes } from './routes/presence/presenceRoutes';
+import { publicApiRoutes } from './routes/public/publicRoutes';
 
 const FILE_UPLOAD_SIZE_LIMIT: number = 5 * 1024 * 1024;
 
@@ -32,7 +35,7 @@ type BuildOptions = {
 	logger?: boolean;
 };
 
-export function buildApp(options: BuildOptions = {}): FastifyInstance {testInfoResponse
+export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	const app = Fastify({
 		logger: options.logger ?? false,
 	});
@@ -46,7 +49,8 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {testInfoR
 	app.register(cors, {
 		origin: true,
 		credentials: true,
-		methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
+		methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+		allowedHeaders: ['Content-Type', 'X-API-Key']
 	});
 
 	// Rate Limiting
@@ -76,6 +80,11 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {testInfoR
 		}
 
 		if (['POST', 'PUT', 'DELETE'].includes(request.method)) {
+			// Exempt public API (API key protected) from origin check to support server-to-server calls
+			// Backend sees bare `/public/*` paths (Nginx adds `/api` externally)
+			if (request.url.startsWith('/public')) {
+				return;
+			}
 			const origin = request.headers.origin;
 			const referer = request.headers.referer;
 
@@ -139,6 +148,56 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {testInfoR
 		}
 	})
 
+	// Encapsulated Public API docs so only /public routes appear
+	app.register(async function (scope) {
+		// Register Swagger inside this scope so it captures only routes registered here
+		scope.register(swagger, {
+			openapi: {
+				info: {
+					title: 'Transcendence Public API',
+					description: 'API key protected endpoints for public data and admin operations',
+					version: '1.0.0',
+				},
+				servers: [
+					{ url: '/api', description: 'Transcendence API behind Nginx' },
+				],
+				tags: [
+					{ name: 'Public API', description: 'Public API (API key protected)' },
+				],
+				components: {
+					securitySchemes: {
+						ApiKeyAuth: {
+							type: 'apiKey',
+							in: 'header',
+							name: 'X-API-Key',
+						},
+					},
+				},
+				security: [{ ApiKeyAuth: [] }],
+			},
+		});
+
+		// Register only Public API routes here so docs include only them
+		scope.register(publicApiRoutes);
+		scope.addSchema(publicApiUserSchema);
+		scope.addSchema(getPublicApiUserResponse);
+		scope.addSchema(getAllUsersPublicApiResponse);
+
+		// Swagger UI for Public API
+		scope.register(swaggerUI, {
+			routePrefix: '/public/redocs',
+			uiConfig: {
+				docExpansion: 'list',
+				deepLinking: false,
+				persistAuthorization: true,
+				// defaultModelsExpandDepth: -1, // Hides the "Schemas" section entirely
+			},
+			staticCSP: false,
+			transformSpecification: (spec: any) => spec,
+			transformSpecificationClone: true,
+		});
+	});
+
 // Schemas
 	// Users
 	app.addSchema(userSchema);
@@ -174,6 +233,10 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {testInfoR
 	// Presence
 	app.addSchema(userOnlineSchema);
 	app.addSchema(getOnlineStatusResponse);
+	// // Public API (API key protected)
+	// app.addSchema(publicApiUserSchema);
+	// app.addSchema(getPublicApiUserResponse);
+	// app.addSchema(getAllUsersPublicApiResponse);
 
 	// Routes
 	app.register(indexRoutes);
@@ -186,6 +249,8 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {testInfoR
 	app.register(twoFactorAuthRoutes);
 	app.register(gameRoutes);
 	app.register(presenceRoutes);
+
+	// Public API (API key protected) registered within the scoped Swagger plugin above
 
 	return app;
 }
