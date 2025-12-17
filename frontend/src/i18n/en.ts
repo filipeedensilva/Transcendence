@@ -27,7 +27,7 @@ export const en = {
 
   AUTH_LOGIN_TITLE: 'Storage Room Showdown',
   AUTH_SIGNUP_TITLE: 'Create Account',
-  AUTH_GUEST_TITLE: 'Play without account',
+  AUTH_GUEST_TITLE: 'Play without an account',
 
   AUTH_EMAIL_LABEL_LOGIN: 'Email Address',
   AUTH_EMAIL_LABEL_SIGNUP: 'Email',
@@ -294,6 +294,9 @@ export const en = {
   BRAND_LEAVE_GAME_TITLE: "Leave game?",
   BRAND_LEAVE_GAME_BODY: "Going back to the dashboard counts as a loss.",
   BRAND_LEAVE_GAME_CONFIRM: "Leave and forfeit",
+  BRAND_LEAVE_LOCAL_TITLE: "Leave the game?",
+  BRAND_LEAVE_LOCAL_BODY: "Going back to the dashboard will end this local game.",
+  BRAND_LEAVE_LOCAL_CONFIRM: "End game and leave",
   BRAND_LEAVE_TOUR_BRACKETS_TITLE: "Leave the tournament?",
   BRAND_LEAVE_TOUR_BRACKETS_BODY: "Going back to the dashboard counts as a loss.",
   BRAND_LEAVE_TOUR_BRACKETS_CONFIRM: "Leave and forfeit",

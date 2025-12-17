@@ -4,8 +4,9 @@ import { confirmModal } from '@/pages/userModals';
 import { closeSocket, playerLeftWithButton, isHost } from '@/pages/socket';
 // Tip: lazy import navigate to avoid a circular main↔brand import
 const goDashboard = async () => (await import('@/main')).navigate('dashboard');
+const goGuestDashboard = async () => (await import('@/main')).navigate('guestDashboard');
 
-export type BrandContext = 'dashboard' | 'user' | 'guestDashboard' | 'lobby' | 'game' | 'tournament';
+export type BrandContext = 'dashboard' | 'user' | 'guestDashboard' | 'lobby' | 'game' | 'tournament' | 'localGame';
 
 export function BrandBox(opts: { subtitle?: string } = {}): HTMLElement {
   const box = document.createElement('header');
@@ -47,6 +48,18 @@ export function wireBrandNavigation(el: HTMLElement, ctx: BrandContext, opts?: {
         await goDashboard();
         return;
       }
+	  case 'localGame': {
+		const ok = await confirmModal({
+          title: messageKeyTranslator('BRAND_LEAVE_LOCAL_TITLE'),
+          body: messageKeyTranslator('BRAND_LEAVE_LOCAL_BODY'),
+          confirmLabel: messageKeyTranslator('BRAND_LEAVE_LOCAL_CONFIRM'),
+          cancelLabel: messageKeyTranslator('COMMON_CANCEL'),
+          tone: 'default',
+      });
+      if (!ok) return;
+      await goGuestDashboard();
+      return;
+	  }
       case 'lobby': {
         const host = isHost();
         const ok = await confirmModal({

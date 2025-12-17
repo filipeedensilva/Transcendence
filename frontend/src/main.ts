@@ -184,7 +184,8 @@ function render() {
         user: currentUser,
         onCreateLobby: (lobbyCode) => {
           console.log('Entered Lobby ', lobbyCode)
-          navigate('lobby', `code=${lobbyCode}`)
+          sessionStorage.setItem('lobbyCode', lobbyCode);
+          navigate('lobby')
         },
         onLocalStart: ({ maxScore, difficulty }) => {
           const settings = { maxScore, difficulty };
@@ -208,7 +209,7 @@ function render() {
       params = new URLSearchParams(window.location.search)
       codeFromUrl = params.get('code')
       el = LobbyView({
-        code: codeFromUrl || undefined,
+        code: sessionStorage.getItem('lobbyCode') || undefined,
         meIsHost: isHost(), // or false for joiner
         onStart: ({ maxScore, difficulty }) => {
           console.log('START', { maxScore, difficulty })
@@ -239,7 +240,7 @@ function render() {
       codeFromUrl = params.get('code')
       el = GamePageView({
         user: currentUser,
-        lobbyId: codeFromUrl || undefined
+        lobbyId: sessionStorage.getItem('lobbyCode') || undefined
       })
       break
 
@@ -279,7 +280,7 @@ function render() {
 
 
 // ---------------- Navigation helpers ----------------
-const sensitiveViews = new Set<AppView>(['lobby', 'game', 'tournamentBrackets']);
+const sensitiveViews = new Set<AppView>(['lobby', 'game', 'localGame', 'tournamentBrackets']);
 
 export function navigate(to: AppView, queryParams?: string, opts?: { replace?: boolean }) {
   if (to === current && !queryParams) return;
@@ -363,6 +364,17 @@ const beforeLeave: Partial<Record<AppView, BeforeLeaveFn>> = {
       tone: 'danger',
     });
     if (ok) { closeSocket(); playerLeftWithButton(); }
+    return ok ? 'allow' : 'block';
+  },
+
+  localGame: async () => {
+    const ok = await confirmModal({
+      title: messageKeyTranslator('BRAND_LEAVE_LOCAL_TITLE'),
+      body: messageKeyTranslator('BRAND_LEAVE_LOCAL_BODY'),
+      confirmLabel: messageKeyTranslator('BRAND_LEAVE_LOCAL_CONFIRM'),
+      cancelLabel: messageKeyTranslator('COMMON_CANCEL'),
+      tone: 'default',
+    });
     return ok ? 'allow' : 'block';
   },
 

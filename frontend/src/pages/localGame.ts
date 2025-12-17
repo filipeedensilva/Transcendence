@@ -2,7 +2,8 @@ import { initGame } from "@/pages/localGame/init";
 import { attachKeyboard } from "@/pages/localGame/keyboardEvents";
 import { startMainLoop } from "@/pages/localGame/main";
 import { initObjects } from "@/pages/localGame/objects"
-import { BrandBox } from '@/ui/brand'
+import { BrandBox, wireBrandNavigation } from '@/ui/brand'
+
 
 // Define what this page needs to work
 export type GamePageProps = {
@@ -16,9 +17,18 @@ let rightScore: HTMLElement;
 export function LocalGamePageView(props: GamePageProps): HTMLElement {
   const page = document.createElement("div");
   page.className = "relative flex flex-col items-center justify-center";
+  page.dataset.viewRoot = '1'; // mark for router/observers
 
+  let destroy: (() => void) | null = null;
+  (page as any).__destroy = () => {
+    if (destroy) {
+      destroy();
+      destroy = null;
+    }
+  };
 
   const brand = BrandBox({ subtitle: `Local game` });
+  wireBrandNavigation(brand, 'localGame');
   page.appendChild(brand);
 
   const gameElements = document.createElement("div");
@@ -118,13 +128,22 @@ export function LocalGamePageView(props: GamePageProps): HTMLElement {
     setTimeout(() => veil.remove(), 320);
 
     // Cleanup
-    (page as any).__destroy = () => {
+    destroy = () => {
       try { stop?.(); } catch { }
       try { detachKeyboard?.(); } catch { }
       try { observer.disconnect(); } catch { }
       try { mq.removeEventListener?.("change", dprListener); } catch { }
     };
   });
+
+  // Auto-clean if removed from DOM (e.g., navigation without explicit destroy call)
+  const cleanupObserver = new MutationObserver(() => {
+    if (!document.body.contains(page)) {
+      (page as any).__destroy?.();
+      cleanupObserver.disconnect();
+    }
+  });
+  cleanupObserver.observe(document.body, { childList: true, subtree: true });
 
   return page;
 }
