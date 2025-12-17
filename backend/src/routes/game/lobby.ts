@@ -72,6 +72,7 @@ export class Lobby {
 			.filter(player => !player.disconnected)
 			.map(player => ({
 				username: player.username,
+				userId: player.userId,
 				isHost: this.isHost(player.username)
 			}));
 		for (const player of Object.values(this.players)) {
