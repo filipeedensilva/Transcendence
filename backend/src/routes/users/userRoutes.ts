@@ -618,6 +618,39 @@ const getUserAvatarOpts = (app: FastifyInstance): RouteOptions => ({
 	},
 });
 
+const getUserAvatarByIdOpts = (app: FastifyInstance): RouteOptions => ({
+  method: 'GET',
+  url: '/users/:userId/avatar',
+  preHandler: [app.jwtAuth],
+  handler: async (req: FastifyRequest, reply: FastifyReply) => {
+    const { userId } = (req.params as any);
+    const id = Number(userId);
+    if (!Number.isFinite(id)) {
+      return reply.code(400).send({ status: 'error', message: 'Invalid userId' });
+    }
+
+    try {
+      const avatarDir = path.join(__dirname, '../../../sqlite/avatars');
+      const filepath = path.join(avatarDir, `${id}.webp`);
+
+      try {
+        await fs.access(filepath);
+        const stream = require('fs').createReadStream(filepath);
+        return reply
+          .type('image/webp')
+          .header('Cache-Control', 'no-cache')
+          .send(stream);
+      } catch {
+        return reply.code(404).send({ status: 'error', message: 'Avatar not found' });
+      }
+    } catch (error) {
+      req.log.error({ err: error }, 'Failed to serve avatar');
+      return reply.code(500).send({ status: 'error', message: 'Failed to load avatar' });
+    }
+  },
+});
+
+
 const deleteMyAvatarOpts = (app: FastifyInstance): RouteOptions => ({
 	method: 'DELETE',
 	url: '/users/me/avatar',
@@ -679,6 +712,7 @@ export const usersRoutes: FastifyPluginCallback = (app: FastifyInstance, _option
 	app.route(updateMyPasswordOpts(app));
 	app.route(updateMyAvatarOpts(app));
 	app.route(getUserAvatarOpts(app));
+	app.route(getUserAvatarByIdOpts(app));
 	app.route(deleteMyAvatarOpts(app));
 
 	done();

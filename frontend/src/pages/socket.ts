@@ -28,7 +28,7 @@ export function tournamentRunning(): boolean {
     return tournamentIsRunning
 }
 
-let lobbyState: { players: { username: string; isHost: boolean }[] } = {
+let lobbyState: { players: { username: string; userId: number; isHost: boolean }[] } = {
     players: []
 };
 
