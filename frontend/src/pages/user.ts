@@ -131,7 +131,9 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 
   const aliasText = document.createElement('div')
   aliasText.className = 'text-2xl font-bold break-all'
-  aliasText.textContent = deps.user?.username ?? 'PlayerOne'
+  aliasText.textContent = deps.user
+    ? (deps.user.alias ? `${deps.user.alias} (${deps.user.username})` : deps.user.username)
+    : 'PlayerOne'
   const editAliasBtn = iconButton('✎', messageKeyTranslator('USER_ALIAS_EDIT_BUTTON'), {
     style: 'ghost',
     width: 'sm',
@@ -148,9 +150,10 @@ export function UserPageView(deps: UserDeps): HTMLElement {
   let currentLoginType = deps.user?.loginType ?? 'password';
 
   function applyAliasDisplay() {
-    aliasText.textContent = currentAlias
-      ? `${currentUsername} (${currentAlias})`
-      : currentUsername
+	aliasText.textContent = currentAlias
+	  ? `${currentAlias} (${currentUsername})`
+	  : currentUsername
+
   }
 
   editAliasBtn.addEventListener('click', () =>
@@ -558,11 +561,8 @@ export function UserPageView(deps: UserDeps): HTMLElement {
         tourCell.textContent = m.tournament_name || '—'
 
         const oppCell = document.createElement('div')
-        const oppLabel = m.opponent_alias
-          ? `${m.opponent_username} (${m.opponent_alias})`
-          : m.opponent_username
-        oppCell.textContent = oppLabel
-
+		oppCell.textContent = m.opponent_username
+		
         const resultCell = document.createElement('div')
         resultCell.className = 'text-right'
         resultCell.textContent = `${m.result} ${m.score_for}-${m.score_against}`

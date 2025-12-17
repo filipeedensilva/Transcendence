@@ -4,7 +4,7 @@
 export const LOGIN_TYPES = ['password', 'google', '42', 'guest'] as const;
 export type LoginTypes = (typeof LOGIN_TYPES)[number];
 
-export const DEFAULT_AVATAR = 'https://api.dicebear.com/9.x/shapes/svg?seed=ft_user';
+export const DEFAULT_AVATAR = 'https://api.dicebear.com/9.x/pixel-art/svg?seed=ft_user';
 
 export interface User {
 	user_id: number;

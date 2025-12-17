@@ -143,7 +143,13 @@ function renderBracket(container: HTMLElement, data: TournamentUpdateDetail) {
   bracketWrapper.className = 'flex flex-row gap-12 overflow-x-auto p-8 items-stretch'
 
   const totalRounds = Math.log2(data.tournament.size)
-  const playersMap = new Map(data.players.map(p => [p.user_id, p.alias || p.username]))
+  const playersMap = new Map(
+    data.players.map(p => [
+      p.user_id,
+      p.alias ? `${p.alias} (${p.username})` : p.username,
+    ])
+  )
+
 
   // Generate columns for each round
   for (let r = 1; r <= totalRounds; r++) {

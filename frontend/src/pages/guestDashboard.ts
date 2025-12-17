@@ -43,7 +43,7 @@ export function GuestDashboardView(deps: GuestDashboardDeps): HTMLElement {
   avatarImg.className = 'size-16 rounded-full ring-2 ring-white/10 object-cover'
   avatarImg.src =
     deps.avatarUrl ??
-    'https://api.dicebear.com/9.x/shapes/svg?seed=ft_guest'
+    'https://api.dicebear.com/9.x/pixel-art/svg?seed=ft_guest'
   avatarImg.alt = messageKeyTranslator('DASHBOARD_AVATAR_ALT')
 
   const info = document.createElement('div')
