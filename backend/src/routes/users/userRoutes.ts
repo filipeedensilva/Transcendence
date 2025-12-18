@@ -1,4 +1,5 @@
 import { FastifyInstance, RouteOptions, FastifyRequest, FastifyReply, FastifyPluginCallback } from 'fastify';
+import { jwtCookieOpts } from '../../domain/constants';
 import { User, LoginRequest, UserCreationError, PasswordSignupBody, OAuthSignupBody } from '../../domain/interfaces';
 import { createUser, getAllUsers, getUserByEmail, getUserByID, getUserByUsername, getUserFullProfile, updateUserAlias, updateUserUsername, updateUserPassword } from '../../db/utilsUser';
 import { LoginTypes, ValidationErrorCodes } from '../../domain/constants';
@@ -185,18 +186,9 @@ const userPasswordRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 					loginType: user.loginType,
 					twoFAEnabled: user.twoFAEnabled
 				},
-				{ expiresIn: '1h' }
+				{ expiresIn: '1d' }
 			);
-			return reply
-				.setCookie('jwt', jwtToken, {
-					path: '/',
-					httpOnly: true,
-					secure: true,
-					sameSite: 'none',
-					maxAge: 60 * 60,
-				})
-				.code(201)
-				.send({ status: 'ok', jwt: jwtToken });
+			return reply.setCookie('jwt', jwtToken, jwtCookieOpts).send({ status: 'ok', jwt: jwtToken });
 		} catch (error: unknown) {
 			if (error instanceof UserCreationError) {
 				return reply.code(409).send({ status: 'error', code: error.code, message: error.message });
@@ -257,18 +249,9 @@ const userOAuthRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 					loginType: user.loginType,
 					twoFAEnabled: user.twoFAEnabled
 				},
-				{ expiresIn: '1h' }
+				{ expiresIn: '1d' }
 			);
-			return reply
-				.setCookie('jwt', jwtToken, {
-					path: '/',
-					httpOnly: true,
-					secure: true,
-					sameSite: 'none',
-					maxAge: 60 * 60,
-				})
-				.code(201)
-				.send({ status: 'ok', jwt: jwtToken });
+			return reply.setCookie('jwt', jwtToken, jwtCookieOpts).send({ status: 'ok', jwt: jwtToken });
 		} catch (error: unknown) {
 			if (error instanceof UserCreationError) {
 				return reply.code(409).send({ status: 'error', code: error.code, message: error.message });
@@ -361,17 +344,9 @@ const userPasswordLoginOpts = (app: FastifyInstance): RouteOptions => ({
 		// Issue session JWT for existing password user (no redirect)
 		const jwtToken = app.jwt.sign(
 			{ user_id: user.user_id, username: user.username, alias: user.alias, email: user.email, loginType: user.loginType, twoFAEnabled: user.twoFAEnabled },
-			{ expiresIn: '1h' }
+			{ expiresIn: '1d' }
 		);
-		return reply
-			.setCookie('jwt', jwtToken, {
-				path: '/',
-				httpOnly: true,
-				secure: true,
-				sameSite: 'none',
-				maxAge: 60 * 60,
-			})
-			.send({ status: 'ok', jwt: jwtToken });
+		return reply.setCookie('jwt', jwtToken, jwtCookieOpts).send({ status: 'ok', jwt: jwtToken });
 	}
 })
 

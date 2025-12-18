@@ -3,6 +3,7 @@ import { OAuth2Client } from 'google-auth-library';
 import { getUserByEmail } from '../../db/utilsUser';
 import { publicOrigin } from './auth42Routes';
 import { User } from '../../domain/interfaces';
+import { jwtCookieOpts } from '../../domain/constants';
 
 export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _opts, done) => {
 	app.get('/google', async (req: FastifyRequest, reply: FastifyReply) => {
@@ -126,18 +127,10 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 						loginType: user.loginType,
 						twoFAEnabled: user.twoFAEnabled
 					},
-					{ expiresIn: '1h' }
+					{ expiresIn: '1d' }
 				);
 				// Default: redirect to dashboard
-				return reply
-					.setCookie('jwt', jwtToken, {
-						path: '/',
-						httpOnly: true,
-						secure: true,
-						sameSite: 'strict',
-						maxAge: 60 * 60,
-					})
-					.redirect(`${origin}/dashboard`);
+				return reply.setCookie('jwt', jwtToken, jwtCookieOpts).redirect(`${origin}/dashboard`);
 			} catch (error) {
 				// Fallback on unexpected errors during OAuth flow
 				app.log.error(error);

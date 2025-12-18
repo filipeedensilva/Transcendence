@@ -1,3 +1,5 @@
+import type { CookieSerializeOptions } from "@fastify/cookie";
+
 export const TOURNAMENT_STATUSES = ['open', 'in_progress', 'closed'] as const;
 export type TournamentStatus = (typeof TOURNAMENT_STATUSES)[number];
 
@@ -45,4 +47,12 @@ export const TOURNAMENT_BRACKETS: Record<ValidTournamentSize, {
 		round3: [[0, 1], [2, 3]],
 		round4: [[0, 1]]
 	}
+}
+
+export const jwtCookieOpts : CookieSerializeOptions = {
+  path: "/",
+  httpOnly: true,
+  secure: true,
+  sameSite: "lax",
+  maxAge: 60 * 60 * 24,
 }
