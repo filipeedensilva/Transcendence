@@ -65,6 +65,7 @@ const getCurrentUserOpts = (app: FastifyInstance): RouteOptions => ({
 
 		const user = getUserByID(Number(userId));
 		if (!user) {
+			reply.clearCookie('jwt', { path: '/' });
 			return reply.code(404).send({ status: 'error', message: 'User not found' });
 		}
 		return reply.send({ status: 'ok', user });

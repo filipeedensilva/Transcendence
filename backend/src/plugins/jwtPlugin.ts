@@ -1,6 +1,8 @@
 import fp from 'fastify-plugin';
 import jwt from '@fastify/jwt';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import { getUserByID } from '../db/utilsUser';
+import { User } from '../domain/interfaces';
 
 export default fp(async function jwtAuthPlugin(app: FastifyInstance) {
 	const secret = process.env.JWT_SECRET;
@@ -15,11 +17,16 @@ export default fp(async function jwtAuthPlugin(app: FastifyInstance) {
 		},
 	});
 
-	app.decorate("jwtAuth", async (request: FastifyRequest, reply: FastifyReply) => {
+		app.decorate("jwtAuth", async (request: FastifyRequest, reply: FastifyReply) => {
 		try {
 			const payload = await request.jwtVerify();
-			// console.log(payload);
 			request.user = payload;
+			const userId = (request as any)?.user?.user_id;
+			const user: User | null = getUserByID(userId);
+			if (!user) {
+				reply.clearCookie('jwt', { path: '/' });
+				return reply.status(401).send({ status: "error", message: "Unauthorized" });
+			}
 		} catch {
 			return reply.status(401).send({ status: "error", message: "Unauthorized" });
 		}
