@@ -67,6 +67,8 @@ export const getWebsocketPresenceOpts = (app: FastifyInstance): RouteOptions => 
 		// Prefer `connection.socket` if present, else use `connection`.
 		const websocket: any = connection?.socket ?? connection;
 
+		presenceStore.addUserWebSocket(userId, websocket);
+
 		// Use ws event API: 'message' and 'close'
 		websocket.on('message', (data: any) => {
 			try {
@@ -75,7 +77,7 @@ export const getWebsocketPresenceOpts = (app: FastifyInstance): RouteOptions => 
 					return;
 				}
 				if (msg.type === 'ping') {
-					presenceStore.heartbeat(userId!);
+					presenceStore.heartbeat(userId);
 				}
 			} catch {
 				// ignore malformed JSON
@@ -84,7 +86,8 @@ export const getWebsocketPresenceOpts = (app: FastifyInstance): RouteOptions => 
 
 		websocket.on('close', () => {
 			try {
-				presenceStore.disconnect(userId!)
+				presenceStore.disconnect(userId)
+				presenceStore.removeUserWebSocket(userId, websocket)
 			} catch {
 			}
 		});

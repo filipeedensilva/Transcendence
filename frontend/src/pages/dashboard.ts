@@ -8,6 +8,7 @@ import { getMyFullProfile } from '@/api'
 import { loadMyAvatarInto } from '@/domain/avatar'
 import { stopUserPresence } from '@/presenceClient'
 import { confirmModal, infoModal } from '@/pages/userModals'
+import { dbgLog } from '@/domain/utils'
 
 
 export type DashboardDeps = {
@@ -249,7 +250,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
       return
     }
     const lobbyCreated = await createSocket(code, deps.user?.username, deps.user?.user_id, false);
-    console.log("Lobby created: ", lobbyCreated);
+    dbgLog("Lobby created: ", lobbyCreated);
     if (lobbyCreated === 'Successful') {
       notHost();
       activeLobby();

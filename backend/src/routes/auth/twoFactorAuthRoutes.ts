@@ -1,6 +1,6 @@
 import { FastifyInstance, FastifyReply, FastifyRequest, FastifyPluginCallback, RouteOptions } from 'fastify';
 import { getDb } from '../../db/db';
-import { jwtCookieOpts } from '../../domain/constants';
+import { jwtCookieOpts } from '../../plugins/jwtPlugin';
 
 interface TwoFAVerifyBody {
 	token?: string;

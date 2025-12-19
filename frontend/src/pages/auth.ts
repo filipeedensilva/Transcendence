@@ -1,9 +1,9 @@
 import { loginWithPassword, signupWithPassword, signupWithProvider, createGuest, getCurrentUser } from '../api'
-import { input, checkbox, button, divider, subtleAction } from '@/ui/form'
+import { input, button, divider, subtleAction } from '@/ui/form'
 import { messageKeyTranslator } from '@/i18n'
 import { validateEmail, validateUsername, validatePassword, validatePasswordMatch, validateAlias, USERNAME_FILTER, EMAIL_REGEX_STRICT } from '@/domain/validation_utils'
 import type { User } from '@/domain/types'
-import { extractUser } from '@/domain/utils'
+// import { dbgLog } from '@/domain/utils'
 import { infoModal } from '@/pages/userModals';
 
 export type View = 'login' | 'signup' | 'guest'
@@ -408,7 +408,7 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
 	const fromAuth = params.get("from");
 	const tempToken = params.get("token");
 	const requires2FA = params.get("2fa_required");
-	// console.log("🔍 LoginView OAuth params:", { fromAuth, requires2FA, tempToken });
+	// dbgLog("🔍 LoginView OAuth params:", { fromAuth, requires2FA, tempToken });
 
 	if ((fromAuth === "google" || fromAuth === "42") && requires2FA === "1" && tempToken) {
 		show2FAModal({ tempToken });
@@ -519,7 +519,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 		history.replaceState({ ...(history.state || {}), oauthSignup: fromUrl }, '', location.pathname)
 	}
 
-	// console.log(oauthParams);
+	// dbgLog(oauthParams);
 	const subtitle = oauthParams ? `Signing up with ${oauthParams.provider}` : undefined
 	const card: HTMLElement = AuthCard('Create Account', subtitle)
 	const formElement: HTMLFormElement = document.createElement('form')

@@ -1,9 +1,9 @@
 import { FastifyInstance, FastifyPluginCallback, FastifyReply, FastifyRequest, RouteOptions } from "fastify";
 import { FriendError, FriendRequest, Friends, UserFriendRequests } from "../../domain/interfaces";
-import { acceptFriendRequest, createFriendRequest, declineFriendRequest, deleteFriendship, getAllUserFriendRequests, getAllUserFriends } from "../../db/utilsFriends";
+import { acceptFriendRequest, createFriendRequest, declineFriendRequest, deleteFriendship, getAllUserFriendRequests, getAllUserFriends, getFriendRequestByID } from "../../db/utilsFriends";
 import { getUserByUsername } from "../../db/utilsUser";
 import { presenceStore } from "../../presence/onlineStatusStore";
-import { FriendErrorCodes } from "../../domain/constants";
+import { FriendErrorCodes, FriendshipUpdatedPayload } from "../../domain/constants";
 
 const getAllUserFriendRequestsOpts = (app: FastifyInstance): RouteOptions => ({
 	method: 'GET',
@@ -11,10 +11,8 @@ const getAllUserFriendRequestsOpts = (app: FastifyInstance): RouteOptions => ({
 	preHandler: [app.jwtAuth],
 	schema: { response: { 200: { $ref: 'AllUserFriendRequestsResponse#' } } },
 	handler: (req: FastifyRequest, reply: FastifyReply) => {
-		// console.log(req);
 		const userId = (req.user as { user_id: number }).user_id;
 		const requests: UserFriendRequests = getAllUserFriendRequests(userId);
-		// console.log(requests);
 		reply.send({ status: 'ok', data: requests});
 	}
 });
@@ -49,6 +47,8 @@ const sendFriendRequestOpts = (app: FastifyInstance): RouteOptions => ({
 					code: errorCode,
 				});
 			}
+			const payload: FriendshipUpdatedPayload = { type: 'friendship-updated' };
+			presenceStore.broadcast(receiver.user_id, payload);
 			const friendRequest: FriendRequest = createFriendRequest(sender_id, receiver.user_id);
 			return reply.code(201).send({ status: 'ok', data: friendRequest });
 		} catch (err: any) {
@@ -83,6 +83,15 @@ const acceptFriendRequestOpts = (app: FastifyInstance): RouteOptions => ({
 		try {
 			const { request_id } = req.params as { request_id: number };
 			const friends: Friends = acceptFriendRequest(request_id);
+
+			// Broadcast to the other user
+			const userId1 = friends.user_id_1;
+			const userId2 = friends.user_id_2;
+			const senderId = (req.user as { user_id: number }).user_id;
+			const otherUserId = senderId === userId1 ? userId2 : userId1;
+			const payload: FriendshipUpdatedPayload = { type: 'friendship-updated' };
+			presenceStore.broadcast(otherUserId, payload);
+
 			return reply.code(201).send({ status: 'ok', data: friends });
 		} catch (err: any) {
 			if (err instanceof FriendError) {
@@ -114,6 +123,18 @@ const declineFriendRequestOpts = (app: FastifyInstance): RouteOptions => ({
 	handler: (req: FastifyRequest, reply: FastifyReply) => {
 		try {
 			const { request_id } = req.params as { request_id: number };
+			const friendRequest: FriendRequest | null = getFriendRequestByID(request_id);
+			if (!friendRequest) {
+				return reply.code(400).send({ status: 'error', code: "missingRequest" });
+			}
+			// Broadcast to the other user
+			const userId1 = friendRequest.sender_id;
+			const userId2 = friendRequest.receiver_id;
+			const senderId = (req.user as { user_id: number }).user_id;
+			const otherUserId = senderId === userId1 ? userId2 : userId1;
+			const payload: FriendshipUpdatedPayload = { type: 'friendship-updated' };
+			presenceStore.broadcast(otherUserId, payload);
+
 			declineFriendRequest(request_id);
 			return reply.code(200).send({ status: 'ok' });
 		} catch (err: any) {
@@ -159,7 +180,6 @@ export const getAllUserFriendsOpts = (app: FastifyInstance): RouteOptions => ({
 			};
 		});
 
-		// console.log(allFriendsData);
 		return reply.send({ status: 'ok', data: allFriendsData });
 	}
 });
@@ -188,6 +208,10 @@ const deleteFriendshipOpts = (app: FastifyInstance): RouteOptions => ({
 			const { friend_id } = req.params as { friend_id: number };
 
 			deleteFriendship(userId, friend_id);
+
+			// Notify the other user
+			const payload: FriendshipUpdatedPayload = { type: 'friendship-updated' };
+			presenceStore.broadcast(friend_id, payload);
 
 			return reply.code(200).send({ status: 'ok' });
 		} catch (err: any) {

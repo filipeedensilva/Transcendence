@@ -1,7 +1,7 @@
 import { FastifyInstance, FastifyReply, FastifyRequest, FastifyPluginCallback } from 'fastify';
 import { getUserByEmail } from '../../db/utilsUser';
 import { User } from '../../domain/interfaces';
-import { jwtCookieOpts } from '../../domain/constants';
+import { jwtCookieOpts } from '../../plugins/jwtPlugin';
 
 export function publicOrigin(req: FastifyRequest) {
   const host  = String(req.headers['x-forwarded-host'] ?? req.headers.host ?? '').split(',')[0]!.trim();

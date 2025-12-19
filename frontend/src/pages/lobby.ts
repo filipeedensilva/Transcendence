@@ -4,6 +4,7 @@ import { Card, Section, segmented } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
 import { closeSocket, getLobbyPlayers, playerLeftWithButton, sendMessageToServer } from "@/pages/socket"; // Import the getter
 import { confirmModal } from '@/pages/userModals'
+import { dbgLog } from '@/domain/utils';
 
 export type LobbyPlayer = {
   id: string
@@ -142,7 +143,7 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
   // 3. Listen for future updates
   const onUpdate = (e: Event) => {
     const customEvent = e as CustomEvent;
-    console.log("Lobby UI received update:", customEvent.detail);
+    dbgLog("Lobby UI received update:", customEvent.detail);
     renderList(customEvent.detail);
   }
 

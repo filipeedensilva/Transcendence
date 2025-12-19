@@ -1,0 +1,94 @@
+Last updated: [14-12-2025]
+
+1) About the App
+
+Storage Room Showdown is a web application developed for the 42 project ft_transcendence by jqueijo- (João Sobral), feden-pe (Filipe Silva), mvalerio (Margarida Paulo), plashkar (Pouya Lashkari).
+By accessing or using the Service, you agree to these Terms and our Privacy Policy.
+
+2) Eligibility
+
+You must use the Service in compliance with applicable laws and these Terms. If you are under the age required to consent to online services in your country, you should not use the Service.
+
+3) Accounts and Authentication
+
+You are responsible for maintaining the confidentiality of your account and for all activity performed through it.
+
+The Service supports authentication methods including standard login and OAuth 2.0 (e.g., 42/Google).
+
+If you enable 2FA, you are responsible for keeping access to your authenticator app. If you lose access, you may lose access to your account.
+
+4) Acceptable Use
+
+You agree not to:
+
+Attempt to gain unauthorized access to any part of the Service, its infrastructure, or other users’ accounts.
+
+Use the Service to harass, threaten, or abuse other users, or to share illegal content.
+
+Exploit bugs, cheat, automate gameplay, or manipulate matchmaking/tournaments to gain an unfair advantage.
+
+Disrupt the Service (e.g., denial-of-service, spamming WebSockets, excessive automated requests).
+
+5) User Content and Conduct
+
+You are responsible for the content you provide.
+
+You must not upload content that is illegal, infringing, or abusive.
+
+We may remove content that violates these Terms.
+
+6) Real-time Gameplay and Remote Matches
+
+The Service includes real-time features (e.g., WebSockets) and supports remote players. You acknowledge that:
+
+Network conditions (latency, packet loss, disconnects) can affect gameplay.
+
+If a player disconnects from a match, the match is treated as a forfeit and the disconnected player loses 3–0.
+
+We are not responsible for match outcomes impacted by connectivity issues.
+
+7) Tournaments
+
+The Service provides tournaments for 2, 4, or 8 players. When a tournament starts, the Service automatically generates a single-elimination bracket.
+
+Players compete in matches until a final winner is determined.
+
+Each match is played until one player reaches 7 points.
+
+The winner advances to the next round and the loser is eliminated from the tournament.
+
+If a player disconnects or leaves a match, the match is treated as a forfeit and the disconnected player loses 3–0.
+
+8) Public API
+
+The Service provides a public API protected by an API key and subject to rate limiting.
+
+You must keep your API key confidential and not share it publicly.
+
+You must not attempt to bypass rate limits or abuse the API.
+
+We may take measures to protect the API if abuse is detected (for example, enforcing rate limits, rotating/resetting API keys, or temporarily disabling the API).
+
+Endpoints and behavior may change as part of ongoing development.
+
+9) Availability and Changes
+
+This Service is provided as an educational project and may be updated, modified, interrupted, or discontinued at any time. Features may change without notice.
+
+10) Data Persistence
+
+We do not currently provide in-app account deletion. Account data and match/tournament history are retained while the Service is running.
+
+Because this is an educational project, we may reset/wipe the database during redeployments or maintenance, which can remove accounts, match history, and other stored data.
+
+11) Disclaimer
+
+The Service is provided “as is” and “as available” without warranties of any kind to the maximum extent permitted by law.
+
+12) Limitation of Liability
+
+To the maximum extent permitted by law, we are not liable for indirect damages, loss of data, loss of access, or service interruptions, including issues caused by network connectivity.
+
+13) Contact
+
+For questions about these Terms, contact: feden-pe@student.42Lisboa.com

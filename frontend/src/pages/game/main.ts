@@ -1,5 +1,6 @@
 //In TypeScript, double and single quotes behave the same. The convention is mostly single quotes.
 
+import { dbgLog } from '@/domain/utils';
 import * as game from './init'
 import * as keyboard from './keyboard_events'
 import * as obj from './objects'
@@ -21,10 +22,10 @@ export function startMainLoop(leftScore: HTMLElement, rightScore: HTMLElement) {
 		} else if (wasResetting) {
 			obj.reset();
 			game.dimLights(false);
-			console.log("Scores:");
-			console.log("Left player - ", obj.leftPaddle.score);
-			console.log("Right player - ", obj.rightPaddle.score);
-			console.log();
+			dbgLog("Scores:");
+			dbgLog("Left player - ", obj.leftPaddle.score);
+			dbgLog("Right player - ", obj.rightPaddle.score);
+			dbgLog();
 			wasResetting = false;
 		}
 		if (keyboard.map["w"] || keyboard.map["W"]) {

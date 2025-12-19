@@ -8,3 +8,5 @@ export function extractUser(json: any): User | null {
   }
   return null
 }
+
+export const dbgLog = (...args: any[]) => { console.log('[frontend]', ...args); }

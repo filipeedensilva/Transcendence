@@ -3,7 +3,7 @@ import { input, button, iconButton } from '@/ui/form'
 import { BrandBox, wireBrandNavigation } from '@/ui/brand'
 import { getMyFullProfile, updateMyAlias, updateMyUsername, updateMyPassword } from '@/api'
 import { messageKeyTranslator } from '@/i18n'
-import { DEFAULT_AVATAR, User } from '@/domain/types'
+import { User } from '@/domain/types'
 import { createFriendsSection } from '@/pages/friends'
 import { prompt2FASetup } from '@/pages/auth'
 import { show2FAModal } from '@/pages/auth'
@@ -562,7 +562,6 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 
         const oppCell = document.createElement('div')
 		oppCell.textContent = m.opponent_username
-		
         const resultCell = document.createElement('div')
         resultCell.className = 'text-right'
         resultCell.textContent = `${m.result} ${m.score_for}-${m.score_against}`

@@ -1,3 +1,4 @@
+import { dbgLog } from "../../db/utils";
 import { updateMatchResult, updateMatchScore } from "../../db/utilsMatches";
 import { Lobby, Player } from "./lobby";
 import { WebSocket } from 'ws';
@@ -344,7 +345,7 @@ class Paddle {
 		else if (angle >= (-Math.PI) / 2 && angle <= (-Math.PI) / 4)
 			angle = -Math.PI / 4;
 
-		console.log("angle = ", Math.atan2(dy, dx))
+		dbgLog("angle = ", Math.atan2(dy, dx))
 		return angle;
 	}
 

@@ -2,13 +2,14 @@ import { FastifyInstance } from 'fastify';
 import { handleConnection, getLobby } from './lobby';
 // We import the type, but we won't strictly enforce it at runtime until we verify
 import * as Game from './gameObjects'
+import { dbgLog } from '../../db/utils';
 
 export const openGames: { [key: string]: Game.Game } = {}
 
 export function gameRoutes(app: FastifyInstance, _options: any, done: () => void) {
 	app.get('/ws/game', { websocket: true }, (connection: any, req: any) => {
 		//Socket opening and validation
-		console.log('Client connected to game room');
+		dbgLog('Client connected to game room');
 		let socket = connection.socket || connection;
 		let lobbyCode: string | undefined;
 		let username: string | undefined;
@@ -31,7 +32,7 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 
 		// Handle incoming messages
 		socket.on('message', (message: any) => {
-			console.log(`📩 Client says: ${message}`);
+			dbgLog(`📩 Client says: ${message}`);
 
 			try {
 				if (active === 'notConnected') {
@@ -76,8 +77,8 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 
 		// Handle disconnect
 		socket.on('close', () => {
-			console.log('👋 Client disconnected: ', username);
-			console.log('Client is host of lobby: ', getLobby(lobbyCode)?.isHost(username))
+			dbgLog('👋 Client disconnected: ', username);
+			dbgLog('Client is host of lobby: ', getLobby(lobbyCode)?.isHost(username))
 			clearInterval(pingInterval);
 			let lobby = getLobby(lobbyCode);
 			if ((active === 'isInWaitingLobby' || active === 'insideTournamentNotPlaying') && getLobby(lobbyCode)?.isHost(username)) {

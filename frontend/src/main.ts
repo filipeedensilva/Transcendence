@@ -17,6 +17,7 @@ import { startUserPresence, stopUserPresence } from '@/presenceClient'
 import { TournamentView } from './pages/tournamentBrackets'
 import { confirmModal, infoModal } from '@/pages/userModals';
 import { getTournamentStatus } from '@/pages/tournamentBrackets'; // or expose one
+import { dbgLog } from './domain/utils'
 
 export let maxScore = 0;
 export let difficulty = 0;
@@ -203,7 +204,7 @@ function render() {
       el = DashboardView({
         user: currentUser,
         onCreateLobby: (lobbyCode) => {
-          console.log('Entered Lobby ', lobbyCode)
+          dbgLog('Entered Lobby ', lobbyCode)
           sessionStorage.setItem('lobbyCode', lobbyCode);
           navigate('lobby')
         },
@@ -232,7 +233,7 @@ function render() {
         code: sessionStorage.getItem('lobbyCode') || undefined,
         meIsHost: isHost(), // or false for joiner
         onStart: ({ maxScore, difficulty }) => {
-          console.log('START', { maxScore, difficulty })
+          dbgLog('START', { maxScore, difficulty })
           navigate('game', `code=${codeFromUrl}`)
         },
         onLeave: () => {
@@ -272,11 +273,11 @@ function render() {
       break
 
 		case 'terms':
-			el = TermsView()
+			el = TermsView(currentUser)
 			break
 
 		case 'privacy':
-			el = PrivacyView()
+			el = PrivacyView(currentUser)
 			break
 
     default:
@@ -496,7 +497,7 @@ async function hydrateSession() {
         stopUserPresence();
         navigate('login');
       }
-      // console.log('[hydrateSession] exit:getCurrentUser-not-ok', { status: res.status, current });
+      // dbgLog('[hydrateSession] exit:getCurrentUser-not-ok', { status: res.status, current });
       return
     }
     const data = await res.json()
@@ -504,7 +505,7 @@ async function hydrateSession() {
     if (!user) {
       stopUserPresence();
       if (current !== 'login') navigate('login')
-      // console.log('[hydrateSession] exit:no-user-in-response', { current });
+      // dbgLog('[hydrateSession] exit:no-user-in-response', { current });
       return
     }
     currentUser = user
@@ -517,7 +518,7 @@ async function hydrateSession() {
     render()
   } catch {
     if (current !== 'login') navigate('login')
-    // console.log('[hydrateSession] exit:error-caught', { current })
+    // dbgLog('[hydrateSession] exit:error-caught', { current })
   }
 }
 

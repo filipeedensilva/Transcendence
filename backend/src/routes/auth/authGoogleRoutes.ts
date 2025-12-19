@@ -3,7 +3,7 @@ import { OAuth2Client } from 'google-auth-library';
 import { getUserByEmail } from '../../db/utilsUser';
 import { publicOrigin } from './auth42Routes';
 import { User } from '../../domain/interfaces';
-import { jwtCookieOpts } from '../../domain/constants';
+import { jwtCookieOpts } from '../../plugins/jwtPlugin';
 
 export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _opts, done) => {
 	app.get('/google', async (req: FastifyRequest, reply: FastifyReply) => {

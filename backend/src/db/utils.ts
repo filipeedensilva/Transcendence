@@ -6,33 +6,35 @@ import { createTournament, getTournamentByName, getAllTournaments, addUserToTour
 import { genSalt, hash } from "bcrypt-ts";
 import { acceptFriendRequest, createFriendRequest, getAllUserFriendRequests, getAllUserFriends } from './utilsFriends';
 
+export const dbgLog = (...args: any[]) => { console.log('[backend]', ...args); }
+
 export function testFriendsFlow(userA: number, userB: number) {
 	try {
-		console.log(`Creating friend request from ${userA} to ${userB}`);
+		dbgLog(`Creating friend request from ${userA} to ${userB}`);
 		const req = createFriendRequest(userA, userB);
-		console.log('Friend request created:', req);
+		dbgLog('Friend request created:', req);
 
-		console.log(`Getting all friend requests for user ${userA}`);
+		dbgLog(`Getting all friend requests for user ${userA}`);
 		const requestsA = getAllUserFriendRequests(userA);
-		console.log('User A sent:', requestsA.sent);
-		console.log('User A received:', requestsA.received);
+		dbgLog('User A sent:', requestsA.sent);
+		dbgLog('User A received:', requestsA.received);
 
-		console.log(`Getting all friend requests for user ${userB}`);
+		dbgLog(`Getting all friend requests for user ${userB}`);
 		const requestsB = getAllUserFriendRequests(userB);
-		console.log('User B sent:', requestsB.sent);
-		console.log('User B received:', requestsB.received);
+		dbgLog('User B sent:', requestsB.sent);
+		dbgLog('User B received:', requestsB.received);
 
-		console.log(`Accepting friend request ${req.request_id}`);
+		dbgLog(`Accepting friend request ${req.request_id}`);
 		const friendship = acceptFriendRequest(req.request_id);
-		console.log('Friendship created:', friendship);
+		dbgLog('Friendship created:', friendship);
 
-		console.log(`Getting all friends for user ${userA}`);
+		dbgLog(`Getting all friends for user ${userA}`);
 		const friendsA = getAllUserFriends(userA);
-		console.log('User A friends:', friendsA);
+		dbgLog('User A friends:', friendsA);
 
-		console.log(`Getting all friends for user ${userB}`);
+		dbgLog(`Getting all friends for user ${userB}`);
 		const friendsB = getAllUserFriends(userB);
-		console.log('User B friends:', friendsB);
+		dbgLog('User B friends:', friendsB);
 	} catch (err) {
 		console.error('Test error:', err);
 	}
@@ -40,7 +42,7 @@ export function testFriendsFlow(userA: number, userB: number) {
 
 export const seedUiTestData = async (): Promise<void> => {
 	const db = getDb();
-	console.log("=== Seeding UI test data (USER_TEST_UI_* + tournaments) ===");
+	dbgLog("=== Seeding UI test data (USER_TEST_UI_* + tournaments) ===");
 
 	const usernames = [
 		'USER_TEST_UI_0',
@@ -62,10 +64,10 @@ export const seedUiTestData = async (): Promise<void> => {
 			const salt = await genSalt(10);
 			const securePassword = await hash(plainPassword, salt);
 			existingUser = createUser(name, email, securePassword, 'password');
-			console.log("Created UI test user:", existingUser.username);
+			dbgLog("Created UI test user:", existingUser.username);
 		} catch (err) {
 			if (err instanceof UserCreationError) {
-			console.log(`[UserCreationError:${err.code}] ${name} -> ${err.message}`);
+			dbgLog(`[UserCreationError:${err.code}] ${name} -> ${err.message}`);
 			} else if (err instanceof Error) {
 			console.error(`Unexpected error creating UI test user ${name}:`, err.message);
 			} else {
@@ -151,7 +153,7 @@ export const seedUiTestData = async (): Promise<void> => {
 
 	// 2) Tournament A: 4-player tournament
 	const mainTournament = ensureTournamentByName("UI Test Tournament");
-	console.log(`Ensuring players in "${mainTournament.name}"`);
+	dbgLog(`Ensuring players in "${mainTournament.name}"`);
 
 	if (player0 === undefined || player1 === undefined
 		|| player2 === undefined || player3 === undefined) {
@@ -163,7 +165,7 @@ export const seedUiTestData = async (): Promise<void> => {
 	);
 
 	if (!hasMatchesForTournament(mainTournament.tournament_id)) {
-		console.log('Inserting matches for "UI Test Tournament"...');
+		dbgLog('Inserting matches for "UI Test Tournament"...');
 
 		// Round 1
 		insertMatch.run(
@@ -196,19 +198,19 @@ export const seedUiTestData = async (): Promise<void> => {
 		2,
 		);
 	} else {
-		console.log('Matches already exist for "UI Test Tournament", skipping.');
+		dbgLog('Matches already exist for "UI Test Tournament", skipping.');
 	}
 
 	// 3) Tournament B: duel between player0 and player1
 	const duelTournament = ensureTournamentByName("UI Mini Duel");
-	console.log(`Ensuring players in "${duelTournament.name}"`);
+	dbgLog(`Ensuring players in "${duelTournament.name}"`);
 
 	[player0, player1].forEach((player) =>
 		addPlayerSafely(duelTournament.tournament_id, player.user_id),
 	);
 
 	if (!hasMatchesForTournament(duelTournament.tournament_id)) {
-		console.log('Inserting match for "UI Mini Duel"...');
+		dbgLog('Inserting match for "UI Mini Duel"...');
 		// single match, let USER_TEST_UI_1 win
 		insertMatch.run(
 		duelTournament.tournament_id,
@@ -220,37 +222,37 @@ export const seedUiTestData = async (): Promise<void> => {
 		1,
 		);
 	} else {
-		console.log('Matches already exist for "UI Mini Duel", skipping.');
+		dbgLog('Matches already exist for "UI Mini Duel", skipping.');
 	}
 
-	console.log("=== UI test data seed complete ===");
+	dbgLog("=== UI test data seed complete ===");
 };
 
 
 
 export const testDatabase = async (): Promise<void> => {
 	const db = getDb();
-	console.log("=== DB TESTS ===");
+	dbgLog("=== DB TESTS ===");
 
-	console.log("db: ", db);
+	dbgLog("db: ", db);
 	const tournamentName = "Championship";
 	const userNames = ["Queijo", "Margarida", "Pouya", "Filipe", "Bob"];
 
 	// Create tournament
 	try {
 		const tournament = createTournament(tournamentName, 8);
-		console.log("Created tournament: ", tournament);
+		dbgLog("Created tournament: ", tournament);
 	} catch (err) {
-		console.log("Tournament already exists: ", tournamentName);
+		dbgLog("Tournament already exists: ", tournamentName);
 	}
 
 	// Create tournament 2
 	try {
 		const tournament = createTournament("Championship2", 4);
 		updateTournamentStatus(tournament.tournament_id, 'closed');
-		console.log("Created tournament: ", tournament);
+		dbgLog("Created tournament: ", tournament);
 	} catch (err) {
-		console.log(err);
+		dbgLog(err);
 	}
 
 	// Create users
@@ -264,10 +266,10 @@ export const testDatabase = async (): Promise<void> => {
 			const salt = await genSalt(saltRounds);
 			const securePassword = await hash(password, salt);
 			const user = createUser(name, email, securePassword, 'password');
-			console.log("Created user: ", user);
+			dbgLog("Created user: ", user);
 		} catch (err) {
 			if (err instanceof UserCreationError) {
-				console.log(`[UserCreationError:${err.code}] ${name} -> ${err.message}`);
+				dbgLog(`[UserCreationError:${err.code}] ${name} -> ${err.message}`);
 			} else if (err instanceof Error) {
 				console.error(`Unexpected error creating user ${name}:`, err.message);
 			} else {
@@ -280,18 +282,18 @@ export const testDatabase = async (): Promise<void> => {
 		createFriendRequest(4, 1);
 		createFriendRequest(1, 3);
 	} catch (err) {
-		console.log(err);
+		dbgLog(err);
 	}
 	testFriendsFlow(1, 2);
 	testFriendsFlow(2, 1);
 
 	// try {
 	// 	const testUser: User = createUser("F3K", "filipeedensilva@gmail.com", null, 'password');
-	// 	console.log(testUser);
+	// 	dbgLog(testUser);
 	// }
 	// catch (error) {
 	// 	if (error instanceof UserCreationError) {
-	// 		console.log(`[UserCreationError:${error.code}] F3K -> ${error.message}`);
+	// 		dbgLog(`[UserCreationError:${error.code}] F3K -> ${error.message}`);
 	// 	} else if (error instanceof Error) {
 	// 		console.error('Unexpected error creating user F3K:', error.message);
 	// 	} else {
@@ -301,11 +303,11 @@ export const testDatabase = async (): Promise<void> => {
 
 	// try {
 	// 	const testUser2: User = createUser("Queijoo", "jqueijo-@student.42lisboa.com", null, '42');
-	// 	console.log(testUser2);
+	// 	dbgLog(testUser2);
 	// }
 	// catch (error) {
 	// 	if (error instanceof UserCreationError) {
-	// 		console.log(`[UserCreationError:${error.code}] Queijoo -> ${error.message}`);
+	// 		dbgLog(`[UserCreationError:${error.code}] Queijoo -> ${error.message}`);
 	// 	} else if (error instanceof Error) {
 	// 		console.error('Unexpected error creating user Queijoo:', error.message);
 	// 	} else {
@@ -315,11 +317,11 @@ export const testDatabase = async (): Promise<void> => {
 
 	try {
 		const testUser3: User = createUser("jqueijo-", "joaoluisso@gmail.com", null, 'google');
-		console.log(testUser3);
+		dbgLog(testUser3);
 	}
 	catch (error) {
 		if (error instanceof UserCreationError) {
-			console.log(`[UserCreationError:${error.code}] Queijooo -> ${error.message}`);
+			dbgLog(`[UserCreationError:${error.code}] Queijooo -> ${error.message}`);
 		} else if (error instanceof Error) {
 			console.error('Unexpected error creating user Queijooo:', error.message);
 		} else {
@@ -329,11 +331,11 @@ export const testDatabase = async (): Promise<void> => {
 
 	// try {
 	// 	const testUser3: User = createUser("feden-pe", "feden-pe@student.42lisboa.com", null, '42');
-	// 	console.log(testUser3);
+	// 	dbgLog(testUser3);
 	// }
 	// catch (error) {
 	// 	if (error instanceof UserCreationError) {
-	// 		console.log(`[UserCreationError:${error.code}] Queijooo -> ${error.message}`);
+	// 		dbgLog(`[UserCreationError:${error.code}] Queijooo -> ${error.message}`);
 	// 	} else if (error instanceof Error) {
 	// 		console.error('Unexpected error creating user Queijooo:', error.message);
 	// 	} else {
@@ -344,16 +346,16 @@ export const testDatabase = async (): Promise<void> => {
 	// Add users to tournament
 	const tournament = getTournamentByName(tournamentName);
 	if (tournament) {
-		console.log(`Adding users to tournament ${tournamentName}...`);
+		dbgLog(`Adding users to tournament ${tournamentName}...`);
 		userNames.forEach(name => {
 			const user = getUserByUsername(name);
 			if (user) {
 				try {
 					addUserToTournament(tournament.tournament_id, user.user_id);
-					console.log(`  - Added ${name} to ${tournamentName}`);
+					dbgLog(`  - Added ${name} to ${tournamentName}`);
 				} catch (err) {
 					if (err instanceof Error) {
-						console.log(`  - Could not add ${name}: ${err.message}`);
+						dbgLog(`  - Could not add ${name}: ${err.message}`);
 					} else {
 						console.error(`  - Unknown error adding ${name} to ${tournamentName}:`, err);
 					}
@@ -364,16 +366,16 @@ export const testDatabase = async (): Promise<void> => {
 
 	// Print tournament with users
 	const tournamentByName = getTournamentByName(tournamentName);
-	console.log("\nTournament by name:", JSON.stringify(tournamentByName, null, 2));
+	dbgLog("\nTournament by name:", JSON.stringify(tournamentByName, null, 2));
 
 	const allTournaments = getAllTournaments();
-	console.log("\nAll tournaments:", JSON.stringify(allTournaments, null, 2));
+	dbgLog("\nAll tournaments:", JSON.stringify(allTournaments, null, 2));
 
 	const allUsers = getAllUsers();
-	console.log("\nAll Users:", JSON.stringify(allUsers, null, 2));
+	dbgLog("\nAll Users:", JSON.stringify(allUsers, null, 2));
 
 	// Seed specific UI test data for frontend (USER_TEST_UI_* etc)
 	await seedUiTestData();
 
-	console.log("================\n");
+	dbgLog("================\n");
 }

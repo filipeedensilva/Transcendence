@@ -1,7 +1,7 @@
 Last updated: [14-12-2025]
 
 1) Who we are
-Storage Room Showdown is a web application developed for the 42 project ft_transcendence by jqueijo (João Sobral), feden-pe (Filipe Silva), mvalerio (Margarida Paulo), plashkar (Pouya Lashkari).
+Storage Room Showdown is a web application developed for the 42 project ft_transcendence by jqueijo- (João Sobral), feden-pe (Filipe Silva), mvalerio (Margarida Paulo), plashkar (Pouya Lashkari).
 Contact: feden-pe@student.42Lisboa.com
 
 2) Data we collect and process

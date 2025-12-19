@@ -13,6 +13,7 @@ import {
 import type { FriendRequest, Friends } from '@/domain/types'
 import { messageKeyTranslator } from '@/i18n'
 import { infoModal } from '@/pages/userModals';
+import { dbgLog } from '@/domain/utils';
 
 
 function Card(): HTMLElement {
@@ -122,6 +123,7 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
     activate(friendsTabBtn, key === 'friends')
     activate(requestsTabBtn, key === 'requests')
     activate(searchTabBtn, key === 'search')
+    loadFriends()
   }
   friendsTabBtn.addEventListener('click', () => setActive('friends'))
   requestsTabBtn.addEventListener('click', () => setActive('requests'))
@@ -434,6 +436,14 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
   // init
   void loadFriends()
   setupAddFriend()
+
+  window.addEventListener('friendship-updated', loadFriends);
+
+  // Expose a cleanup method to remove the event listener
+  (friendsCard as any).cleanup = () => {
+    window.removeEventListener('friendship-updated', loadFriends);
+    dbgLog("removed event listener")
+  };
 
   return friendsCard
 }

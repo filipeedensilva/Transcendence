@@ -6,7 +6,7 @@ import { closeSocket, playerLeftWithButton, isHost } from '@/pages/socket';
 const goDashboard = async () => (await import('@/main')).navigate('dashboard');
 const goGuestDashboard = async () => (await import('@/main')).navigate('guestDashboard');
 
-export type BrandContext = 'dashboard' | 'user' | 'guestDashboard' | 'lobby' | 'game' | 'tournament' | 'localGame';
+export type BrandContext = 'dashboard' | 'user' | 'guestDashboard' | 'lobby' | 'game' | 'tournament' | 'localGame' | 'terms' | 'privacy';
 
 export function BrandBox(opts: { subtitle?: string } = {}): HTMLElement {
   const box = document.createElement('header');
