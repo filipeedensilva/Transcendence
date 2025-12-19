@@ -1,0 +1,60 @@
+Last updated: [14-12-2025]
+
+1) Who we are
+Storage Room Showdown is a web application developed for the 42 project ft_transcendence by jqueijo (João Sobral), feden-pe (Filipe Silva), mvalerio (Margarida Paulo), plashkar (Pouya Lashkari).
+Contact: feden-pe@student.42Lisboa.com
+
+2) Data we collect and process
+We may collect, process and (where applicable) store:
+
+Account data: username, email, password hash, profile settings.
+
+OAuth data: OAuth provider identifier (e.g., 42/Google user id), and basic profile fields returned by the provider that we choose to store (e.g., email, display name).
+
+2FA data: 2FA enabled status, and 2FA secret.
+
+Profile & social data: avatar, alias, friends list.
+
+Gameplay & tournament data: match history, scores, opponents, tournament registrations and results.
+
+Technical data (when logging is enabled): IP address, user-agent, login attempts, timestamps, server logs.
+
+Public API data: API key identifier, usage logs, rate-limit counters, endpoint access logs.
+
+3) Why we use your data
+We process data to:
+
+Provide authentication, profiles, gameplay, tournaments, and real-time features.
+
+Protect the service from abuse and security incidents (e.g., rate limiting).
+
+Provide support and fix bugs.
+
+4) Cookies / local storage
+We use cookies or similar storage for:
+
+Keeping you logged in (session/auth cookie).
+
+Security (CSRF protection and authentication cookies/JWT used to keep you logged in).
+
+Saving UI preferences such as language and RTL setting.
+
+5) Sharing
+We may share data only with:
+
+Service providers needed to run the app (hosting/infrastructure).
+
+OAuth providers (42/Google) as part of login(only the data required for authentication).
+We do not sell personal data.
+
+6) Retention
+
+Account/profile data: We do not currently support account deletion. Account and profile data are retained while the service is running. For this educational project, databases may be reset or wiped periodically.
+
+Match/tournament history: Retained indefinitely until a database reset; no per-match deletion is available.
+
+7) Security
+We use HTTPS, password hashing, access controls and rate limiting. Logging may be enabled during development for debugging and is minimized/disabled in production. We restrict access to secrets (OAuth credentials, API keys, 2FA secrets).
+
+8) Your rights / requests
+You can access and update (correct) your personal data through the in-app profile/settings pages. We do not currently provide in-app data export or account deletion. Match/tournament history is not editable. If you are in the EU/EEA, you may also have the right to lodge a complaint with your data protection authority.

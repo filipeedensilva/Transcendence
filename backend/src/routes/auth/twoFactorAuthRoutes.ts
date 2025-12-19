@@ -1,5 +1,6 @@
 import { FastifyInstance, FastifyReply, FastifyRequest, FastifyPluginCallback, RouteOptions } from 'fastify';
 import { getDb } from '../../db/db';
+import { jwtCookieOpts } from '../../domain/constants';
 
 interface TwoFAVerifyBody {
 	token?: string;
@@ -136,15 +137,7 @@ export const verify2FAOpts = (app: FastifyInstance): RouteOptions => ({
 		);
 
 		// Set cookie (secure only in production)
-		return reply
-			.setCookie("jwt", jwtToken, {
-				path: "/",
-				httpOnly: true,
-				secure: process.env.NODE_ENV === "production",
-				sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-				maxAge: 24 * 60 * 60, // 1 day in seconds
-			})
-			.send({ status: "ok", jwt: jwtToken });
+		return reply.setCookie("jwt", jwtToken, jwtCookieOpts).send({ status: "ok", jwt: jwtToken });
 	},
 });
 
@@ -222,34 +215,7 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 				.prepare("UPDATE users SET twoFAEnabled = 0, twoFASecret = NULL WHERE user_id = ?")
 				.run(user_id);
 
-			const row = getDb()
-				.prepare("SELECT username, alias, email, loginType FROM users WHERE user_id = ?")
-				.get(user_id) as { username: string, alias: string | null, email: string, loginType: string } | undefined;
-
-			if (!row)
-				return reply.code(500).send({ status: 'error', message: 'Internal error' });
-
-			const jwtToken = app.jwt.sign(
-				{
-					user_id: user_id,
-					username: row.username,
-					alias: row.alias,
-					email: row.email,
-					loginType: row.loginType,
-					twoFAEnabled: false
-				},
-				{ expiresIn: '1d' }
-			);
-
-			return reply
-				.setCookie("jwt", jwtToken, {
-					path: "/",
-					httpOnly: true,
-					secure: true,
-					sameSite: "none",
-					maxAge: 60 * 60,
-				})
-				.send({ status: 'ok', message: '2FA disabled' });
+			return reply.send({ status: 'ok', message: '2FA disabled' });
 		},
 	});
 	done();

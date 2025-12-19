@@ -1,6 +1,7 @@
 import { FastifyInstance, FastifyReply, FastifyRequest, FastifyPluginCallback } from 'fastify';
 import { getUserByEmail } from '../../db/utilsUser';
 import { User } from '../../domain/interfaces';
+import { jwtCookieOpts } from '../../domain/constants';
 
 export function publicOrigin(req: FastifyRequest) {
   const host  = String(req.headers['x-forwarded-host'] ?? req.headers.host ?? '').split(',')[0]!.trim();
@@ -89,17 +90,9 @@ export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, 
 						loginType: user.loginType,
 						twoFAEnabled: user.twoFAEnabled
 					},
-					{ expiresIn: '1h' }
+					{ expiresIn: '1d' }
 				);
-				return reply
-					.setCookie('jwt', jwtToken, {
-						path: '/',
-						httpOnly: true,
-						secure: true,
-						sameSite: 'strict',
-						maxAge: 60 * 60,
-					})
-					.redirect(`${origin}/dashboard`);
+				return reply.setCookie('jwt', jwtToken, jwtCookieOpts).redirect(`${origin}/dashboard`);
 			} catch (error) {
 				req.server.log.error(error);
 				return reply.status(500).send({ status: 'error', message: '42 OAuth callback failed' });
