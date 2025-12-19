@@ -66,6 +66,7 @@ const getCurrentUserOpts = (app: FastifyInstance): RouteOptions => ({
 
 		const user = getUserByID(Number(userId));
 		if (!user) {
+			reply.clearCookie('jwt', { path: '/' });
 			return reply.code(404).send({ status: 'error', message: 'User not found' });
 		}
 		return reply.send({ status: 'ok', user });
@@ -453,6 +454,7 @@ const updateMyPasswordOpts = (app: FastifyInstance): RouteOptions => ({
 			},
 			400: { $ref: 'ErrorResponse#' },
 			401: { $ref: 'ErrorResponse#' },
+			403: { $ref: 'ErrorResponse#' },
 			500: { $ref: 'ErrorResponse#' },
 		},
 	},
@@ -463,6 +465,9 @@ const updateMyPasswordOpts = (app: FastifyInstance): RouteOptions => ({
 		const user: User | null = getUserByID(userId);
 		if (!user) {
 			return reply.code(404).send({ status: 'error', message: 'User not found' });
+		}
+		if (!user.password || user.loginType !== 'password') {
+			return reply.code(401).send({ status: 'error', message: 'User does not have password account' });
 		}
 		if (user.twoFAEnabled) {
 			const actionToken = req.headers["x-action-token"];
@@ -593,6 +598,47 @@ const getUserAvatarOpts = (app: FastifyInstance): RouteOptions => ({
 	},
 });
 
+const getUserAvatarByIdOpts = (app: FastifyInstance): RouteOptions => ({
+	method: 'GET',
+	url: '/users/:userId/avatar',
+	preHandler: [app.jwtAuth],
+	schema: {
+		response: {
+			200: { $ref: 'UserResponse#' },
+			400: { $ref: 'ErrorResponse#' },
+			404: { $ref: 'ErrorResponse#' },
+			500: { $ref: 'ErrorResponse#' },
+		},
+	},
+	handler: async (req: FastifyRequest, reply: FastifyReply) => {
+		const { userId } = (req.params as any);
+		const id = Number(userId);
+		if (!Number.isFinite(id)) {
+			return reply.code(400).send({ status: 'error', message: 'Invalid userId' });
+		}
+
+		try {
+			const avatarDir = path.join(__dirname, '../../../sqlite/avatars');
+			const filepath = path.join(avatarDir, `${id}.webp`);
+
+			try {
+				await fs.access(filepath);
+				const stream = require('fs').createReadStream(filepath);
+				return reply
+				.type('image/webp')
+				.header('Cache-Control', 'no-cache')
+				.send(stream);
+			} catch {
+				return reply.code(404).send({ status: 'error', message: 'Avatar not found' });
+			}
+		} catch (error) {
+			req.log.error({ err: error }, 'Failed to serve avatar');
+			return reply.code(500).send({ status: 'error', message: 'Failed to load avatar' });
+		}
+	},
+});
+
+
 const deleteMyAvatarOpts = (app: FastifyInstance): RouteOptions => ({
 	method: 'DELETE',
 	url: '/users/me/avatar',
@@ -654,6 +700,7 @@ export const usersRoutes: FastifyPluginCallback = (app: FastifyInstance, _option
 	app.route(updateMyPasswordOpts(app));
 	app.route(updateMyAvatarOpts(app));
 	app.route(getUserAvatarOpts(app));
+	app.route(getUserAvatarByIdOpts(app));
 	app.route(deleteMyAvatarOpts(app));
 
 	done();

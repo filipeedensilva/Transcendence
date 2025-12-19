@@ -100,9 +100,10 @@ const getTournamentMatchesByRoundOpts = (app: FastifyInstance): RouteOptions => 
 	}
 });
 
-const tournamentRegisterOpts: RouteOptions = {
+const tournamentRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 	method: 'POST',
 	url: '/tournaments/register',
+	preHandler: [app.jwtAuth],
 	schema: {
 		body: {
 			type: 'object',
@@ -141,7 +142,7 @@ const tournamentRegisterOpts: RouteOptions = {
 			return reply.code(500).send({ status: 'error', message: 'internal error' });
 		}
 	}
-}
+})
 
 export const tournamentRoutes: FastifyPluginCallback = (app: FastifyInstance, _options, done) => {
 
@@ -158,7 +159,7 @@ export const tournamentRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 	app.route(getTournamentMatchesByRoundOpts(app));
 
 	// Create tournament
-	app.route(tournamentRegisterOpts);
+	app.route(tournamentRegisterOpts(app));
 
 	done();
 }

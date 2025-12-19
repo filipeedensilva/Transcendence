@@ -176,7 +176,7 @@ export const getAllTournaments = (): Tournament[] => {
 export const getTournamentUsers = (tournamentId: number): User[] => {
 	const db = getDb();
 	const query = db.prepare(`
-		SELECT u.user_id, u.username, u.email, u.loginType, u.twoFAEnabled, u.created_at
+		SELECT u.user_id, u.username, u.alias, u.email, u.loginType, u.twoFAEnabled, u.created_at
 		FROM tournament_players tp
 		INNER JOIN users u ON u.user_id = tp.player_id
 		WHERE tp.tournament_id = ?

@@ -8,12 +8,25 @@ export const userSchema = {
 		username: { type: 'string' },
 		alias: { type: 'string' },
 		email: { type: 'string' },
-		password: { type: 'string' },
 		loginType: { type: 'string', enum: LOGIN_TYPES },
 		twoFAEnabled: { type: 'boolean' },
 		created_at: { type: 'string' }
 	},
 	required: ['user_id', 'username', 'email', 'loginType'],
+	additionalProperties: false
+};
+
+export const publicApiUserSchema = {
+	$id: 'PublicApiUser',
+	type: 'object',
+	properties: {
+		user_id: { type: 'integer' },
+		username: { type: 'string' },
+		alias: { type: 'string' },
+		email: { type: 'string' },
+		created_at: { type: 'string' }
+	},
+	required: ['user_id', 'username', 'email'],
 	additionalProperties: false
 };
 
@@ -23,6 +36,17 @@ export const getUserResponse = {
 	properties: {
 		status: { type: 'string' },
 		data: { $ref: 'User#' }
+	},
+	required: ['status', 'data'],
+	additionalProperties: false
+}
+
+export const getPublicApiUserResponse = {
+	$id: 'PublicApiUserResponse',
+	type: 'object',
+	properties: {
+		status: { type: 'string' },
+		data: { $ref: 'PublicApiUser#' }
 	},
 	required: ['status', 'data'],
 	additionalProperties: false
@@ -47,6 +71,20 @@ export const getAllUsersResponse = {
 		data: {
 			type: 'array',
 			items: { $ref: 'User#' }
+		}
+	},
+	required: ['status', 'data'],
+	additionalProperties: false
+}
+
+export const getAllUsersPublicApiResponse = {
+	$id: 'AllUsersPublicApiResponse',
+	type: 'object',
+	properties: {
+		status: { type: 'string' },
+		data: {
+			type: 'array',
+			items: { $ref: 'PublicApiUser#' }
 		}
 	},
 	required: ['status', 'data'],

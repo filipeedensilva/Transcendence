@@ -28,7 +28,7 @@ export function tournamentRunning(): boolean {
     return tournamentIsRunning
 }
 
-let lobbyState: { players: { username: string; isHost: boolean }[] } = {
+let lobbyState: { players: { username: string; userId: number; isHost: boolean }[] } = {
     players: []
 };
 
@@ -37,7 +37,7 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
     return new Promise((resolve) => {
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         const host = window.location.host;
-        const socketURL = `${protocol}//${host}/api/ws/game?id=${lobbyCode}`;
+        const socketURL = `${protocol}//${host}/ws/game?id=${lobbyCode}`;
         let success = 'Error';
 
         // Reset state on new connection

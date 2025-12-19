@@ -1,8 +1,9 @@
-import { button, iconButton, input } from '@/ui/form'
+import { button, iconButton } from '@/ui/form'
 import { BrandBox , wireBrandNavigation} from '@/ui/brand'
 import { Card, Section, segmented } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
 import { closeSocket, getLobbyPlayers, playerLeftWithButton, sendMessageToServer } from "@/pages/socket"; // Import the getter
+import { confirmModal } from '@/pages/userModals'
 
 export type LobbyPlayer = {
   id: string
@@ -26,8 +27,9 @@ function PlayerRow(player: LobbyPlayer): HTMLElement {
 
   const avatarImg = document.createElement('img')
   avatarImg.className = 'size-9 rounded-full object-cover ring-1 ring-white/10'
-  // Generate a consistent avatar based on the name
-  avatarImg.src = player.avatarUrl ?? 'https://api.dicebear.com/9.x/shapes/svg?seed=' + encodeURIComponent(player.name)
+  const fallback = 'https://api.dicebear.com/9.x/pixel-art/svg?seed=' + encodeURIComponent(player.id);
+  avatarImg.src = player.avatarUrl ?? fallback;
+  avatarImg.onerror = () => { avatarImg.src = fallback; };
   avatarImg.alt = `${player.name} avatar`
 
   const nameEl = document.createElement('div')
@@ -84,14 +86,22 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
 
   const leaveBtn = button(messageKeyTranslator('LOBBY_LEAVE'), 'ghost')
   leaveBtn.classList.add('border-red-500/50', 'text-red-300', 'hover:bg-red-500/10')
-  leaveBtn.addEventListener('click', async() => {
-    const confirmed = deps.meIsHost ? confirm(messageKeyTranslator('LOBBY_ALERT_DESTROY')) : confirm(messageKeyTranslator('LOBBY_ALERT_LEAVE'));
-    if (confirmed){
-      playerLeftWithButton();
-      closeSocket();
-      deps.onLeave?.()
-    }
-  })
+  leaveBtn.addEventListener('click', async () => {
+    const confirmed = await confirmModal({
+      title: deps.meIsHost
+        ? messageKeyTranslator('LOBBY_ALERT_DESTROY')
+        : messageKeyTranslator('LOBBY_ALERT_LEAVE'),
+      confirmLabel: messageKeyTranslator('COMMON_CONFIRM'),
+      cancelLabel: messageKeyTranslator('COMMON_CANCEL'),
+      tone: deps.meIsHost ? 'danger' : 'default',
+    });
+
+    if (!confirmed) return;
+
+    playerLeftWithButton();
+    closeSocket();
+    deps.onLeave?.();
+  });
 
   actionGroup.append(copyBtn, leaveBtn)
   headerCard.append(headerLeft, actionGroup)
@@ -107,17 +117,20 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
 
   // --- RENDER LOGIC ---
 
-  const renderList = (list: {username: string; isHost: boolean}[]) => {
+  const renderList = (list: {username: string; userId: number; alias?: string | null; isHost: boolean}[]) => {
     playersListEl.innerHTML = ''; // clear
     if (list.length === 0) {
         playersListEl.textContent = 'Waiting for players...';
         return;
     }
     list.forEach(p => {
+		const displayName = p.alias ? `${p.alias} (${p.username})` : p.username;
+
         const uiPlayer: LobbyPlayer = {
-            id: p.username,
-            name: p.username,
-            isHost: p.isHost
+          id: p.username,
+          name: displayName,
+          isHost: p.isHost,
+          avatarUrl: `/api/users/${p.userId}/avatar`,
         }
         playersListEl.appendChild(PlayerRow(uiPlayer));
     })
