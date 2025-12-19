@@ -9,6 +9,8 @@ import { LobbyView } from '@/pages/lobby'
 import { GuestDashboardView } from '@/pages/guestDashboard'
 import type { User } from '@/domain/types'
 import { AppFooter } from '@/ui/app_footer'
+import { TermsView } from '@/pages/legal/terms'
+import { PrivacyView } from '@/pages/legal/privacy'
 import { closeSocket, isSocketOpen, isHost, playerLeftWithButton, notHost } from './pages/socket'
 import { messageKeyTranslator } from './i18n'
 import { startUserPresence, stopUserPresence } from '@/presenceClient'
@@ -26,7 +28,7 @@ let codeFromUrl: string | null;
 const root = document.getElementById('app') as HTMLDivElement
 
 // ---------------- Router types ----------------
-type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'guestDashboard' | 'me' | 'game' | 'lobby' | 'tournamentBrackets' | 'localGame'
+type AppView = 'login' | 'signup' | 'guest' | 'dashboard' | 'guestDashboard' | 'me' | 'game' | 'lobby' | 'tournamentBrackets' | 'localGame' | 'terms' | 'privacy'
 
 const routes: Record<AppView, string> = {
   login: '/login',
@@ -38,7 +40,9 @@ const routes: Record<AppView, string> = {
   game: '/game',
   lobby: '/lobby',
   tournamentBrackets: '/tournamentBrackets',
-  localGame: '/localGame'
+  localGame: '/localGame',
+	terms: '/terms',
+	privacy: '/privacy'
 }
 
 /**
@@ -107,6 +111,23 @@ const container = document.createElement('div')
 container.className = 'min-h-screen flex flex-col text-slate-100 font-sans'
 root.replaceChildren(container)
 
+// ---------------- Clear Draft ----------------
+const SIGNUP_DRAFT_KEY = 'signupDraft_v1'
+
+function clearDraft() {
+  sessionStorage.removeItem(SIGNUP_DRAFT_KEY)
+}
+
+// ---------------- Save Draft ----------------
+function saveDraft() {
+	if (current !== 'signup') return
+
+	const username = (document.querySelector('#username') as HTMLInputElement | null)?.value ?? ''
+	const email = (document.querySelector('#email2') as HTMLInputElement | null)?.value ?? ''
+	const agree = (document.querySelector('#agree') as HTMLInputElement | null)?.checked ?? false
+
+	sessionStorage.setItem(SIGNUP_DRAFT_KEY, JSON.stringify({ username, email, agree }))
+}
 
 // ---------------- Render ----------------
 function render() {
@@ -177,7 +198,6 @@ function render() {
       })
       break
     }
-
 
     case 'dashboard':
       el = DashboardView({
@@ -251,6 +271,14 @@ function render() {
       })
       break
 
+		case 'terms':
+			el = TermsView()
+			break
+
+		case 'privacy':
+			el = PrivacyView()
+			break
+
     default:
       el = LoginView({
         onNavigate: (v: AuthView) => navigate(v),
@@ -267,10 +295,12 @@ function render() {
   main.className = 'flex-1 grid place-items-center w-full'
   main.appendChild(el)
 
+
   // Global footer with language switcher, stuck to bottom
   const footer = AppFooter({
     onLocaleChange: () => {
       // re-render current view in the new language
+			saveDraft()
       render()
     },
   })
@@ -285,6 +315,9 @@ const sensitiveViews = new Set<AppView>(['lobby', 'game', 'localGame', 'tourname
 export function navigate(to: AppView, queryParams?: string, opts?: { replace?: boolean }) {
   if (to === current && !queryParams) return;
 
+	if (current === 'signup' && (to === 'terms' || to === 'privacy')) saveDraft();
+	if (to === 'login') clearDraft();
+
   const leaveSensitive = sensitiveViews.has(current) && current !== to;
   const replace = opts?.replace ?? leaveSensitive;
 
@@ -294,8 +327,10 @@ export function navigate(to: AppView, queryParams?: string, opts?: { replace?: b
   let url = pathFor(to);
   if (queryParams) url += `?${queryParams}`;
 
-  if (replace) history.replaceState({ view: to }, '', url);
-  else history.pushState({ view: to }, '', url);
+	const nextState = { ...(history.state || {}), view: to }
+
+  if (replace) history.replaceState(nextState, '', url);
+  else history.pushState(nextState, '', url);
 
   render();
   hydrateSession();
@@ -322,7 +357,7 @@ export function navigate(to: AppView, queryParams?: string, opts?: { replace?: b
 const want = pathFor(current)
 const here = normPath(location.pathname)
 const targetUrl = here === want ? `${want}${location.search}` : want
-history.replaceState({ view: current }, '', targetUrl)
+history.replaceState({ ...(history.state || {}), view: current }, '', targetUrl)
 
 type BeforeLeaveResult = 'allow' | 'block';
 type BeforeLeaveFn = (next: AppView) => Promise<BeforeLeaveResult>;
@@ -397,6 +432,8 @@ const beforeLeave: Partial<Record<AppView, BeforeLeaveFn>> = {
 // Back/forward
 window.addEventListener('popstate', async (e) => { // Mark as async to allow fetch
   const next = (e.state?.view as AppView | undefined) ?? viewFromPathname(location.pathname) ?? 'login'
+	if (next === 'login') clearDraft()
+
   if (next === current) return
 
   if (!sensitiveViews.has(current) && sensitiveViews.has(next)) {
@@ -433,12 +470,14 @@ document.addEventListener('click', (e) => {
 // Prevent accidental form navigations (since we’re SPA)
 window.addEventListener('submit', (e) => e.preventDefault())
 
+if (location.pathname === '/login') clearDraft()
+
 // First paint then attempt session hydration (handles direct /dashboard after OAuth redirect)
 render()
 await hydrateSession()
 
 function isProtectedView(v: AppView): boolean {
-  return !['login', 'signup', 'guest', 'guestDashboard', 'localGame'].includes(v);
+  return !['login', 'signup', 'guest', 'guestDashboard', 'localGame', 'terms', 'privacy'].includes(v);
 }
 
 async function hydrateSession() {

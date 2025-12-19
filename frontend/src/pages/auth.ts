@@ -293,55 +293,53 @@ export function show2FAModal({
 
 	cancelBtn.addEventListener('click', () => {
 		close();
-});
-
-verifyBtn.addEventListener('click', async () => {
-	const token = codeInput.value.replace(/\D/g, '');
-
-	if (token.length !== 6) {
-		await infoModal({ title: messageKeyTranslator('MODAL_2FA_INVALID_CODE'), tone: 'danger' });
-		return;
-	}
-
-	verifyBtn.disabled = true;
-	verifyBtn.textContent = messageKeyTranslator('MODAL_2FA_VERIFYING');
-
-	const res = await fetch('/auth/2fa/verify', {
-		method: 'POST',
-		credentials: 'include',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({
-			token,
-			tempToken,
-			action: !!onVerified
-		}),
 	});
 
-	const data = await res.json();
+	verifyBtn.addEventListener('click', async () => {
+		const token = codeInput.value.replace(/\D/g, '');
 
-	if (!res.ok) {
-		verifyBtn.disabled = false;
-		verifyBtn.textContent = messageKeyTranslator('MODAL_2FA_VERIFY');
-		await infoModal({ title: messageKeyTranslator('MODAL_2FA_GENERIC_ERROR'), tone: 'danger' });
-		return;
-	}
+		if (token.length !== 6) {
+			await infoModal({ title: messageKeyTranslator('MODAL_2FA_INVALID_CODE'), tone: 'danger' });
+			return;
+		}
 
-	close();
+		verifyBtn.disabled = true;
+		verifyBtn.textContent = messageKeyTranslator('MODAL_2FA_VERIFYING');
 
-	// Login flow
-	if (!onVerified) {
-		window.location.href = '/dashboard';
-		return;
-	}
+		const res = await fetch('/auth/2fa/verify', {
+			method: 'POST',
+			credentials: 'include',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				token,
+				tempToken,
+				action: !!onVerified
+			}),
+		});
 
-	// Restricted actions flow (disable 2FA, delete account, etc.)
-	onVerified(data.actionToken || null);
-});
+		const data = await res.json();
+
+		if (!res.ok) {
+			verifyBtn.disabled = false;
+			verifyBtn.textContent = messageKeyTranslator('MODAL_2FA_VERIFY');
+			await infoModal({ title: messageKeyTranslator('MODAL_2FA_GENERIC_ERROR'), tone: 'danger' });
+			return;
+		}
+
+		close();
+
+		// Login flow
+		if (!onVerified) {
+			window.location.href = '/dashboard';
+			return;
+		}
+
+		// Restricted actions flow (disable 2FA, delete account, etc.)
+		onVerified(data.actionToken || null);
+	});
 }
 
-
-
-	export function AuthCard(title: string, subtitle?: string): HTMLElement {
+export function AuthCard(title: string, subtitle?: string): HTMLElement {
 	const card = document.createElement('section')
 	// use the themed "card" utility from index.css
 	card.className = 'mx-auto w-[min(92vw,420px)] card p-6 space-y-5'
@@ -417,60 +415,60 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
 		history.replaceState({}, '', '/login'); // Clean URL
 	}
 
-			async function handleLogin() {
-				const emailVal = emailInputElement?.value?.trim() ?? ''
-				const pass = (passwordWrap.querySelector('input') as HTMLInputElement)?.value ?? ''
+	async function handleLogin() {
+		const emailVal = emailInputElement?.value?.trim() ?? ''
+		const pass = (passwordWrap.querySelector('input') as HTMLInputElement)?.value ?? ''
 
-				const emailErr = validateEmail(emailVal)
-				if (emailErr) { flash(emailNotice, emailErr); return }
-				const pwErr = validatePassword(pass)
-				if (pwErr) { flash(pwNotice, pwErr); return }
+		const emailErr = validateEmail(emailVal)
+		if (emailErr) { flash(emailNotice, emailErr); return }
+		const pwErr = validatePassword(pass)
+		if (pwErr) { flash(pwNotice, pwErr); return }
 
-				signIn.disabled = true
-				const originalText = signIn.textContent
-				signIn.textContent = messageKeyTranslator('AUTH_SIGN_IN_WORKING')
+		signIn.disabled = true
+		const originalText = signIn.textContent
+		signIn.textContent = messageKeyTranslator('AUTH_SIGN_IN_WORKING')
 
+		try {
+			const res = await loginWithPassword(emailVal, pass)
+			if (!res.ok) {
+				let msg = messageKeyTranslator('LOGIN_FAILED')
 				try {
-					const res = await loginWithPassword(emailVal, pass)
-					if (!res.ok) {
-						let msg = messageKeyTranslator('LOGIN_FAILED')
-						try {
-							const body = await res.json()
-							if (body && typeof body.message === 'string') msg = body.message
-						} catch {/* ignore */}
-						flash(pwNotice, msg)
-						return
-					}
-					const body = await res.json();
-					if (body.status === "2fa_required" && body.tempToken) {
-						show2FAModal({ tempToken: body.tempToken });
-						return ;
-					}
-					// Success path: backend returns { jwt }; use it to hydrate via /auth/me.
-					const jwt: string | null = typeof body?.jwt === 'string' ? body.jwt : null;
-					const meRes = await getCurrentUser(jwt || undefined)
-					if (!meRes.ok) { flash(pwNotice, messageKeyTranslator('LOGIN_FAILED')); return }
-					const meJson = await meRes.json()
-					const user: User | null = (meJson?.user as User | undefined) ?? null
-					if (!user) { flash(pwNotice, messageKeyTranslator('LOGIN_FAILED')); return }
-					// onAuthenticated(user)
-					if (user.twoFAEnabled) {
-						show2FAModal({ tempToken: body.tempToken });
-					}
-					else
-					onAuthenticated(user);
-				} catch (err) {
-					console.error(err)
-					flash(pwNotice, messageKeyTranslator('NETWORK_ERROR'))
-				} finally {
-					signIn.disabled = false
-					signIn.textContent = originalText
-				}
+					const body = await res.json()
+					if (body && typeof body.message === 'string') msg = body.message
+				} catch {/* ignore */}
+				flash(pwNotice, msg)
+				return
 			}
+			const body = await res.json();
+			if (body.status === "2fa_required" && body.tempToken) {
+				show2FAModal({ tempToken: body.tempToken });
+				return ;
+			}
+			// Success path: backend returns { jwt }; use it to hydrate via /auth/me.
+			const jwt: string | null = typeof body?.jwt === 'string' ? body.jwt : null;
+			const meRes = await getCurrentUser(jwt || undefined)
+			if (!meRes.ok) { flash(pwNotice, messageKeyTranslator('LOGIN_FAILED')); return }
+			const meJson = await meRes.json()
+			const user: User | null = (meJson?.user as User | undefined) ?? null
+			if (!user) { flash(pwNotice, messageKeyTranslator('LOGIN_FAILED')); return }
+			// onAuthenticated(user)
+			if (user.twoFAEnabled) {
+				show2FAModal({ tempToken: body.tempToken });
+			}
+			else
+			onAuthenticated(user);
+		} catch (err) {
+			console.error(err)
+			flash(pwNotice, messageKeyTranslator('NETWORK_ERROR'))
+		} finally {
+			signIn.disabled = false
+			signIn.textContent = originalText
+		}
+	}
 
-			// Form handles Enter implicitly
+	// Form handles Enter implicitly
 
-			const or = divider(messageKeyTranslator('AUTH_OAUTH_DIVIDER'))
+	const or = divider(messageKeyTranslator('AUTH_OAUTH_DIVIDER'))
 	const oauthRow = document.createElement('div')
 	oauthRow.className = 'grid grid-cols-2 gap-3'
 	const googleBtn = button(messageKeyTranslator('AUTH_OAUTH_GOOGLE'), 'ghost');  googleBtn.addEventListener('click', () => location.href = GOOGLE_OAUTH)
@@ -480,12 +478,12 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
 	const footer = document.createElement('div')
 	footer.className = 'text-center text-sm space-y-1'
 	const line1 = document.createElement('div')
-				line1.textContent = messageKeyTranslator('AUTH_NO_ACCOUNT_PROMPT') + ' '
+	line1.textContent = messageKeyTranslator('AUTH_NO_ACCOUNT_PROMPT') + ' '
 	const signUp = subtleAction(messageKeyTranslator('AUTH_NO_ACCOUNT_ACTION'), () => onNavigate('signup'))
 	line1.append(signUp)
 
 	const line2 = document.createElement('div')
-							line2.textContent = messageKeyTranslator('AUTH_NO_ACCOUNT_ALT_PROMPT') + ' '
+	line2.textContent = messageKeyTranslator('AUTH_NO_ACCOUNT_ALT_PROMPT') + ' '
 	const play   = subtleAction(messageKeyTranslator('AUTH_GUEST_PLAY_BUTTON'), () => onNavigate('guest'))
 	line2.append(play)
 
@@ -495,7 +493,6 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
 	return card
 }
 
-
 type SignupViewProps = {
 	onNavigate: NavigateFn
 	onAuthenticated: AuthCallback
@@ -503,18 +500,23 @@ type SignupViewProps = {
 
 export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HTMLElement {
 	// Detect OAuth mode via query params (trust provider email if present)
+	type OAuthParams = { provider: 'google' | '42'; email: string; name: string }
+
 	const urlParams = new URLSearchParams(location.search)
 	const urlParamsProvider = urlParams.get('provider')
 	const urlParamsEmail = urlParams.get('email')
 	const urlParamsName = urlParams.get('name')
-	type OAuthParams = { provider: 'google' | '42'; email: string; name: string }
-	const oauthParams: OAuthParams | null = (urlParamsProvider === 'google' || urlParamsProvider === '42') && urlParamsEmail && urlParamsName
-		? { provider: urlParamsProvider as 'google' | '42', email: urlParamsEmail, name: urlParamsName }
+
+	const fromUrl : OAuthParams | null = (urlParamsProvider === 'google' || urlParamsProvider === '42') && urlParamsEmail && urlParamsName
+		? { provider: urlParamsProvider as OAuthParams['provider'], email: urlParamsEmail, name: urlParamsName }
 		: null
 
-	// Immediately clear PII from URL once parsed (no reload, replaces history entry)
-	if (oauthParams) {
-		history.replaceState(history.state, '', location.pathname)
+	const fromState = (history.state?.oauthSignup as OAuthParams | undefined) ?? null
+
+	const oauthParams: OAuthParams | null = fromUrl ?? fromState
+
+	if (fromUrl) {
+		history.replaceState({ ...(history.state || {}), oauthSignup: fromUrl }, '', location.pathname)
 	}
 
 	// console.log(oauthParams);
@@ -565,6 +567,43 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 	formNoticeElement.className = 'text-center text-sm text-red-500 hidden'
 	formNoticeElement.setAttribute('role','alert')
 	formNoticeElement.setAttribute('aria-live','polite')
+
+	// Terms / Privacy agreement
+	const agreeWrap = document.createElement('div')
+	agreeWrap.className = 'flex items-start gap-2 pt-2'
+
+	const agreeCheckbox = document.createElement('input')
+	agreeCheckbox.type = 'checkbox'
+	agreeCheckbox.id = 'agree'
+	agreeCheckbox.className = 'mt-1 size-4 accent-amber-500'
+
+	const agreeLabel = document.createElement('label')
+	agreeLabel.htmlFor = 'agree'
+	agreeLabel.className = 'text-xs text-slate-300 leading-5'
+
+	agreeLabel.append(
+		document.createTextNode('I agree to the '),
+	)
+
+	const termsLink = document.createElement('a')
+	termsLink.href = '/terms'
+	termsLink.className = 'underline underline-offset-2 hover:text-slate-100'
+	termsLink.textContent = 'Terms of Service'
+
+	agreeLabel.append(termsLink, document.createTextNode(' and the '))
+
+	const privacyLink = document.createElement('a')
+	privacyLink.href = '/privacy'
+	privacyLink.className = 'underline underline-offset-2 hover:text-slate-100'
+	privacyLink.textContent = 'Privacy Policy'
+
+	agreeLabel.append(privacyLink)
+
+	agreeWrap.append(agreeCheckbox, agreeLabel)
+
+	const agreeNotice = document.createElement('div')
+	agreeNotice.className = 'text-center text-xs text-red-500 hidden'
+	agreeNotice.setAttribute('role', 'alert')
 
 	// Helpers
 	const usernameFilter: RegExp = USERNAME_FILTER
@@ -617,10 +656,88 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 		const suggested = oauthParams.name.toLowerCase().replace(USERNAME_FILTER, '').slice(0,20)
 		if (suggested) usernameInputElement.value = suggested
 		// Disable password inputs visually and functionally
-		passwordPrimaryInputElement.disabled = true
-		passwordConfirmInputElement.disabled = true
-		passwordPrimaryInputElement.classList.add('opacity-60','cursor-not-allowed')
-		passwordConfirmInputElement.classList.add('opacity-60','cursor-not-allowed')
+		passwordPrimaryLabel.classList.add('hidden')
+		passwordPrimaryInputWrapper.classList.add('hidden')
+		passwordConfirmLabel.classList.add('hidden')
+		passwordConfirmInputWrapper.classList.add('hidden')
+		passwordPrimaryInputElement.value = ''
+		passwordConfirmInputElement.value = ''
+		// passwordPrimaryInputElement.disabled = true
+		// passwordConfirmInputElement.disabled = true
+		// passwordPrimaryInputElement.classList.add('opacity-60','cursor-not-allowed')
+		// passwordConfirmInputElement.classList.add('opacity-60','cursor-not-allowed')
+	}
+
+	const DRAFT_KEY = 'signupDraft_v1'
+
+	type SignupDraft = {
+		username: string
+		email: string
+		agree: boolean
+	}
+
+	function saveDraft() {
+		const draft: SignupDraft = {
+			username: usernameInputElement.value,
+			email: emailInputElement.value,
+			agree: agreeCheckbox.checked,
+		}
+		sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+	}
+
+	function loadDraft(): SignupDraft | null {
+		try {
+			const raw = sessionStorage.getItem(DRAFT_KEY)
+			return raw ? (JSON.parse(raw) as SignupDraft) : null
+		} catch {
+			return null
+		}
+	}
+
+	function clearDraft() {
+		sessionStorage.removeItem(DRAFT_KEY)
+	}
+
+	const onLegalNav = (e: MouseEvent) => {
+		const a = (e.target as Element | null)?.closest?.('a[href^="/"]') as HTMLAnchorElement | null
+		if (!a) return
+		const href = a.getAttribute('href')
+		if (href === '/terms' || href === '/privacy') {
+			saveDraft()
+			document.removeEventListener('click', onLegalNav, true)
+		}
+	}
+	document.addEventListener('click', onLegalNav, true)
+
+	// const LEGAL_LISTENER_FLAG = '__signupLegalListenerAttached__'
+	//
+	// if (!(window as any)[LEGAL_LISTENER_FLAG]) {
+	// 	;(window as any)[LEGAL_LISTENER_FLAG] = true
+	//
+	// 	document.addEventListener('click', (e: MouseEvent) => {
+	// 		// Only save draft if the current page is signup
+	// 		if (location.pathname !== '/signup') return
+	//
+	// 		const a = (e.target as Element | null)?.closest?.('a[href^="/"]') as HTMLAnchorElement | null
+	// 		if (!a) return
+	//
+	// 		const href = a.getAttribute('href')
+	// 		if (href === '/terms' || href === '/privacy') {
+	// 			// Save draft from the current inputs (look them up by id)
+	// 			const username = (document.querySelector('#username') as HTMLInputElement | null)?.value ?? ''
+	// 			const email = (document.querySelector('#email2') as HTMLInputElement | null)?.value ?? ''
+	// 			const agree = (document.querySelector('#agree') as HTMLInputElement | null)?.checked ?? false
+	//
+	// 			sessionStorage.setItem('signupDraft_v1', JSON.stringify({ username, email, agree }))
+	// 		}
+	// 	}, true)
+	// }
+	//
+	const draft = loadDraft()
+	if (draft) {
+		if (!usernameInputElement.value) usernameInputElement.value = draft.username ?? ''
+		if (!oauthParams && !emailInputElement.value) emailInputElement.value = draft.email ?? ''
+		agreeCheckbox.checked = !!draft.agree
 	}
 
 	// Submit
@@ -655,6 +772,14 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 			if (passwordError) { flashField(passwordPrimaryNoticeElement, passwordError); return }
 			const passwordMatchError = validatePasswordMatch(passwordPrimaryValue, passwordConfirmValue)
 			if (passwordMatchError) { flashField(passwordConfirmNoticeElement, messageKeyTranslator('PASSWORD_MISMATCH')); return }
+		}
+
+		hide(agreeNotice)
+		agreeNotice.textContent = ''
+		if (!agreeCheckbox.checked) {
+			agreeNotice.textContent = 'You must agree to the Terms of Service and Privacy Policy.'
+			show(agreeNotice)
+			return
 		}
 
 		submitButton.disabled = true
@@ -700,10 +825,10 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 			if (!user) { flash(formNoticeElement, messageKeyTranslator('SIGNUP_FAILED'), 2500); return }
 			if (oauthParams) {
 				// Clear query params and do not remember last auth view
-				history.replaceState({}, '', location.pathname)
+				history.replaceState({ ...(history.state || {}), oauthSignup: undefined }, '', location.pathname)
 				localStorage.removeItem('lastView')
 			}
-			// onAuthenticated(user)
+			clearDraft()
 			prompt2FASetup(user).then(() => {
 				onAuthenticated(user);
 			})
@@ -717,20 +842,27 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 	})
 
 	// Pressing Enter in any signup input triggers Create account
-const signupInputs: HTMLInputElement[] = [
-	usernameInputElement,
-	emailInputElement,
-	passwordPrimaryInputElement,
-	passwordConfirmInputElement
-]
+	const signupInputs: HTMLInputElement[] = [
+		usernameInputElement,
+		emailInputElement,
+		passwordPrimaryInputElement,
+		passwordConfirmInputElement
+	]
 	signupInputs.forEach((input) => input.addEventListener('keydown', (e) => {
 		if (e.key === 'Enter') { e.preventDefault(); submitButton.click() }
 	}))
 
-// Back link
+	// Back link
 	const backContainer: HTMLDivElement = document.createElement('div')
 	backContainer.className = 'text-center text-sm'
-	const backLinkElement: HTMLElement = subtleAction(messageKeyTranslator('AUTH_BACK_TO_SIGN_IN'), () => onNavigate('login'))
+	const backLinkElement: HTMLElement = subtleAction(
+		messageKeyTranslator('AUTH_BACK_TO_SIGN_IN'),
+		() => {
+			clearDraft()
+			history.replaceState({ ...(history.state || {}), oauthSignup: undefined }, '', location.pathname)
+			onNavigate('login')
+		}
+	)
 	backContainer.append(backLinkElement)
 
 	// Assemble
@@ -742,6 +874,7 @@ const signupInputs: HTMLInputElement[] = [
 		emailLabel, emailInputWrapper,
 		passwordPrimaryLabel, passwordPrimaryInputWrapper,
 		passwordConfirmLabel, passwordConfirmInputWrapper,
+		agreeWrap, agreeNotice
 	)
 	formElement.append(fieldsColumn, submitButton)
 	card.append(formElement, backContainer)
@@ -760,8 +893,8 @@ export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTML
 	aliasL.className = 'text-sm opacity-80'
 	aliasL.textContent = messageKeyTranslator('AUTH_ALIAS_LABEL')
 	const aliasWrap = input({
-	id: 'guest-alias',
-	placeholder: messageKeyTranslator('AUTH_ALIAS_PLACEHOLDER'),
+		id: 'guest-alias',
+		placeholder: messageKeyTranslator('AUTH_ALIAS_PLACEHOLDER'),
 	})
 	const aliasInput = aliasWrap.querySelector('input') as HTMLInputElement
 

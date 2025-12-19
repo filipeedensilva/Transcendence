@@ -10,6 +10,27 @@ export function AppFooter(opts: FooterOpts): HTMLElement {
   const footer = document.createElement('footer');
   footer.className = 'w-full px-4 py-2 text-[11px] text-slate-400 flex justify-end items-center gap-2';
 
+	const left = document.createElement('div');
+  left.className = 'flex-1';
+
+	const center = document.createElement('div');
+	center.className = 'flex-1 flex justify-center items-center gap-4';
+
+	const terms = document.createElement('a');
+	terms.href = '/terms'
+	terms.className = 'hover:text-slate-200 underline underline-offset-2'
+  terms.textContent = 'Terms of Service'
+
+	const privacy = document.createElement('a')
+	privacy.href = '/privacy'
+	privacy.className = 'hover:text-slate-200 underline underline-offset-2'
+	privacy.textContent = 'Privacy Policy'
+
+  center.append(terms, privacy);
+	
+	const right = document.createElement('div');
+  right.className = 'flex-1 flex justify-end items-center gap-2';
+
   const label = document.createElement('span');
   label.textContent = messageKeyTranslator('LANGUAGE_LABEL');
 
@@ -19,7 +40,7 @@ export function AppFooter(opts: FooterOpts): HTMLElement {
   const options: { value: Locale; labelKey: MessageKey }[] = [
     { value: 'en', labelKey: 'LANGUAGE_EN' },
     { value: 'pt', labelKey: 'LANGUAGE_PT' },
-	{ value: 'fa', labelKey: 'LANGUAGE_FA' },
+		{ value: 'fa', labelKey: 'LANGUAGE_FA' },
   ];
 
   for (const { value, labelKey } of options) {
@@ -39,6 +60,8 @@ export function AppFooter(opts: FooterOpts): HTMLElement {
     opts.onLocaleChange();
   });
 
-  footer.append(label, select);
+	right.append(label, select);
+
+  footer.append(left, center, right);
   return footer;
 }
