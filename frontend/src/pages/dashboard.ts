@@ -1,6 +1,6 @@
 import { iconButton, input } from '@/ui/form'
 import { BrandBox } from '@/ui/brand'
-import { DEFAULT_AVATAR, type User } from '@/domain/types'
+import { type User } from '@/domain/types'
 import { segmented } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
 import { createSocket, activeLobby, becomeHost, notHost } from "@/pages/socket";

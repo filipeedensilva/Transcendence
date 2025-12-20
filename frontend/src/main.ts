@@ -339,20 +339,6 @@ export function navigate(to: AppView, queryParams?: string, opts?: { replace?: b
 
 
 
-// export function navigate(to: AppView, queryParams?: string) {
-//   if (to === current && !queryParams) return
-//   current = to
-//   setLastAuthView(to)
-//   let url = pathFor(to)
-//   if (queryParams) {
-//     url += '?' + queryParams
-//   }
-//   history.pushState({ view: to }, '', url)
-//   render()
-//   // Re-check session on each navigation
-//   hydrateSession()
-// }
-
 // Seed initial history entry (normalize path to our route string)
 // Preserve existing query string on first load if path already matches
 const want = pathFor(current)
@@ -521,18 +507,6 @@ async function hydrateSession() {
     // dbgLog('[hydrateSession] exit:error-caught', { current })
   }
 }
-
-// async function refreshUser() {
-//   try {
-//     const res = await getCurrentUser();
-//     if (!res.ok) return null;
-//     const data = await res.json();
-//     currentUser = data.user;
-//     return currentUser;
-//   } catch {
-//     return null;
-//   }
-// }
 
 window.addEventListener('lobby-closed', async () => {
   await infoModal({ title: messageKeyTranslator('LOBBY_WAS_CLOSED') });

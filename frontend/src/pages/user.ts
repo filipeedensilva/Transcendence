@@ -1,7 +1,7 @@
 // src/pages/user.ts
 import { input, button, iconButton } from '@/ui/form'
 import { BrandBox, wireBrandNavigation } from '@/ui/brand'
-import { getMyFullProfile, updateMyAlias, updateMyUsername, updateMyPassword } from '@/api'
+import { getMyFullProfile, updateMyUsername, updateMyPassword } from '@/api'
 import { messageKeyTranslator } from '@/i18n'
 import { User } from '@/domain/types'
 import { createFriendsSection } from '@/pages/friends'
@@ -376,7 +376,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 					tempToken: null,
 					title: messageKeyTranslator("USER_2FA_DISABLE_MODAL_TITLE"),
 					description: messageKeyTranslator("USER_2FA_DISABLE_MODAL_DESC"),
-					onVerified: async (actionToken) => {
+					onVerified: async (actionToken: string) => {
 						const res = await fetch("/auth/2fa/disable", {
 							method: "POST",
 							credentials: "include",
