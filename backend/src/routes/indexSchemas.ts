@@ -1,8 +1,8 @@
 import { VALIDATION_ERROR_CODES } from "../domain/constants"
 
 //  Test Response
-export const testInfoResponse = {
-	$id: 'TestInfoResponse',
+export const InfoResponse = {
+	$id: 'InfoResponse',
 	type: 'object',
 	properties: {
 		status: { type: 'string' },

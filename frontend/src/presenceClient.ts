@@ -1,4 +1,4 @@
-import { dbgLog } from "./domain/utils";
+// import { dbgLog } from "./domain/utils";
 
 // 15 seconds
 const HEARTBEAT_MS: number = 15000;
@@ -15,13 +15,13 @@ const buildWebsocketUrl = (): string => {
 	// Always use /ws/presence for relative API base (dev/prod behind nginx)
 	if (!apiBase || apiBase.startsWith('/')) {
 		const url = '/ws/presence';
-		dbgLog('ws-url', { apiBase, url });
+		// dbgLog('ws-url', { apiBase, url });
 		return url;
 	}
 	// For absolute URLs, swap http->ws and strip trailing /api if present
 	const websocketBase = apiBase.replace(/^http/, 'ws').replace(/\/$/, '');
 	const url = websocketBase.replace(/\/api$/, '') + '/ws/presence';
-	dbgLog('ws-url', { apiBase, url });
+	// dbgLog('ws-url', { apiBase, url });
 	return url;
 }
 
@@ -40,7 +40,7 @@ const isAlreadyOpen = (): boolean =>
 
 export function startUserPresence(): void {
 	if (isAlreadyOpen()) {
-		dbgLog('start:already-open');
+		// dbgLog('start:already-open');
 		return;
 	}
 	shouldReconnect = true;
@@ -48,36 +48,36 @@ export function startUserPresence(): void {
 
 	const url = buildWebsocketUrl();
 	websocket = new WebSocket(url);
-	dbgLog('connecting', { url });
+	// dbgLog('connecting', { url });
 
 	websocket.onopen = () => {
-		dbgLog('open', { userId: currentUserId });
+		// dbgLog('open', { userId: currentUserId });
 		// Heartbeat
 		heartbeatTimer = window.setInterval(() => {
 		if (websocket?.readyState === WebSocket.OPEN) {
 			websocket.send(JSON.stringify({ type: 'ping' }));
-			dbgLog('ping-sent', { userId: currentUserId });
+			// dbgLog('ping-sent', { userId: currentUserId });
 		}
 		}, HEARTBEAT_MS);
 	};
 
 	websocket.onclose = () => {
-		dbgLog('close', { userId: currentUserId });
+		// dbgLog('close', { userId: currentUserId });
 		clearTimers();
 		websocket = null;
 		if (!shouldReconnect || reconnectTimer) {
-			dbgLog('close:no-reconnect');
+			// dbgLog('close:no-reconnect');
 			return;
 		}
 		// Try to reconnect after 10s; if not logged-in, server will reject until cookie exists
 		reconnectTimer = window.setTimeout(() => {
-			dbgLog('reconnect-attempt', { userId: currentUserId });
+			// dbgLog('reconnect-attempt', { userId: currentUserId });
 			startUserPresence()
 		}, RECONNECT_DELAY_MS);
 	};
 
 	websocket.onerror = () => {
-		dbgLog('error', { userId: currentUserId });
+		// dbgLog('error', { userId: currentUserId });
 		// Let onclose handle reconnection
 	};
 
@@ -87,11 +87,11 @@ export function startUserPresence(): void {
 			// dbgLog('ws:message-received', msg);
 			if (msg?.type === 'hello' && typeof msg.userId === 'number') {
 				currentUserId = msg.userId;
-				dbgLog('hello', { userId: currentUserId });
+				// dbgLog('hello', { userId: currentUserId });
 			}
 			else if (msg?.type === 'friendship-updated') {
 				window.dispatchEvent(new Event('friendship-updated'));
-				dbgLog('ws:message-received', 'friendship-updated');
+				// dbgLog('ws:message-received', 'friendship-updated');
 			}
 		} catch {}
 	};
@@ -99,7 +99,7 @@ export function startUserPresence(): void {
 
 export function stopUserPresence(): void {
 	shouldReconnect = false;
-	dbgLog('stop', { userId: currentUserId });
+	// dbgLog('stop', { userId: currentUserId });
 	clearTimers();
 	try {
 		websocket?.close();

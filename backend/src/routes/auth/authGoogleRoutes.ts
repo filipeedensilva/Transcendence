@@ -38,7 +38,6 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 					]
 				},
 				400: { $ref: 'ValidationErrorResponse#' },
-				// 404: { $ref: 'NoUserResponse#' },
 				500: { $ref: 'ErrorResponse#' }
 			}
 		},
@@ -132,8 +131,7 @@ export const googleAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, _o
 				// Default: redirect to dashboard
 				return reply.setCookie('jwt', jwtToken, jwtCookieOpts).redirect(`${origin}/dashboard`);
 			} catch (error) {
-				// Fallback on unexpected errors during OAuth flow
-				app.log.error(error);
+				// app.log.error(error);
 				return reply.status(500).send({ status: "error", message: "OAuth callback failed" });
 			}
 		}

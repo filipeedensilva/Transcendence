@@ -7,13 +7,13 @@ import { dbgLog } from '../../db/utils';
 export const openGames: { [key: string]: Game.Game } = {}
 
 export function gameRoutes(app: FastifyInstance, _options: any, done: () => void) {
-	app.get('/ws/game', { websocket: true }, (connection: any, req: any) => {
+	app.get('/ws/game', { websocket: true }, (connection: any, _req: any) => {
 		//Socket opening and validation
 		dbgLog('Client connected to game room');
 		let socket = connection.socket || connection;
 		let lobbyCode: string | undefined;
 		let username: string | undefined;
-		let pingInterval: number | undefined;
+		let pingInterval: NodeJS.Timeout | undefined;
 		let userId: number;
 		if (!socket || typeof socket.on !== 'function') {
 			// console.error('❌ CRITICAL: Could not find a valid WebSocket object.');

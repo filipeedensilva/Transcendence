@@ -280,30 +280,6 @@ export const testDatabase = async (): Promise<void> => {
 	testFriendsFlow(1, 2);
 	testFriendsFlow(2, 1);
 
-	// try {
-	// 	const testUser: User = createUser("F3K", "filipeedensilva@gmail.com", null, 'password');
-	// 	dbgLog(testUser);
-	// }
-	// catch (error) {
-	// 	if (error instanceof UserCreationError) {
-	// 		dbgLog(`[UserCreationError:${error.code}] F3K -> ${error.message}`);
-	// 	} else if (error instanceof Error) {
-	// 	} else {
-	// 	}
-	// }
-
-	// try {
-	// 	const testUser2: User = createUser("Queijoo", "jqueijo-@student.42lisboa.com", null, '42');
-	// 	dbgLog(testUser2);
-	// }
-	// catch (error) {
-	// 	if (error instanceof UserCreationError) {
-	// 		dbgLog(`[UserCreationError:${error.code}] Queijoo -> ${error.message}`);
-	// 	} else if (error instanceof Error) {
-	// 	} else {
-	// 	}
-	// }
-
 	try {
 		const testUser3: User = createUser("jqueijo-", "joaoluisso@gmail.com", null, 'google');
 		dbgLog(testUser3);
@@ -315,18 +291,6 @@ export const testDatabase = async (): Promise<void> => {
 		} else {
 		}
 	}
-
-	// try {
-	// 	const testUser3: User = createUser("feden-pe", "feden-pe@student.42lisboa.com", null, '42');
-	// 	dbgLog(testUser3);
-	// }
-	// catch (error) {
-	// 	if (error instanceof UserCreationError) {
-	// 		dbgLog(`[UserCreationError:${error.code}] Queijooo -> ${error.message}`);
-	// 	} else if (error instanceof Error) {
-	// 	} else {
-	// 	}
-	// }
 
 	// Add users to tournament
 	const tournament = getTournamentByName(tournamentName);

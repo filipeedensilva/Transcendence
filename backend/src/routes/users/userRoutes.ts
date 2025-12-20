@@ -77,13 +77,6 @@ const getUserFullProfileOpts = (app: FastifyInstance): RouteOptions => ({
 	method: 'GET',
 	url: '/users/me/full',
 	preHandler: [app.jwtAuth],
-	// optional schema if/when you add JSON schema for this
-	// schema: {
-	//   response: {
-	//     200: { $ref: 'UserFullProfileResponse#' },
-	//     401: { $ref: 'ErrorResponse#' },
-	//   },
-	// },
 	handler: (req: FastifyRequest, reply: FastifyReply) => {
 		// jwtAuth already decoded the JWT; your colleague uses req.user in /auth/me
 		const authUser = (req as any).user as { user_id: number } | undefined;
@@ -365,7 +358,7 @@ const updateMyAliasOpts = (app: FastifyInstance): RouteOptions => ({
 			additionalProperties: false,
 		},
 		response: {
-			200: { type: 'object' }, // or a proper $ref if you define one
+			200: { type: 'object' },
 		},
 	},
 	handler: (req: FastifyRequest, reply: FastifyReply) => {
@@ -474,7 +467,13 @@ const updateMyPasswordOpts = (app: FastifyInstance): RouteOptions => ({
 			if (!actionToken) {
 				return reply.code(403).send({ status: 'error', message: '2FA verification required' });
 			}
+			if (Array.isArray(actionToken)) {
+				return reply.code(400).send({ status: "error", message: "2FA required" });
+			}
 			const decoded = app.jwt.verify(actionToken);
+			if (typeof decoded !== 'object' || !('allowAction' in decoded) || !decoded.allowAction) {
+				return reply.code(403).send({ status: 'error', message: 'Invalid or expired 2FA action token'});
+			}
 			if (!decoded.allowAction)
 				return reply.code(403).send({ status: 'error', message: 'Invalid or expired 2FA action token'});
 		}
@@ -667,7 +666,6 @@ const deleteMyAvatarOpts = (app: FastifyInstance): RouteOptions => ({
 			try {
 				await fs.unlink(fp);
 			} catch {
-				// ignore if not exists
 			}
 
 			return reply.send({ status: 'ok' });

@@ -11,7 +11,7 @@ import swaggerUI from '@fastify/swagger-ui';
 import jwtAuthPlugin from './plugins/jwtPlugin'
 import twoFactorAuth from './plugins/twoFactorAuth';
 // Schemas and Routes
-import { testInfoResponse, errorResponse, validationErrorResponse, authTokenResponse, SuccessResponse, authActionTokenResponse } from './routes/indexSchemas';
+import { InfoResponse, errorResponse, validationErrorResponse, authTokenResponse, SuccessResponse, authActionTokenResponse } from './routes/indexSchemas';
 import { indexRoutes } from './routes/index';
 import { getAllTournamentsResponse, tournamentSchema, getTournamentResponse } from './routes/tournaments/tournamentSchemas';
 import { tournamentRoutes } from './routes/tournaments/tournamentRoutes';
@@ -41,6 +41,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	});
 
 	const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'https://localhost:1025';
+	const isProd: Boolean = process.env.NODE_ENV === 'production';;
 
 	// Websocket
 	app.register(websocket);
@@ -63,9 +64,12 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 		skipOnError: true
 	});
 
-	// TODO change secret when not in env
+	const cookieSecret = process.env.COOKIE_SECRET;
+	if (isProd && !cookieSecret) {
+		throw new Error('Missing COOKIE_SECRET in production');
+	}
 	app.register(fastifyCookie, {
-		secret: process.env.COOKIE_SECRET || 'secretCookiekey'
+		secret: cookieSecret || (Math.random().toString(36) + Date.now().toString(36))
 	});
 
 	app.register(jwtAuthPlugin);
@@ -75,7 +79,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	app.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
 		// Skip validation in non-production unless STRICT_ORIGIN_CHECK is enabled
 		const strictMode = process.env.STRICT_ORIGIN_CHECK === 'true';
-		if (process.env.NODE_ENV !== 'production' && !strictMode) {
+		if (!isProd && !strictMode) {
 			return;
 		}
 
@@ -192,7 +196,6 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 				docExpansion: 'list',
 				deepLinking: false,
 				persistAuthorization: true,
-				// defaultModelsExpandDepth: -1, // Hides the "Schemas" section entirely
 			},
 			staticCSP: false,
 			transformSpecification: (spec: any) => spec,
@@ -227,7 +230,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	// Auth
 	app.addSchema(authTokenResponse);
 	// General
-	app.addSchema(testInfoResponse);
+	app.addSchema(InfoResponse);
 	app.addSchema(errorResponse);
 	app.addSchema(SuccessResponse);
 	app.addSchema(validationErrorResponse);
@@ -235,10 +238,6 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	// Presence
 	app.addSchema(userOnlineSchema);
 	app.addSchema(getOnlineStatusResponse);
-	// // Public API (API key protected)
-	// app.addSchema(publicApiUserSchema);
-	// app.addSchema(getPublicApiUserResponse);
-	// app.addSchema(getAllUsersPublicApiResponse);
 
 	// Routes
 	app.register(indexRoutes);
@@ -251,8 +250,6 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	app.register(twoFactorAuthRoutes);
 	app.register(gameRoutes);
 	app.register(presenceRoutes);
-
-	// Public API (API key protected) registered within the scoped Swagger plugin above
 
 	return app;
 }

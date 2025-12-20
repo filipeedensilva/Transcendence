@@ -17,7 +17,6 @@ export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, 
 			response: {
 				200: { $ref: 'AuthTokenResponse#' },
 				400: { $ref: 'ValidationErrorResponse#' },
-				// 404: { $ref: 'NoUserResponse#' },
 				500: { $ref: 'ErrorResponse#' }
 			}
 		},
@@ -94,7 +93,7 @@ export const fortyTwoAuthRoutes: FastifyPluginCallback = (app: FastifyInstance, 
 				);
 				return reply.setCookie('jwt', jwtToken, jwtCookieOpts).redirect(`${origin}/dashboard`);
 			} catch (error) {
-				req.server.log.error(error);
+				// req.server.log.error(error);
 				return reply.status(500).send({ status: 'error', message: '42 OAuth callback failed' });
 			}
 		}
