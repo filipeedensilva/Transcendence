@@ -1,5 +1,6 @@
 import * as BABYLON from '@babylonjs/core'
 import * as game from './init'
+import { dbgLog } from '@/domain/utils';
 
 const ballSpeed = 0.3;
 const paddlesSpeed = 0.5;
@@ -111,7 +112,7 @@ export class Paddle {
 	 */
 	moveUp() {
 		if (this.mesh.intersectsMesh(pongBall.mesh, false)) {
-			//console.log("Paddle didn't move cause it was touching ball!")
+			//dbgLog("Paddle didn't move cause it was touching ball!")
 		}
 		if (!this.mesh.intersectsMesh(ceiling, false) && (!this.mesh.intersectsMesh(pongBall.mesh, false))) {
 			this.mesh.position.y += paddlesSpeed;
@@ -125,7 +126,7 @@ export class Paddle {
 	 */
 	moveDown() {
 		if (this.mesh.intersectsMesh(pongBall.mesh, false)) {
-			//console.log("Paddle didn't move cause it was touching ball!")
+			//dbgLog("Paddle didn't move cause it was touching ball!")
 		}
 		if (!this.mesh.intersectsMesh(ground, false) && (!this.mesh.intersectsMesh(pongBall.mesh, false))) {
 			this.mesh.position.y -= paddlesSpeed;
@@ -207,7 +208,7 @@ export class Ball {
 		}
 
 		if (paddle && hit && hit.hit) {
-			//console.log("We got a good hit on coordinates: ", hit.pickedPoint!.x, ",", hit.pickedPoint!.y)
+			//dbgLog("We got a good hit on coordinates: ", hit.pickedPoint!.x, ",", hit.pickedPoint!.y)
 			// 2. Calculate the NEW angle based on the hit
 			let angle = paddle.calculateAngle(hit);
 			framesTouching++;
@@ -217,7 +218,7 @@ export class Ball {
 				this.vectorX = Math.cos(angle) * ballSpeed;
 				this.vectorY = Math.sin(angle) * ballSpeed;
 			}
-			//console.log("Ball now going on direction: ", this.vectorX, ",", this.vectorY);
+			//dbgLog("Ball now going on direction: ", this.vectorX, ",", this.vectorY);
 		} else {
 			// Not touching any paddle
 			this.lastValidX = this.mesh.position.x;
@@ -234,7 +235,7 @@ export class Ball {
 		this.mesh.position.y = this.lastValidY;
 		this.mesh.position.y += this.vectorY;
 		this.mesh.position.x += this.vectorX;
-		//console.log("Ball is now in position: ", this.mesh.position.x, ",", this.mesh.position.y)
+		dbgLog("Ball is now in position: ", this.mesh.position.x, ",", this.mesh.position.y)
 	}
 
 	outOfScreen(): [boolean, string] {

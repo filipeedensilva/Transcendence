@@ -1,5 +1,5 @@
 import { FastifyInstance, RouteOptions, FastifyRequest, FastifyReply, FastifyPluginCallback } from 'fastify';
-import { jwtCookieOpts } from '../../domain/constants';
+import { jwtCookieOpts } from '../../plugins/jwtPlugin';
 import { User, LoginRequest, UserCreationError, PasswordSignupBody, OAuthSignupBody } from '../../domain/interfaces';
 import { createUser, getAllUsers, getUserByEmail, getUserByID, getUserByUsername, getUserFullProfile, updateUserAlias, updateUserUsername, updateUserPassword } from '../../db/utilsUser';
 import { LoginTypes, ValidationErrorCodes } from '../../domain/constants';
@@ -555,7 +555,7 @@ export const updateMyAvatarOpts = (app: FastifyInstance): RouteOptions => ({
 
 			return reply.send({ status: 'ok' });
 		} catch (error) {
-			console.error('Avatar upload error:', error);
+			// console.error('Avatar upload error:', error);
 			return reply.code(500).send({ status: 'error', message: 'Failed to upload avatar' });
 		}
 	},

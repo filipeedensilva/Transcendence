@@ -1,5 +1,3 @@
-import type { CookieSerializeOptions } from "@fastify/cookie";
-
 export const TOURNAMENT_STATUSES = ['open', 'in_progress', 'closed'] as const;
 export type TournamentStatus = (typeof TOURNAMENT_STATUSES)[number];
 
@@ -18,6 +16,10 @@ export const FRIEND_ERROR_CODES = [
 	'missingFriends'
 ] as const;
 export type FriendErrorCodes = (typeof FRIEND_ERROR_CODES)[number];
+
+export type FriendshipUpdatedPayload = {
+	type: 'friendship-updated';
+};
 
 export const LOGIN_TYPES = ['password', 'google', '42'] as const;
 export type LoginTypes = (typeof LOGIN_TYPES)[number];
@@ -47,12 +49,4 @@ export const TOURNAMENT_BRACKETS: Record<ValidTournamentSize, {
 		round3: [[0, 1], [2, 3]],
 		round4: [[0, 1]]
 	}
-}
-
-export const jwtCookieOpts : CookieSerializeOptions = {
-  path: "/",
-  httpOnly: true,
-  secure: true,
-  sameSite: "lax",
-  maxAge: 60 * 60 * 24,
 }

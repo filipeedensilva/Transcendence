@@ -2,8 +2,6 @@
 
 Public, API-key–protected endpoints for reading public data and performing limited admin operations.
 
-- Base URL: `https://<host>:<port>/api/public`
-  - In the dev setup: `https://localhost:1025/api/public`
 - Docs (Swagger UI): `https://localhost:1025/api/public/redocs`
   - Click “Authorize” and enter your API key in `X-API-Key` to use Try it out.
 - Authentication: HTTP header `X-API-Key: <YOUR_KEY>`
@@ -49,7 +47,7 @@ curl -k \
 ```
 
 ### POST /tournaments/register  (admin)
-Create a tournament. Body requires `tournamentName` and `size` (4 or 8).
+Create a tournament. Body requires `tournamentName` and `size` (2, 4 or 8).
 
 Example:
 ```sh
@@ -92,3 +90,7 @@ curl -k -X DELETE \
 - CORS allows `X-API-Key`; the public API write routes are exempted from strict origin checks to support server-to-server use.
 - The Swagger spec reflects runtime validation (`schema.params`, `schema.body`, `schema.response`) for accurate docs.
 - Behind Nginx, `/api/*` proxies to the backend root; backend routes are defined without `/api` and exposed externally under `/api`.
+
+---
+
+[⬆️ Back to Top](./README.md)

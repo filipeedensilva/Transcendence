@@ -13,6 +13,7 @@ import {
 import type { FriendRequest, Friends } from '@/domain/types'
 import { messageKeyTranslator } from '@/i18n'
 import { infoModal } from '@/pages/userModals';
+import { dbgLog } from '@/domain/utils';
 
 
 function Card(): HTMLElement {
@@ -122,6 +123,7 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
     activate(friendsTabBtn, key === 'friends')
     activate(requestsTabBtn, key === 'requests')
     activate(searchTabBtn, key === 'search')
+    loadFriends()
   }
   friendsTabBtn.addEventListener('click', () => setActive('friends'))
   requestsTabBtn.addEventListener('click', () => setActive('requests'))
@@ -163,7 +165,7 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
       renderSentRequests()
       renderFriendsList()
     } catch (err) {
-      console.error(err)
+      // console.error(err)
       receivedList.innerHTML = `<div class="text-slate-400">${messageKeyTranslator('FRIENDS_ERROR_REQUESTS')}</div>`
       sentList.innerHTML = `<div class="text-slate-400">${messageKeyTranslator('FRIENDS_ERROR_REQUESTS')}</div>`
       friendsList.innerHTML = `<div class="text-slate-400">${messageKeyTranslator('FRIENDS_ERROR_FRIENDS')}</div>`
@@ -198,7 +200,7 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
           if (!res.ok) throw new Error('Accept failed')
           await loadFriends()
         } catch (e) {
-          console.error(e)
+          // console.error(e)
           await infoModal({ title: messageKeyTranslator('NETWORK_ERROR'), tone: 'danger' });
           acceptBtn.disabled = false
           declineBtn.disabled = false
@@ -212,7 +214,7 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
           if (!res.ok) throw new Error('Decline failed')
           await loadFriends()
         } catch (e) {
-          console.error(e)
+          // console.error(e)
           await infoModal({ title: messageKeyTranslator('NETWORK_ERROR'), tone: 'danger' });
           acceptBtn.disabled = false
           declineBtn.disabled = false
@@ -250,7 +252,7 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
           if (!res.ok) throw new Error('Cancel failed')
           await loadFriends()
         } catch (e) {
-          console.error(e)
+          // console.error(e)
           await infoModal({ title: messageKeyTranslator('NETWORK_ERROR'), tone: 'danger' });
           cancelBtn.disabled = false
         }
@@ -310,7 +312,7 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
           if (!res.ok) throw new Error('Remove failed')
           await loadFriends()
         } catch (e) {
-          console.error(e)
+          // console.error(e)
           await infoModal({ title: messageKeyTranslator('NETWORK_ERROR'), tone: 'danger' });
           removeBtn.disabled = false
         }
@@ -337,7 +339,7 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
         const usernames = (json.data as string[]) || []
         renderSearchResults(usernames)
       } catch (e) {
-        console.error(e)
+        // console.error(e)
         resultsList.innerHTML = `<div class="text-slate-400">${messageKeyTranslator('FRIENDS_SEARCH_ERROR')}</div>`
       }
     }
@@ -421,7 +423,7 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
           makeDisabled(addBtn, messageKeyTranslator('FRIENDS_REQUEST_SENT'))
           await loadFriends()
         } catch (e) {
-          console.error(e)
+          // console.error(e)
           await infoModal({ title: messageKeyTranslator('NETWORK_ERROR'), tone: 'danger' });
           addBtn.disabled = false
         }
@@ -434,6 +436,14 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
   // init
   void loadFriends()
   setupAddFriend()
+
+  window.addEventListener('friendship-updated', loadFriends);
+
+  // Expose a cleanup method to remove the event listener
+  (friendsCard as any).cleanup = () => {
+    window.removeEventListener('friendship-updated', loadFriends);
+    dbgLog("removed event listener")
+  };
 
   return friendsCard
 }

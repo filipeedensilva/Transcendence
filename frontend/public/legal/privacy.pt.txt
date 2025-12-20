@@ -1,0 +1,56 @@
+Última atualização: [14-12-2025]
+
+1) Quem somos
+
+Storage Room Showdown é uma aplicação web desenvolvida para o projeto ft_transcendence da 42 por jqueijo- (João Sobral), feden-pe (Filipe Silva), mvalerio (Margarida Paulo) e plashkar (Pouya Lashkari).
+Contacto: [feden-pe@student.42Lisboa.com](mailto:feden-pe@student.42Lisboa.com)
+
+2) Dados que recolhemos e tratamos
+
+Podemos recolher, tratar e (quando aplicável) armazenar:
+
+Dados da conta: nome de utilizador, email, hash da palavra-passe, definições do perfil.
+Dados OAuth: identificador do fornecedor OAuth (por exemplo, ID de utilizador 42/Google) e campos básicos do perfil devolvidos pelo fornecedor que optamos por armazenar (por exemplo, email, nome de exibição).
+Dados de 2FA: estado de ativação do 2FA e o segredo de 2FA.
+Dados de perfil e sociais: avatar, alias, lista de amigos.
+Dados de jogabilidade e torneios: histórico de partidas, pontuações, adversários, inscrições em torneios e resultados.
+Dados técnicos (quando o registo de logs está ativo): endereço IP, user-agent, tentativas de login, carimbos temporais (timestamps), logs do servidor.
+Dados da API pública: identificador da chave de API, logs de utilização, contadores de limite de taxa (rate limit), logs de acesso aos endpoints.
+
+3) Porque utilizamos os seus dados
+
+Tratamos os dados para:
+
+Fornecer autenticação, perfis, jogabilidade, torneios e funcionalidades em tempo real.
+Proteger o serviço contra abusos e incidentes de segurança (por exemplo, limitação de taxa).
+Prestar suporte e corrigir erros.
+
+4) Cookies / armazenamento local
+
+Utilizamos cookies ou armazenamento semelhante para:
+
+Manter a sua sessão iniciada (cookie de sessão/autenticação).
+Segurança (proteção CSRF e cookies/JWT de autenticação usados para manter a sessão ativa).
+Guardar preferências da interface, como idioma e definição RTL.
+
+5) Partilha
+
+Podemos partilhar dados apenas com:
+
+Prestadores de serviços necessários para operar a aplicação (alojamento/infraestrutura).
+Fornecedores OAuth (42/Google) como parte do processo de login (apenas os dados necessários para autenticação).
+
+Não vendemos dados pessoais.
+
+6) Conservação
+
+Dados de conta/perfil: Atualmente, não suportamos a eliminação de contas. Os dados de conta e perfil são mantidos enquanto o serviço estiver em funcionamento. Por se tratar de um projeto educativo, as bases de dados podem ser repostas ou apagadas periodicamente.
+Histórico de partidas/torneios: Mantido indefinidamente até uma reposição da base de dados; não existe eliminação por partida.
+
+7) Segurança
+
+Utilizamos HTTPS, hashing de palavras-passe, controlos de acesso e limitação de taxa. O registo de logs pode estar ativo durante o desenvolvimento para depuração e é minimizado/desativado em produção. O acesso a segredos (credenciais OAuth, chaves de API, segredos de 2FA) é restrito.
+
+8) Os seus direitos / pedidos
+
+Pode aceder e atualizar (corrigir) os seus dados pessoais através das páginas de perfil/definições na aplicação. Atualmente, não disponibilizamos exportação de dados nem eliminação de conta dentro da aplicação. O histórico de partidas/torneios não é editável. Se estiver na UE/EEE, poderá também ter o direito de apresentar uma reclamação junto da autoridade de proteção de dados competente.

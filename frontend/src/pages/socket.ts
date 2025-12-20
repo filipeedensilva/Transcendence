@@ -1,6 +1,7 @@
 import { messageKeyTranslator } from '@/i18n';
 import { setSocket } from './game/init';
 import { infoModal } from '@/pages/userModals';
+import { dbgLog } from '@/domain/utils';
 
 let socket: WebSocket;
 let amIHost: boolean = false;
@@ -46,34 +47,34 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
         socket = new WebSocket(socketURL);
 
         socket.onopen = () => {
-            console.log("✅ WebSocket Connected! Verifying Lobby...");
+            dbgLog("✅ WebSocket Connected! Verifying Lobby...");
             socket.send(JSON.stringify({ isHost, lobbyCode, username, user_id }));
             setSocket(socket);
         };
 
         socket.onmessage = (event) => {
-            console.log("📩 Received handshake:", event.data);
+            dbgLog("📩 Received handshake:", event.data);
 
             try {
                 const message = JSON.parse(event.data);
                 if (message.playerAlreadyPlaying === true) {
-                    console.log("User already in a lobby!");
+                    dbgLog("User already in a lobby!");
                     success = 'Player already playing';
                 }
                 else if (isHost === true) {
                     if (message.lobbyCreation === true) success = 'Successful';
                     else {
-                        console.error(`Lobby ${lobbyCode} already exists.`);
+                        // console.error(`Lobby ${lobbyCode} already exists.`);
                         success = 'Already exists'
                     }
                 } else {
                     if (message.lobbyJoining === 'Successful') success = 'Successful';
                     else if (message.lobbyJoining === 'Already in tournament') {
-                        console.error(`Lobby ${lobbyCode} is already in a tournament.`)
+                        // console.error(`Lobby ${lobbyCode} is already in a tournament.`)
                         success = 'Already in tournament'
                     }
                     else {
-                        console.error(`Lobby ${lobbyCode} does not exist.`)
+                        // console.error(`Lobby ${lobbyCode} does not exist.`)
                         success = 'Non existent'
                     }
                 }
@@ -84,18 +85,18 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
                 } else {
                     socket.close();
                 }
-                console.log("Success: ", success);
+                dbgLog("Success: ", success);
                 resolve(success);
 
             } catch (e) {
-                console.error("Error parsing handshake:", e);
+                // console.error("Error parsing handshake:", e);
                 socket.close();
                 resolve(success);
             }
         };
 
         socket.onerror = (error) => {
-            console.error("❌ WebSocket Error:", error);
+            // console.error("❌ WebSocket Error:", error);
         };
 
         socket.onclose = () => {
@@ -111,7 +112,7 @@ export function activeLobby() {
 
     socket.onmessage = async (event) => {
         try {
-            //console.log("Received message: ", event.data);
+            //dbgLog("Received message: ", event.data);
             let parsedMessage = JSON.parse(event.data);
 
             if (parsedMessage.destroyLobby === true) {
@@ -165,7 +166,9 @@ export function activeLobby() {
                     window.dispatchEvent(new CustomEvent('game-stop-resetting'));
                 }
             }
-        } catch (e) { console.error(e) }
+        } catch (e) {
+            // console.error(e)
+        }
     }
 
     socket.onclose = () => {

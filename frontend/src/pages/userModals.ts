@@ -90,14 +90,14 @@ export const openAvatarModal = (userPageImage: HTMLImageElement): void => {
 			const res = await deleteMyAvatar()
 			if (!res.ok) {
 				const errJson = await res.json().catch(() => null)
-				console.error(messageKeyTranslator('USER_AVATAR_MODAL_DELETE_ERROR'), res.status, errJson)
+				// console.error(messageKeyTranslator('USER_AVATAR_MODAL_DELETE_ERROR'), res.status, errJson)
 			}
 			// Reset to default locally regardless (backend may have had no file)
 			userPageImage.src = DEFAULT_AVATAR
 			document.removeEventListener('keydown', onKeyDown)
 			overlay.remove()
 		} catch (e) {
-			console.error(messageKeyTranslator('USER_AVATAR_MODAL_DELETE_ERROR'), e)
+			// console.error(messageKeyTranslator('USER_AVATAR_MODAL_DELETE_ERROR'), e)
 			userPageImage.src = DEFAULT_AVATAR
 			document.removeEventListener('keydown', onKeyDown)
 			overlay.remove()
@@ -131,7 +131,7 @@ export const openAvatarModal = (userPageImage: HTMLImageElement): void => {
 			document.removeEventListener('keydown', onKeyDown)
 			overlay.remove()
 		} catch (e) {
-			console.error('Upload error', e)
+			// console.error('Upload error', e)
 			desc.textContent = messageKeyTranslator('USER_AVATAR_MODAL_ERROR')
 			desc.className = 'text-sm text-red-400'
 		}
@@ -209,7 +209,7 @@ export const openAliasModal = (
 		try {
 			const res = await updateMyAlias(aliasToSend)
 			if (!res.ok) {
-				console.error('Alias update failed with status', res.status)
+				// console.error('Alias update failed with status', res.status)
 				throw new Error('Alias update failed')
 			}
 
@@ -219,7 +219,7 @@ export const openAliasModal = (
 
 			overlay.remove()
 		} catch (err) {
-			console.error('Alias save error:', err)
+			// console.error('Alias save error:', err)
 			await infoModal({title: messageKeyTranslator('USER_ALIAS_MODAL_ERROR'), tone: 'danger' });
 			saveBtn.disabled = false
 		}

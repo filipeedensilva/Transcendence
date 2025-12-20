@@ -1,0 +1,82 @@
+Última atualização: [14-12-2025]
+
+1) Sobre o Serviço
+
+Storage Room Showdown é uma aplicação web desenvolvida para o projeto ft_transcendence da 42 por jqueijo- (João Sobral), feden-pe (Filipe Silva), mvalerio (Margarida Paulo) e plashkar (Pouya Lashkari).
+Ao aceder ou utilizar o Serviço, concorda com estes Termos e com a nossa Política de Privacidade.
+
+2) Elegibilidade
+
+Deve utilizar o Serviço em conformidade com a legislação aplicável e com estes Termos. Se não tiver a idade mínima exigida para consentir serviços online no seu país, não deve utilizar o Serviço.
+
+3) Contas e Autenticação
+
+É responsável por manter a confidencialidade da sua conta e por toda a atividade realizada através dela.
+
+O Serviço suporta métodos de autenticação que incluem login padrão e OAuth 2.0 (por exemplo, 42/Google).
+
+Se ativar a autenticação de dois fatores (2FA), é responsável por manter o acesso à sua aplicação de autenticação. Se perder esse acesso, poderá perder o acesso à sua conta.
+
+4) Utilização Aceitável
+
+Concorda em não:
+
+Tentar obter acesso não autorizado a qualquer parte do Serviço, à sua infraestrutura ou às contas de outros utilizadores.
+Utilizar o Serviço para assediar, ameaçar ou abusar de outros utilizadores, ou para partilhar conteúdo ilegal.
+Explorar bugs, fazer batota, automatizar a jogabilidade ou manipular o matchmaking/torneios para obter uma vantagem injusta.
+Perturbar o Serviço (por exemplo, negação de serviço, spam de WebSockets, pedidos automatizados excessivos).
+
+5) Conteúdo e Conduta do Utilizador
+
+É responsável pelo conteúdo que fornece.
+Não deve carregar conteúdo ilegal, que infrinja direitos ou seja abusivo.
+Podemos remover conteúdo que viole estes Termos.
+
+6) Jogabilidade em Tempo Real e Partidas Remotas
+
+O Serviço inclui funcionalidades em tempo real (por exemplo, WebSockets) e suporta jogadores remotos. Reconhece que:
+
+As condições de rede (latência, perda de pacotes, desconexões) podem afetar a jogabilidade.
+Se um jogador se desconectar de uma partida, a partida é tratada como desistência e o jogador desconectado perde por 3–0.
+Não somos responsáveis por resultados de partidas afetados por problemas de conectividade.
+
+7) Torneios
+
+O Serviço disponibiliza torneios para 2, 4 ou 8 jogadores. Quando um torneio começa, o Serviço gera automaticamente uma tabela de eliminação simples.
+
+Os jogadores competem em partidas até ser determinado um vencedor final.
+Cada partida é jogada até um jogador atingir 7 pontos.
+O vencedor avança para a ronda seguinte e o derrotado é eliminado do torneio.
+Se um jogador se desconectar ou abandonar uma partida, a partida é tratada como desistência e o jogador desconectado perde por 3–0.
+
+8) API Pública
+
+O Serviço disponibiliza uma API pública protegida por uma chave de API e sujeita a limitação de taxa (rate limiting).
+
+Deve manter a sua chave de API confidencial e não a partilhar publicamente.
+Não deve tentar contornar os limites de taxa nem abusar da API.
+Podemos adotar medidas para proteger a API se for detetado abuso (por exemplo, aplicar limites de taxa, rodar/repor chaves de API ou desativar temporariamente a API).
+Os endpoints e o comportamento podem mudar como parte do desenvolvimento contínuo.
+
+9) Disponibilidade e Alterações
+
+Este Serviço é fornecido como um projeto educativo e pode ser atualizado, modificado, interrompido ou descontinuado a qualquer momento. As funcionalidades podem mudar sem aviso prévio.
+
+10) Persistência de Dados
+
+Atualmente, não disponibilizamos eliminação de conta dentro da aplicação. Os dados da conta e o histórico de partidas/torneios são mantidos enquanto o Serviço estiver em funcionamento.
+
+Por se tratar de um projeto educativo, podemos repor/apagar a base de dados durante novas implementações ou manutenção, o que pode remover contas, histórico de partidas e outros dados armazenados.
+
+11) Exclusão de Garantias
+
+O Serviço é fornecido “tal como está” e “conforme disponível”, sem garantias de qualquer tipo, na máxima extensão permitida por lei.
+
+12) Limitação de Responsabilidade
+
+Na máxima extensão permitida por lei, não somos responsáveis por danos indiretos, perda de dados, perda de acesso ou interrupções do serviço, incluindo problemas causados por conectividade de rede.
+
+13) Contacto
+
+Para questões sobre estes Termos, contactar: [feden-pe@student.42Lisboa.com](mailto:feden-pe@student.42Lisboa.com)
+

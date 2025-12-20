@@ -1,3 +1,6 @@
+import { dbgLog } from "../db/utils";
+import { FriendshipUpdatedPayload } from "../domain/constants";
+
 type UserId = number;
 // 10 seconds in ms
 const OFFLINE_GRACE_MS: number = 10000
@@ -5,8 +8,6 @@ const OFFLINE_GRACE_MS: number = 10000
 const CLEANUP_INTERVAL_MS: number = 60_000
 // 1 day in ms
 const ONE_DAY_MS: number = 24 * 60 * 60 * 1000;
-
-const dbg = (...args: any[]) => { console.log('[presence-store]', ...args) }
 
 export type PresenceState = {
 	connections: number; // Track multiple tabs
@@ -21,8 +22,9 @@ export type PresenceStatus = {
 };
 
 class PresenceStore {
-	private readonly allUsersStates = new Map<UserId, PresenceState>();
 	private readonly offlineGraceMs: number;
+	private readonly allUsersStates = new Map<UserId, PresenceState>();
+	private readonly userWebSockets = new Map<UserId, Set<WebSocket>>();
 
 	constructor(opts?: { offlineGraceMs?: number }) {
 		this.offlineGraceMs = opts?.offlineGraceMs ?? OFFLINE_GRACE_MS;
@@ -38,9 +40,54 @@ class PresenceStore {
 		if (!userState) {
 			userState = { connections: 0, lastSeen: 0, timeout: null };
 			this.allUsersStates.set(userId, userState);
-			dbg('ensure:new-user', { userId });
+			dbgLog('ensure:new-user', { userId });
 		}
 		return userState;
+	}
+
+	addUserWebSocket(userId: UserId, ws: WebSocket): void {
+		let sockets = this.userWebSockets.get(userId);
+		if (!sockets) {
+			sockets = new Set<WebSocket>();
+			this.userWebSockets.set(userId, sockets);
+		}
+		sockets.add(ws);
+		dbgLog('ws:add', { userId, sockets: sockets.size });
+	}
+
+	removeUserWebSocket(userId: UserId, ws: WebSocket): void {
+		const sockets = this.userWebSockets.get(userId);
+		if (!sockets) {
+			return;
+		}
+		sockets.delete(ws);
+		dbgLog('ws:remove', { userId, sockets: sockets.size });
+
+		if (sockets.size === 0) {
+			this.userWebSockets.delete(userId);
+			dbgLog('ws:cleanup-user', { userId });
+		}
+	}
+
+	getUserWebSockets(userId: UserId): Set<WebSocket> | undefined {
+		return this.userWebSockets.get(userId);
+	}
+
+	broadcast(userId: UserId, payload: FriendshipUpdatedPayload) {
+		const sockets = this.userWebSockets.get(userId);
+		if (!sockets) return;
+
+		dbgLog('ws:payload', payload);
+		const data = JSON.stringify(payload);
+		dbgLog('ws:data', { userId });
+
+		for (const ws of sockets) {
+			if (ws.readyState === ws.OPEN) {
+				dbgLog('ws:data-sent', data);
+				ws.send(data);
+			}
+		}
+		dbgLog('ws:broadcast', { userId });
 	}
 
 	connect(userId: UserId): void {
@@ -49,24 +96,24 @@ class PresenceStore {
 		// Add connection for multi-tab device use
 		userState.connections += 1;
 		userState.lastSeen = Date.now();
-		dbg('connect', { userId, connections: userState.connections, lastSeen: userState.lastSeen });
+		dbgLog('connect', { userId, connections: userState.connections, lastSeen: userState.lastSeen });
 
 		// Clear any pending mark user offline timer
 		if (userState.timeout) {
 			clearTimeout(userState.timeout);
 			userState.timeout = null;
-			dbg('connect:cleared-timeout', { userId });
+			dbgLog('connect:cleared-timeout', { userId });
 		}
 	}
 
 	heartbeat(userId: UserId): void {
 		const userState = this.ensure(userId);
 		userState.lastSeen = Date.now();
-		dbg('heartbeat', { userId, lastSeen: userState.lastSeen });
+		dbgLog('heartbeat', { userId, lastSeen: userState.lastSeen });
 		if (userState.timeout) {
 			clearTimeout(userState.timeout);
 			userState.timeout = null;
-			dbg('heartbeat:cleared-timeout', { userId });
+			dbgLog('heartbeat:cleared-timeout', { userId });
 		}
 	}
 
@@ -75,13 +122,13 @@ class PresenceStore {
 		// Ensure connections are never negative
 		userState.connections = Math.max(0, userState.connections - 1);
 		userState.lastSeen = Date.now();
-		dbg('disconnect', { userId, connections: userState.connections, lastSeen: userState.lastSeen });
+		dbgLog('disconnect', { userId, connections: userState.connections, lastSeen: userState.lastSeen });
 		// If no more open tabs
-		if (userState.connections === 0 && !userState.timeout) {
+		if (userState.connections === 0) {
 			// Clear pending timeout as we are creating a new one
 			if (userState.timeout) {
 				clearTimeout(userState.timeout);
-				dbg('disconnect:clear-prev-timeout', { userId });
+				dbgLog('disconnect:clear-prev-timeout', { userId });
 			}
 			// Set offline grace period
 			// After Offline grace period clear timeouts
@@ -91,7 +138,7 @@ class PresenceStore {
 				// if userId was deleted from state it doesn't create a new entry
 				const current = this.allUsersStates.get(userId);
 				if (!current) {
-					dbg('grace:skipped-no-state', { userId });
+					dbgLog('grace:skipped-no-state', { userId });
 					return;
 				}
 				// If still offline (no reconnects/heartbeats cleared timer), finalize grace
@@ -99,10 +146,10 @@ class PresenceStore {
 					// Keep lastSeen as the last activity time
 					// Stays offline until next connect/heartbeat
 					current.timeout = null;
-					dbg('grace:expired-still-offline', { userId, lastSeen: current.lastSeen });
+					dbgLog('grace:expired-still-offline', { userId, lastSeen: current.lastSeen });
 				}
 			}, this.offlineGraceMs);
-			dbg('disconnect:set-grace-timeout', { userId, graceMs: this.offlineGraceMs });
+			dbgLog('disconnect:set-grace-timeout', { userId, graceMs: this.offlineGraceMs });
 		}
 	}
 
@@ -116,32 +163,37 @@ class PresenceStore {
 
 			if (offline && tooOld) {
 				this.allUsersStates.delete(userId);
-				dbg('cleanup:removed', { userId, lastSeen: state.lastSeen });
+				if (this.userWebSockets.has(userId)) {
+					this.userWebSockets.delete(userId);
+					dbgLog('cleanup:removed-websockets', { userId });
+				}
+				dbgLog('cleanup:removed', { userId, lastSeen: state.lastSeen });
 			}
 		}
-		dbg('cleanup:done');
+
+		dbgLog('cleanup:done');
 	}
 
 	isOnline(userId: UserId): boolean {
 		const userState = this.allUsersStates.get(userId);
 		if (!userState) {
-			dbg('isOnline:false-no-state', { userId });
+			dbgLog('isOnline:false-no-state', { userId });
 			return false;
 		}
 		const isOnline: boolean = userState.connections > 0 || userState.timeout !== null;
-		dbg('isOnline', { userId, isOnline });
+		dbgLog('isOnline', { userId, isOnline });
 		return isOnline;
 	}
 
 	getStatus(userId: UserId): PresenceStatus {
 		const userState = this.allUsersStates.get(userId);
 		if (!userState) {
-			dbg('getStatus:no-state', { userId });
+			dbgLog('getStatus:no-state', { userId });
 			return { userId, online: false, lastSeen: 0 };
 		}
 		const isOnline: boolean = this.isOnline(userId);
 		const status = { userId, online: isOnline, lastSeen: userState.lastSeen };
-		dbg('getStatus', status);
+		dbgLog('getStatus', status);
 		return status;
 	}
 

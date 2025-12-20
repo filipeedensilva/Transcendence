@@ -145,7 +145,6 @@ import path from "path";
 export async function initDB(app) {
   const schema = fs.readFileSync(path.resolve("./db/schema.sql"), "utf-8");
   await app.sqlite.exec(schema);
-  console.log("✅ Database schema ensured");
 }
 ```
 

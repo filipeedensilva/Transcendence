@@ -3,6 +3,17 @@ import jwt from '@fastify/jwt';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { getUserByID } from '../db/utilsUser';
 import { User } from '../domain/interfaces';
+import { CookieSerializeOptions } from '@fastify/cookie';
+
+const ONE_DAY_AGE: number = 60 * 60 * 24;
+
+export const jwtCookieOpts : CookieSerializeOptions = {
+	path: "/",
+	httpOnly: true,
+	secure: true,
+	sameSite: "lax",
+	maxAge: ONE_DAY_AGE,
+}
 
 export default fp(async function jwtAuthPlugin(app: FastifyInstance) {
 	const secret = process.env.JWT_SECRET;
