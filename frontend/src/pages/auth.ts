@@ -458,7 +458,7 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
 			else
 			onAuthenticated(user);
 		} catch (err) {
-			console.error(err)
+			// console.error(err)
 			flash(pwNotice, messageKeyTranslator('NETWORK_ERROR'))
 		} finally {
 			signIn.disabled = false
@@ -833,7 +833,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 				onAuthenticated(user);
 			})
 		} catch (err) {
-			console.error(err)
+			// console.error(err)
 			flash(formNoticeElement, messageKeyTranslator('NETWORK_ERROR'), 2500)
 		} finally {
 			submitButton.disabled = false
@@ -942,7 +942,7 @@ export function GuestView({ onNavigate, onAuthenticated }: GuestViewProps): HTML
 			localStorage.setItem('guestAlias', alias)
 			onAuthenticated(null)
 		} catch (err) {
-			console.error(err)
+			// console.error(err)
 			flash(aliasNotice, messageKeyTranslator('NETWORK_ERROR'), 2500)
 		} finally {
 			start.disabled = false

@@ -522,17 +522,17 @@ async function hydrateSession() {
   }
 }
 
-async function refreshUser() {
-  try {
-    const res = await getCurrentUser();
-    if (!res.ok) return null;
-    const data = await res.json();
-    currentUser = data.user;
-    return currentUser;
-  } catch {
-    return null;
-  }
-}
+// async function refreshUser() {
+//   try {
+//     const res = await getCurrentUser();
+//     if (!res.ok) return null;
+//     const data = await res.json();
+//     currentUser = data.user;
+//     return currentUser;
+//   } catch {
+//     return null;
+//   }
+// }
 
 window.addEventListener('lobby-closed', async () => {
   await infoModal({ title: messageKeyTranslator('LOBBY_WAS_CLOSED') });

@@ -16,8 +16,8 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 		let pingInterval: number | undefined;
 		let userId: number;
 		if (!socket || typeof socket.on !== 'function') {
-			console.error('❌ CRITICAL: Could not find a valid WebSocket object.');
-			console.error('Received object:', connection);
+			// console.error('❌ CRITICAL: Could not find a valid WebSocket object.');
+			// console.error('Received object:', connection);
 			return;
 		}
 
@@ -68,7 +68,7 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 					}
 				}
 			} catch (error) {
-				console.error(`Unhandled error processing message in game room for ${username}:`, error);
+				// console.error(`Unhandled error processing message in game room for ${username}:`, error);
 				socket.send(JSON.stringify({ error: true, message: "Server error processing command." }));
 				socket.close(1011, "Internal server error"); // 1011 is server error
 			}

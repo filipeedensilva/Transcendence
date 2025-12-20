@@ -137,6 +137,5 @@ export const updateMatchScore = (
 	const result: RunResult = updateQuery.run(scoreP1, scoreP2, matchId);
 	if (result.changes === 0) {
 		// Podes optar por lançar erro ou apenas logar, dependendo da preferência
-		console.error(`Failed to update scores for match ID ${matchId}`);
 	}
 }

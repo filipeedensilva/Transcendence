@@ -209,7 +209,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 				await refreshUser();
 				closeModal()
 			} catch (err) {
-				console.error(err)
+				// console.error(err)
 				usernameError.textContent = messageKeyTranslator('USER_USERNAME_UPDATE_ERROR')
 				usernameError.classList.remove('hidden');
 			} finally {
@@ -280,7 +280,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 					newPass2El.value = '';
 					closeModal();
 				} catch (err) {
-					console.error(err);
+					// console.error(err);
 					currentPassError.textContent = messageKeyTranslator('USER_PASSWORD_UPDATE_ERROR')
 					currentPassError.classList.remove('hidden')
 				} finally {
@@ -443,7 +443,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 			update2FAButton(updatedUser.twoFAEnabled);
 
 		} catch (err) {
-			console.error("refreshUser failed:", err);
+			// console.error("refreshUser failed:", err);
 		}
 	}
 
@@ -569,7 +569,7 @@ export function UserPageView(deps: UserDeps): HTMLElement {
         table.append(dateCell, tourCell, oppCell, resultCell)
       })
     } catch (err) {
-      console.error(err)
+      // console.error(err)
       table.innerHTML = ''
       const errRow = document.createElement('div')
       errRow.className = 'col-span-4 text-slate-400 text-sm'

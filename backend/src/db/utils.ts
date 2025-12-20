@@ -36,7 +36,6 @@ export function testFriendsFlow(userA: number, userB: number) {
 		const friendsB = getAllUserFriends(userB);
 		dbgLog('User B friends:', friendsB);
 	} catch (err) {
-		console.error('Test error:', err);
 	}
 }
 
@@ -69,9 +68,7 @@ export const seedUiTestData = async (): Promise<void> => {
 			if (err instanceof UserCreationError) {
 			dbgLog(`[UserCreationError:${err.code}] ${name} -> ${err.message}`);
 			} else if (err instanceof Error) {
-			console.error(`Unexpected error creating UI test user ${name}:`, err.message);
 			} else {
-			console.error(`Unknown error creating UI test user ${name}:`, err);
 			}
 			// Try to recover existing
 			existingUser = getUserByUsername(name);
@@ -79,7 +76,6 @@ export const seedUiTestData = async (): Promise<void> => {
 		}
 
 		if (!existingUser) {
-			console.error("Fatal: could not ensure UI test user:", name);
 			continue;
 		}
 
@@ -91,7 +87,6 @@ export const seedUiTestData = async (): Promise<void> => {
 	}
 
 	if (testUsers.length < 4) {
-		console.error("Not enough UI test users, skipping tournament/match seed.");
 		return;
 	}
 
@@ -271,9 +266,7 @@ export const testDatabase = async (): Promise<void> => {
 			if (err instanceof UserCreationError) {
 				dbgLog(`[UserCreationError:${err.code}] ${name} -> ${err.message}`);
 			} else if (err instanceof Error) {
-				console.error(`Unexpected error creating user ${name}:`, err.message);
 			} else {
-				console.error(`Unknown error creating user ${name}:`, err);
 			}
 		}
 	}
@@ -295,9 +288,7 @@ export const testDatabase = async (): Promise<void> => {
 	// 	if (error instanceof UserCreationError) {
 	// 		dbgLog(`[UserCreationError:${error.code}] F3K -> ${error.message}`);
 	// 	} else if (error instanceof Error) {
-	// 		console.error('Unexpected error creating user F3K:', error.message);
 	// 	} else {
-	// 		console.error('Unknown error creating user F3K:', error);
 	// 	}
 	// }
 
@@ -309,9 +300,7 @@ export const testDatabase = async (): Promise<void> => {
 	// 	if (error instanceof UserCreationError) {
 	// 		dbgLog(`[UserCreationError:${error.code}] Queijoo -> ${error.message}`);
 	// 	} else if (error instanceof Error) {
-	// 		console.error('Unexpected error creating user Queijoo:', error.message);
 	// 	} else {
-	// 		console.error('Unknown error creating user Queijoo:', error);
 	// 	}
 	// }
 
@@ -323,9 +312,7 @@ export const testDatabase = async (): Promise<void> => {
 		if (error instanceof UserCreationError) {
 			dbgLog(`[UserCreationError:${error.code}] Queijooo -> ${error.message}`);
 		} else if (error instanceof Error) {
-			console.error('Unexpected error creating user Queijooo:', error.message);
 		} else {
-			console.error('Unknown error creating user Queijooo:', error);
 		}
 	}
 
@@ -337,9 +324,7 @@ export const testDatabase = async (): Promise<void> => {
 	// 	if (error instanceof UserCreationError) {
 	// 		dbgLog(`[UserCreationError:${error.code}] Queijooo -> ${error.message}`);
 	// 	} else if (error instanceof Error) {
-	// 		console.error('Unexpected error creating user Queijooo:', error.message);
 	// 	} else {
-	// 		console.error('Unknown error creating user Queijooo:', error);
 	// 	}
 	// }
 
@@ -357,7 +342,6 @@ export const testDatabase = async (): Promise<void> => {
 					if (err instanceof Error) {
 						dbgLog(`  - Could not add ${name}: ${err.message}`);
 					} else {
-						console.error(`  - Unknown error adding ${name} to ${tournamentName}:`, err);
 					}
 				}
 			}

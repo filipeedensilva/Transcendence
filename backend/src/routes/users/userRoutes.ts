@@ -555,7 +555,7 @@ export const updateMyAvatarOpts = (app: FastifyInstance): RouteOptions => ({
 
 			return reply.send({ status: 'ok' });
 		} catch (error) {
-			console.error('Avatar upload error:', error);
+			// console.error('Avatar upload error:', error);
 			return reply.code(500).send({ status: 'error', message: 'Failed to upload avatar' });
 		}
 	},

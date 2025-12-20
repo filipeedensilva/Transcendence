@@ -423,7 +423,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
         })
       }
     } catch (err) {
-      console.error('Dashboard summary load failed:', err)
+      // console.error('Dashboard summary load failed:', err)
       // Keep the UI simple; we just replace loading with a soft error.
       tournamentsList.innerHTML = ''
       const tErr = document.createElement('li')

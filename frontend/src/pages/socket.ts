@@ -64,17 +64,17 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
                 else if (isHost === true) {
                     if (message.lobbyCreation === true) success = 'Successful';
                     else {
-                        console.error(`Lobby ${lobbyCode} already exists.`);
+                        // console.error(`Lobby ${lobbyCode} already exists.`);
                         success = 'Already exists'
                     }
                 } else {
                     if (message.lobbyJoining === 'Successful') success = 'Successful';
                     else if (message.lobbyJoining === 'Already in tournament') {
-                        console.error(`Lobby ${lobbyCode} is already in a tournament.`)
+                        // console.error(`Lobby ${lobbyCode} is already in a tournament.`)
                         success = 'Already in tournament'
                     }
                     else {
-                        console.error(`Lobby ${lobbyCode} does not exist.`)
+                        // console.error(`Lobby ${lobbyCode} does not exist.`)
                         success = 'Non existent'
                     }
                 }
@@ -89,14 +89,14 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
                 resolve(success);
 
             } catch (e) {
-                console.error("Error parsing handshake:", e);
+                // console.error("Error parsing handshake:", e);
                 socket.close();
                 resolve(success);
             }
         };
 
         socket.onerror = (error) => {
-            console.error("❌ WebSocket Error:", error);
+            // console.error("❌ WebSocket Error:", error);
         };
 
         socket.onclose = () => {
@@ -166,7 +166,9 @@ export function activeLobby() {
                     window.dispatchEvent(new CustomEvent('game-stop-resetting'));
                 }
             }
-        } catch (e) { console.error(e) }
+        } catch (e) {
+            // console.error(e)
+        }
     }
 
     socket.onclose = () => {

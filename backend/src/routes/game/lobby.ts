@@ -284,7 +284,7 @@ export function handleConnection(message: string, socket: WebSocket): ['notConne
 				activeLobbies[lobbyCode].broadcastPlayers();
 				dbgLog("Active lobbies: ", Object.keys(activeLobbies))
 			} catch (error) {
-				console.error(`Error during host setup for lobby ${lobbyCode}:`, error);
+				// console.error(`Error during host setup for lobby ${lobbyCode}:`, error);
 				delete activeLobbies[lobbyCode];
 				return ['notConnected', lobbyCode, parsedMessage.username, parsedMessage.user_id];
 			}
@@ -308,7 +308,7 @@ export function handleConnection(message: string, socket: WebSocket): ['notConne
 				dbgLog("Active lobbies: ", Object.keys(activeLobbies))
 			}
 			catch (error) {
-				console.error(`Error during host setup for lobby ${lobbyCode}:`, error);
+				// console.error(`Error during host setup for lobby ${lobbyCode}:`, error);
 				return ['notConnected', lobbyCode, parsedMessage.username, parsedMessage.user_id];
 			}
 			return ['isInWaitingLobby', lobbyCode, parsedMessage.username, parsedMessage.user_id];
