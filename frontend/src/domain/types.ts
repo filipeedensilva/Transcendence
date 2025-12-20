@@ -1,6 +1,3 @@
-// Frontend types similar to backend
-// TODO avoid duplication
-
 export const LOGIN_TYPES = ['password', 'google', '42', 'guest'] as const;
 export type LoginTypes = (typeof LOGIN_TYPES)[number];
 
@@ -17,7 +14,6 @@ export interface User {
 	twoFAEnabled: boolean;
 	created_at: string;
 }
-// Types aligned with backend responses
 export interface FriendRequest {
 	request_id: number;
 	sender_id: number;

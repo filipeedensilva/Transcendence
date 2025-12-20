@@ -34,23 +34,23 @@ function apiKeyAuth(type: ApiKeyType): (req: FastifyRequest, reply: FastifyReply
 		const adminKey = process.env.PUBLIC_ADMIN_API_KEY;
 
 		if (!headerKey) {
-			req.log.warn({ ip: req.ip, url: req.url }, 'API unauthorized'); // TODO DELETE
+			req.log.warn({ ip: req.ip, url: req.url }, 'API unauthorized');
 			return reply.code(401).send({ status: 'error', message: 'Unauthorized' });
 		}
 		if (type === 'admin') {
 			if (!adminKey || headerKey !== adminKey) {
-				req.log.warn({ ip: req.ip, url: req.url }, 'Public API unauthorized'); // TODO DELETE
+				req.log.warn({ ip: req.ip, url: req.url }, 'Public API unauthorized');
 				return reply.code(401).send({ status: 'error', message: 'Unauthorized' });
 			}
 			return;
 		}
 		if (type === 'public') {
 			if (!publicKey && !adminKey) {
-				req.log.warn({ ip: req.ip, url: req.url }, 'Public API unauthorized'); // TODO DELETE
+				req.log.warn({ ip: req.ip, url: req.url }, 'Public API unauthorized');
 				return reply.code(401).send({ status: 'error', message: 'Unauthorized' });
 			}
 			if (headerKey !== publicKey && headerKey !== adminKey) {
-				req.log.warn({ ip: req.ip, url: req.url }, 'Public API unauthorized'); // TODO DELETE
+				req.log.warn({ ip: req.ip, url: req.url }, 'Public API unauthorized');
 				return reply.code(401).send({ status: 'error', message: 'Unauthorized' });
 			}
 		}
@@ -166,7 +166,7 @@ const tournamentRegisterApiOpts = (): RouteOptions => ({
 			const tournament: Tournament = createTournament(tournamentName, size as ValidTournamentSize);
 			return reply.code(201).send({ status: 'ok', data: tournament });
 		} catch (error: any) {
-			req.log.error({ error }, 'Failed to create tournament'); // TODO DELETE
+			req.log.error({ error }, 'Failed to create tournament');
 			return reply.code(500).send({ status: 'error', message: 'internal error' });
 		}
 	}
@@ -225,7 +225,7 @@ const updateMyAliasApiOpts = (): RouteOptions => ({
 				} : null
 			})
 		} catch (err) {
-			req.log.error({ err }, 'Failed to update alias'); // TODO DELETE
+			req.log.error({ err }, 'Failed to update alias');
 			return reply.code(500).send({ status: 'error', message: 'Failed to update alias' });
 		}
 	},
@@ -272,12 +272,11 @@ const deleteMyAvatarApiOpts = (): RouteOptions => ({
 			try {
 				await fs.unlink(fp);
 			} catch {
-				// ignore if not exists
 			}
 
 			return reply.send({ status: 'ok' });
 		} catch (error) {
-			req.log.error({ err: error }, 'Failed to delete avatar'); // TODO Delete
+			req.log.error({ err: error }, 'Failed to delete avatar');
 			return reply.code(500).send({ status: 'error', message: 'Failed to delete avatar' });
 		}
 	},

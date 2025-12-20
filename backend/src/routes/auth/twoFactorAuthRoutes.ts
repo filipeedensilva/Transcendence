@@ -89,10 +89,15 @@ export const verify2FAOpts = (app: FastifyInstance): RouteOptions => ({
 			});
 		}
 
-		// Fetch user and 2FA secret
-		const row = getDb()
-		.prepare("SELECT username, email, alias, loginType, twoFASecret, twoFAEnabled FROM users WHERE user_id = ?")
-		.get(userId) as { username: string, alias: string | null, email: string, loginType: string, twoFASecret: string, twoFAEnabled: boolean } | undefined;
+		// Database operations in try-catch
+		let row;
+		try {
+			row = getDb()
+				.prepare("SELECT username, email, alias, loginType, twoFASecret, twoFAEnabled FROM users WHERE user_id = ?")
+				.get(userId) as { username: string, alias: string | null, email: string, loginType: string, twoFASecret: string, twoFAEnabled: boolean } | undefined;
+		} catch (err) {
+			return reply.code(500).send({ status: "error", message: "Internal server error" });
+		}
 
 		if (!row || !row.twoFASecret) {
 			return reply.code(400).send({ status: "error", message: "2FA not set up" });
@@ -120,7 +125,11 @@ export const verify2FAOpts = (app: FastifyInstance): RouteOptions => ({
 
 		// Enable 2FA if in setup mode
 		if (mode === "setup" && !row.twoFAEnabled) {
-			getDb().prepare("UPDATE users SET twoFAEnabled = 1 WHERE user_id = ?").run(userId);
+			try {
+				getDb().prepare("UPDATE users SET twoFAEnabled = 1 WHERE user_id = ?").run(userId);
+			} catch (err) {
+				return reply.code(500).send({ status: "error", message: "Internal server error" });
+			}
 		}
 
 		// Issue JWT
@@ -155,8 +164,6 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 						secret: { type: 'object' }
 					}
 				},
-				400: { $ref: 'ValidationErrorResponse#' },
-				500: { $ref: 'ErrorResponse#' }
 			}
 		},
 		handler: async (req: FastifyRequest, reply: FastifyReply) => {
@@ -166,14 +173,16 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 				length: 20,
 				name: `Transcendence - ${username}`,
 			});
-
-			getDb()
-				.prepare('UPDATE users SET twoFASecret = ? WHERE user_id = ?')
-				.run(secret.base32, user_id);
-
+			try {
+				getDb()
+					.prepare('UPDATE users SET twoFASecret = ? WHERE user_id = ?')
+					.run(secret.base32, user_id);
+			} catch (error) {
+				return reply.code(500).send({ status: "error", message: "Internal server error" });
+			}
 			const otpauth = secret.otpauth_url!;
 			const qrcode = await app.QRCode.toDataURL(otpauth);
-			return reply.status(200).send({ qrcode, secret: secret });
+			return reply.send({ qrcode, secret: secret });
 		}
 	});
 
@@ -192,7 +201,8 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 						message: { type: "string" }
 					}
 				},
-				400: { $ref: 'ValidationErrorResponse#' },
+				400: { $ref: 'ErrorResponse#' },
+				403: { $ref: 'ErrorResponse#' },
 				500: { $ref: 'ErrorResponse#' }
 			}
 		},
@@ -201,22 +211,32 @@ export const twoFactorAuthRoutes: FastifyPluginCallback = (app: FastifyInstance,
 			if (!actionToken)
 				return reply.code(403).send({ status: "error", message: "2FA required" });
 
+			if (Array.isArray(actionToken)) {
+				return reply.code(400).send({ status: "error", message: "2FA required" });
+			}
+
 			try {
 				const decoded = app.jwt.verify(actionToken);
-				if (!decoded.allowAction)
-					throw new Error("Invalid token");
-			} catch {
+				if (typeof decoded !== 'object' || !('allowAction' in decoded) || !decoded.allowAction) {
+					return reply.code(403).send({ status: "error", message: "Invalid token" });
+				}
+			} catch (error) {
 				return reply.code(403).send({ status: "error", message: "Invalid or expired action token" });
 			}
 
 			const user_id = (req.user as any).user_id;
 
-			getDb()
-				.prepare("UPDATE users SET twoFAEnabled = 0, twoFASecret = NULL WHERE user_id = ?")
-				.run(user_id);
+			try {
+				getDb()
+					.prepare("UPDATE users SET twoFAEnabled = 0, twoFASecret = NULL WHERE user_id = ?")
+					.run(user_id);
+			} catch (error) {
+				return reply.code(500).send({ status: "error", message: "Internal server error" });
+			}
 
 			return reply.send({ status: 'ok', message: '2FA disabled' });
 		},
 	});
+
 	done();
 };
