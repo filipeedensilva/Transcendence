@@ -19,12 +19,12 @@ export function AppFooter(opts: FooterOpts): HTMLElement {
 	const terms = document.createElement('a');
 	terms.href = '/terms'
 	terms.className = 'hover:text-slate-200 underline underline-offset-2'
-  terms.textContent = 'Terms of Service'
+  terms.textContent = messageKeyTranslator('TERMS_OF_SERVICE')
 
 	const privacy = document.createElement('a')
 	privacy.href = '/privacy'
 	privacy.className = 'hover:text-slate-200 underline underline-offset-2'
-	privacy.textContent = 'Privacy Policy'
+	privacy.textContent = messageKeyTranslator('PRIVACY_POLICY')
 
   center.append(terms, privacy);
 	

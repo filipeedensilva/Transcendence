@@ -295,6 +295,7 @@ Main responsible for backend features
 **Responsibilities:**
 
 Main responsible for authentication features
+
 ---
 
 ### 👤 mvalerio

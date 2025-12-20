@@ -35,10 +35,10 @@ export const pt: Messages = {
 
   AUTH_EMAIL_LABEL_LOGIN: 'Endereço de email',
   AUTH_EMAIL_LABEL_SIGNUP: 'Email',
-  AUTH_EMAIL_PLACEHOLDER: 'tu@example.com',
+  AUTH_EMAIL_PLACEHOLDER: 'utilizador@example.com',
 
   AUTH_USERNAME_LABEL: 'Nome de utilizador',
-  AUTH_USERNAME_PLACEHOLDER: 'o_teu_nome',
+  AUTH_USERNAME_PLACEHOLDER: 'nome_de_utilizador',
 
   AUTH_PASSWORD_LABEL: 'Palavra-passe',
   AUTH_PASSWORD_PLACEHOLDER_LOGIN: '••••••••',
@@ -72,6 +72,26 @@ export const pt: Messages = {
   AUTH_ALIAS_PLACEHOLDER: 'O teu alias',
   AUTH_GUEST_PLAY_BUTTON: 'Jogar',
   AUTH_GUEST_JOINING: 'A entrar…',
+
+	// --- Signup ---
+	
+	AUTH_SIGNUP_SUBTITLE: 'Criar conta com',
+	AUTH_SIGNUP_CARD: 'Criar Conta',
+	AUTH_SIGNUP_USERNAME: 'Nome de utilizador',
+	AUTH_SIGNUP_USERNAME_PLACEHOLDER: 'nome_de_utilizador',
+	AUTH_SIGNUP_EMAIL: 'Correio eletrónico',
+	AUTH_SIGNUP_EMAIL_PLACEHOLDER: 'utilizador@exemplo.com',
+	AUTH_SIGNUP_PASSWORD: 'Palavra-passe',
+	AUTH_SIGNUP_PASSWORD_PLACEHOLDER: 'Cria uma palavra-passe',
+	AUTH_SIGNUP_CONFIRM_PASSWORD: 'Confirma palavra-passe',
+	AUTH_INITIAL_CONFIRM: 'Concordo com os ',
+	AUTH_MIDDLE_CONFIRM: ' e com a ',
+	AUTH_FAILED_CONFIRM: 'Tens de concordar com os Termos de Serviço e a Política de Privacidade',
+	AUTH_CREATING_ACCOUNT: 'A criar conta...',
+
+
+	TERMS_OF_SERVICE: 'Termos de Serviço',
+	PRIVACY_POLICY: 'Política de Privacidade',
 
   // --- Dashboard ---
   DASHBOARD_AVATAR_ALT: 'Avatar',

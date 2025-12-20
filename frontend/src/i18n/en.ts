@@ -31,7 +31,7 @@ export const en = {
 
   AUTH_EMAIL_LABEL_LOGIN: 'Email Address',
   AUTH_EMAIL_LABEL_SIGNUP: 'Email',
-  AUTH_EMAIL_PLACEHOLDER: 'you@example.com',
+  AUTH_EMAIL_PLACEHOLDER: 'user@example.com',
 
   AUTH_USERNAME_LABEL: 'Username',
   AUTH_USERNAME_PLACEHOLDER: 'your_username',
@@ -68,6 +68,25 @@ export const en = {
   AUTH_ALIAS_PLACEHOLDER: 'Your alias',
   AUTH_GUEST_PLAY_BUTTON: 'Play',
   AUTH_GUEST_JOINING: 'Joining…',
+
+	// Signup
+	
+	AUTH_SIGNUP_SUBTITLE: 'Signing up with',
+	AUTH_SIGNUP_CARD: 'Create Account',
+	AUTH_SIGNUP_USERNAME: 'Username',
+	AUTH_SIGNUP_USERNAME_PLACEHOLDER: 'your_username',
+	AUTH_SIGNUP_EMAIL: 'Email',
+	AUTH_SIGNUP_EMAIL_PLACEHOLDER: 'user@example.com',
+	AUTH_SIGNUP_PASSWORD: 'Password',
+	AUTH_SIGNUP_PASSWORD_PLACEHOLDER: 'Create a password',
+	AUTH_SIGNUP_CONFIRM_PASSWORD: 'Re-type password',
+	AUTH_INITIAL_CONFIRM: 'I agree to the ',
+	AUTH_MIDDLE_CONFIRM: ' and the ',
+	AUTH_FAILED_CONFIRM: 'You must agree to the Terms of Service and Privacy Policy',
+	AUTH_CREATING_ACCOUNT: 'Creating account...',
+
+	TERMS_OF_SERVICE: 'Terms of Service',
+	PRIVACY_POLICY: 'Privacy Policy',
 
   // Dashboard: User summary
   DASHBOARD_AVATAR_ALT: "Avatar",
