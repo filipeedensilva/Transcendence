@@ -520,8 +520,10 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 	}
 
 	// dbgLog(oauthParams);
-	const subtitle = oauthParams ? `Signing up with ${oauthParams.provider}` : undefined
-	const card: HTMLElement = AuthCard('Create Account', subtitle)
+	const capitalize = (s: string) => s[0].toUpperCase() + s.slice(1);
+	const subtitle_translate = messageKeyTranslator('AUTH_SIGNUP_SUBTITLE');
+	const subtitle = oauthParams ? `${subtitle_translate} ${capitalize(oauthParams.provider)}` : undefined
+	const card: HTMLElement = AuthCard(messageKeyTranslator('AUTH_SIGNUP_CARD'), subtitle)
 	const formElement: HTMLFormElement = document.createElement('form')
 	formElement.className = 'space-y-4'
 	formElement.addEventListener('submit', (e) => { e.preventDefault(); submitButton.click() })
@@ -529,8 +531,8 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 	// Username
 	const usernameLabel: HTMLLabelElement = document.createElement('label')
 	usernameLabel.className = 'text-sm opacity-80'
-	usernameLabel.textContent = 'Username'
-	const usernameInputWrapper: HTMLElement = input({ id: 'username', placeholder: 'your_username', autoComplete: 'username' })
+	usernameLabel.textContent = messageKeyTranslator('AUTH_SIGNUP_USERNAME')
+	const usernameInputWrapper: HTMLElement = input({ id: 'username', placeholder: messageKeyTranslator('AUTH_SIGNUP_USERNAME_PLACEHOLDER'), autoComplete: 'username' })
 	const usernameInputElement: HTMLInputElement = usernameInputWrapper.querySelector('input') as HTMLInputElement
 	const usernameNoticeElement: HTMLElement = createNotice();
 	usernameInputWrapper.appendChild(usernameNoticeElement)
@@ -538,8 +540,8 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 	// Email
 	const emailLabel: HTMLLabelElement = document.createElement('label')
 	emailLabel.className = 'text-sm opacity-80'
-	emailLabel.textContent = 'Email'
-	const emailInputWrapper: HTMLElement = input({ id: 'email2', type: 'email', placeholder: 'you@example.com', autoComplete: 'email' })
+	emailLabel.textContent = messageKeyTranslator('AUTH_SIGNUP_EMAIL')
+	const emailInputWrapper: HTMLElement = input({ id: 'email2', type: 'email', placeholder: messageKeyTranslator('AUTH_SIGNUP_EMAIL_PLACEHOLDER'), autoComplete: 'email' })
 	const emailInputElement: HTMLInputElement = emailInputWrapper.querySelector('input') as HTMLInputElement
 	const emailNoticeElement: HTMLElement = createNotice();
 	emailInputWrapper.appendChild(emailNoticeElement)
@@ -547,8 +549,8 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 	// Password primary
 	const passwordPrimaryLabel: HTMLLabelElement = document.createElement('label')
 	passwordPrimaryLabel.className = 'text-sm opacity-80'
-	passwordPrimaryLabel.textContent = 'Password'
-	const passwordPrimaryInputWrapper: HTMLElement = input({ id: 'passwordPrimary', type: 'password', placeholder: 'Create a password', autoComplete: 'new-password', withToggle: true })
+	passwordPrimaryLabel.textContent = messageKeyTranslator('AUTH_SIGNUP_PASSWORD')
+	const passwordPrimaryInputWrapper: HTMLElement = input({ id: 'passwordPrimary', type: 'password', placeholder: messageKeyTranslator('AUTH_SIGNUP_PASSWORD_PLACEHOLDER'), autoComplete: 'new-password', withToggle: true })
 	const passwordPrimaryInputElement: HTMLInputElement = passwordPrimaryInputWrapper.querySelector('input') as HTMLInputElement
 	const passwordPrimaryNoticeElement: HTMLElement = createNotice();
 	passwordPrimaryInputWrapper.appendChild(passwordPrimaryNoticeElement)
@@ -556,8 +558,8 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 	// Password confirm
 	const passwordConfirmLabel: HTMLLabelElement = document.createElement('label')
 	passwordConfirmLabel.className = 'text-sm opacity-80'
-	passwordConfirmLabel.textContent = 'Re-type password'
-	const passwordConfirmInputWrapper: HTMLElement = input({ id: 'passwordConfirm', type: 'password', placeholder: 'Re-type password', autoComplete: 'new-password', withToggle: true })
+	passwordConfirmLabel.textContent = messageKeyTranslator('AUTH_SIGNUP_CONFIRM_PASSWORD')
+	const passwordConfirmInputWrapper: HTMLElement = input({ id: 'passwordConfirm', type: 'password', placeholder: messageKeyTranslator('AUTH_SIGNUP_CONFIRM_PASSWORD'), autoComplete: 'new-password', withToggle: true })
 	const passwordConfirmInputElement: HTMLInputElement = passwordConfirmInputWrapper.querySelector('input') as HTMLInputElement
 	const passwordConfirmNoticeElement: HTMLElement = createNotice();
 	passwordConfirmInputWrapper.appendChild(passwordConfirmNoticeElement)
@@ -582,20 +584,20 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 	agreeLabel.className = 'text-xs text-slate-300 leading-5'
 
 	agreeLabel.append(
-		document.createTextNode('I agree to the '),
+		document.createTextNode(messageKeyTranslator('AUTH_INITIAL_CONFIRM')),
 	)
 
 	const termsLink = document.createElement('a')
 	termsLink.href = '/terms'
 	termsLink.className = 'underline underline-offset-2 hover:text-slate-100'
-	termsLink.textContent = 'Terms of Service'
+	termsLink.textContent = messageKeyTranslator('TERMS_OF_SERVICE')
 
-	agreeLabel.append(termsLink, document.createTextNode(' and the '))
+	agreeLabel.append(termsLink, document.createTextNode(messageKeyTranslator('AUTH_MIDDLE_CONFIRM')))
 
 	const privacyLink = document.createElement('a')
 	privacyLink.href = '/privacy'
 	privacyLink.className = 'underline underline-offset-2 hover:text-slate-100'
-	privacyLink.textContent = 'Privacy Policy'
+	privacyLink.textContent = messageKeyTranslator('PRIVACY_POLICY')
 
 	agreeLabel.append(privacyLink)
 
@@ -709,30 +711,6 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 	}
 	document.addEventListener('click', onLegalNav, true)
 
-	// const LEGAL_LISTENER_FLAG = '__signupLegalListenerAttached__'
-	//
-	// if (!(window as any)[LEGAL_LISTENER_FLAG]) {
-	// 	;(window as any)[LEGAL_LISTENER_FLAG] = true
-	//
-	// 	document.addEventListener('click', (e: MouseEvent) => {
-	// 		// Only save draft if the current page is signup
-	// 		if (location.pathname !== '/signup') return
-	//
-	// 		const a = (e.target as Element | null)?.closest?.('a[href^="/"]') as HTMLAnchorElement | null
-	// 		if (!a) return
-	//
-	// 		const href = a.getAttribute('href')
-	// 		if (href === '/terms' || href === '/privacy') {
-	// 			// Save draft from the current inputs (look them up by id)
-	// 			const username = (document.querySelector('#username') as HTMLInputElement | null)?.value ?? ''
-	// 			const email = (document.querySelector('#email2') as HTMLInputElement | null)?.value ?? ''
-	// 			const agree = (document.querySelector('#agree') as HTMLInputElement | null)?.checked ?? false
-	//
-	// 			sessionStorage.setItem('signupDraft_v1', JSON.stringify({ username, email, agree }))
-	// 		}
-	// 	}, true)
-	// }
-	//
 	const draft = loadDraft()
 	if (draft) {
 		if (!usernameInputElement.value) usernameInputElement.value = draft.username ?? ''
@@ -741,7 +719,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 	}
 
 	// Submit
-	const submitButton: HTMLButtonElement = button('Create account', 'solid') as HTMLButtonElement
+	const submitButton: HTMLButtonElement = button(messageKeyTranslator('AUTH_SIGNUP_CARD'), 'solid') as HTMLButtonElement
 	submitButton.type = 'submit'
 	submitButton.addEventListener('click', async () => {
 		const normalizedUsername = getNormalizedUsername()
@@ -757,7 +735,7 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 		if (!oauthParams) {
 			const emailError = validateEmail(emailVal)
 			if (emailError) {
-				emailInputElement.setCustomValidity('Enter a valid email address')
+				emailInputElement.setCustomValidity(messageKeyTranslator('EMAIL_INVALID'))
 				emailInputElement.reportValidity()
 				emailInputElement.setCustomValidity('')
 				emailNoticeElement.textContent = emailError
@@ -777,14 +755,14 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 		hide(agreeNotice)
 		agreeNotice.textContent = ''
 		if (!agreeCheckbox.checked) {
-			agreeNotice.textContent = 'You must agree to the Terms of Service and Privacy Policy.'
+			agreeNotice.textContent = messageKeyTranslator('AUTH_FAILED_CONFIRM')
 			show(agreeNotice)
 			return
 		}
 
 		submitButton.disabled = true
 		const originalText = submitButton.textContent
-		submitButton.textContent = 'Creating account…'
+		submitButton.textContent = messageKeyTranslator('AUTH_CREATING_ACCOUNT')
 		try {
 			const response = oauthParams
 				? await signupWithProvider(normalizedUsername, emailVal, oauthParams.provider)

@@ -74,6 +74,24 @@ export const fa: Messages = {
   AUTH_GUEST_PLAY_BUTTON: 'بازی',
   AUTH_GUEST_JOINING: 'در حال ورود…',
 
+	// --- Signup ---
+	AUTH_SIGNUP_SUBTITLE: 'ایجاد حساب با',
+	AUTH_SIGNUP_CARD: 'ایجاد حساب',
+	AUTH_SIGNUP_USERNAME: 'نام کاربری',
+	AUTH_SIGNUP_USERNAME_PLACEHOLDER: 'نام_کاربری',
+	AUTH_SIGNUP_EMAIL: 'ایمیل',
+	AUTH_SIGNUP_EMAIL_PLACEHOLDER: 'user@example.com',
+	AUTH_SIGNUP_PASSWORD: 'رمز عبور',
+	AUTH_SIGNUP_PASSWORD_PLACEHOLDER: 'یک رمز عبور بسازید',
+	AUTH_SIGNUP_CONFIRM_PASSWORD: 'تأیید رمز عبور',
+	AUTH_INITIAL_CONFIRM: 'با ',
+	AUTH_MIDDLE_CONFIRM: ' و با ',
+	AUTH_FAILED_CONFIRM: 'برای ادامه باید با شرایط استفاده و سیاست حریم خصوصی موافقت کنید',
+	AUTH_CREATING_ACCOUNT: 'در حال ایجاد حساب...',
+
+	TERMS_OF_SERVICE: 'شرایط استفاده',
+	PRIVACY_POLICY: 'سیاست حریم خصوصی',
+
   // --- Dashboard ---
   DASHBOARD_AVATAR_ALT: 'آواتار',
   DASHBOARD_DEFAULT_USERNAME: 'بازیکن',
