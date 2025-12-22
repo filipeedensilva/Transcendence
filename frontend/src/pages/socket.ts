@@ -43,6 +43,7 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
 
         // Reset state on new connection
         lobbyState.players = [];
+        sessionStorage.removeItem('tournamentData');
 
         socket = new WebSocket(socketURL);
 
@@ -142,6 +143,7 @@ export function activeLobby() {
             } else if (parsedMessage.invalidNumberOfPlayers !== undefined) {
                 await infoModal({title: messageKeyTranslator('LOBBY_ALERT_INVALID_PLAYER_NUMBER'), tone: 'danger'});
             } else if (parsedMessage.type === 'tournament-update') {
+                sessionStorage.setItem('tournamentData', JSON.stringify(parsedMessage));
                 const tourEvent = new CustomEvent('tournament-update', {
                     detail: parsedMessage // { tournament, matches, players }
                 });

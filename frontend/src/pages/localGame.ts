@@ -98,7 +98,7 @@ export function LocalGamePageView(props: GamePageProps): HTMLElement {
   requestAnimationFrame(async () => {
     resizeCanvas();
 
-    // 1. Ler do Session Storage (com fallback para defaults)
+    // Read
     const stored = sessionStorage.getItem('localGameSettings');
     const settings = stored ? JSON.parse(stored) : { maxScore: 7, difficulty: 'medium' };
 

@@ -3,7 +3,7 @@ import { iconButton } from '@/ui/form'
 import { navigate } from '@/main'
 import { Card } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
-import { isHost, sendMessageToServer } from './socket'
+import { isHost, sendMessageToServer, tournamentRunning } from './socket'
 import { getCurrentUser } from '@/api'
 
 // Types matching the JSON sent by backend
@@ -30,6 +30,7 @@ type TournamentUpdateDetail = {
   }[]
 }
 
+let hostStartBtn: HTMLButtonElement | null = null;
 let tournamentFinished = false;
 let userEliminated = false;
 let myUserId: number | null = null;
@@ -62,9 +63,9 @@ export function TournamentView(): HTMLElement {
   });
   root.append(header);
 
-
-  if (isHost()) {
+  if (isHost() && !tournamentRunning()) {
     const startBtn = document.createElement('button')
+    hostStartBtn = startBtn;
     // Styling: Brand color, rounded, shadow, hover effect
     startBtn.className = 'mt-2 px-8 py-3 rounded-xl bg-brand hover:bg-brand-600 text-white font-bold text-lg shadow-[0_0_15px_rgba(245,158,11,0.4)] transition-all active:scale-95'
     startBtn.textContent = 'Start Next Match ▶'
@@ -93,9 +94,8 @@ export function TournamentView(): HTMLElement {
 
   root.appendChild(container)
 
-  // --- Event Listener ---
-  const onUpdate = (e: Event) => {
-    const detail = (e as CustomEvent).detail as TournamentUpdateDetail;
+  // --- Helper to process data (from storage or event) ---
+  const processTournamentUpdate = (detail: TournamentUpdateDetail) => {
     const totalRounds = Math.log2(detail.tournament.size);
     const finalMatch = detail.matches.find(m => m.round === totalRounds);
     tournamentFinished = !!finalMatch?.winner_id;
@@ -109,7 +109,34 @@ export function TournamentView(): HTMLElement {
       userEliminated = false;
     }
 
+    const round1Matches = detail.matches.filter(m => m.round === 1);
+    const roundOneFinished = round1Matches.length > 0 && round1Matches.every(m => m.winner_id);
+
+    // Remove the "Starting..." button if the tournament is over OR if the first round is done.
+    // This covers edge cases where the tournament continues but the initial matches are resolved.
+    if ((tournamentFinished || roundOneFinished) && hostStartBtn) {
+      hostStartBtn.remove();
+      hostStartBtn = null;
+    }
+
     renderBracket(container, detail);
+  };
+
+  // 1. Check for existing data in sessionStorage (Fixes race condition & refresh)
+  const savedData = sessionStorage.getItem('tournamentData');
+  if (savedData) {
+    try {
+      const parsed = JSON.parse(savedData);
+      processTournamentUpdate(parsed);
+    } catch (e) {
+      // console.error("Failed to parse saved tournament data", e);
+    }
+  }
+
+  // 2. Listen for real-time updates
+  const onUpdate = (e: Event) => {
+    const detail = (e as CustomEvent).detail as TournamentUpdateDetail;
+    processTournamentUpdate(detail);
   };
 
 
