@@ -167,6 +167,7 @@ export const fa: Messages = {
   FINALS: 'فینال‌ها',
   TOURNAMENT_BRACKET: 'جدول رده‌بندی مسابقات',
   STARTING: 'شروع…',
+  OTHER_DISCONNECTED_BRACKETS_WARNING: "بازی به طور خودکار برنده شد! (قطع شد.)",
 
   // Game
   ALERT_OTHER_DISCONNECTED_WON_AUTOMATICALLY: 'حریف قطع شد. تو خودکار این مسابقه رو بردی! داریم می‌ریم صفحه براکت‌ها...',

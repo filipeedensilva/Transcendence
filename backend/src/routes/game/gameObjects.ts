@@ -55,12 +55,12 @@ export class Game {
 		this.player2 = lobby.players[player2Id]!;
 		if (this.player1.disconnected) {
 			const winner = this.player2;
-			updateMatchResult(this.matchId, winner!.userId, 0, 3);
+			updateMatchResult(this.matchId, winner!.userId, 0, 3, 'disconnect');
 			this.closeGame(1);
 			return;
 		} else if (this.player2.disconnected) {
 			const winner = this.player1;
-			updateMatchResult(this.matchId, winner!.userId, 3, 0);
+			updateMatchResult(this.matchId, winner!.userId, 3, 0, 'disconnect');
 			this.closeGame(1);
 			return;
 		}
@@ -133,17 +133,17 @@ export class Game {
 		}
 		if (this.leftPaddle.score === this.maxScore || this.rightPaddle.score === this.maxScore) {
 			const winner = this.leftPaddle.score > this.rightPaddle.score ? this.player1 : this.player2;
-			updateMatchResult(this.matchId, winner!.userId, this.leftPaddle.score, this.rightPaddle.score);
+			updateMatchResult(this.matchId, winner!.userId, this.leftPaddle.score, this.rightPaddle.score, 'normal');
 			this.socketPlayer1.send(JSON.stringify({ matchFinished: true }));
 			this.socketPlayer2.send(JSON.stringify({ matchFinished: true }));
 			this.closeGame(undefined);
 		} else if (!this.lobby.playerInGame(this.player1!)) {
 			const winner = this.player2;
-			updateMatchResult(this.matchId, winner!.userId, 0, 3);
+			updateMatchResult(this.matchId, winner!.userId, 0, 3, 'disconnect');
 			this.closeGame(1);
 		} else if (!this.lobby.playerInGame(this.player2!)) {
 			const winner = this.player1;
-			updateMatchResult(this.matchId, winner!.userId, 3, 0);
+			updateMatchResult(this.matchId, winner!.userId, 3, 0, 'disconnect');
 			this.closeGame(2);
 		}
 	}

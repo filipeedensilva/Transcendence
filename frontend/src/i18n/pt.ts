@@ -172,6 +172,7 @@ export const pt: Messages = {
   FINALS: 'Finais',
   TOURNAMENT_BRACKET: 'Chaves do torneio',
   STARTING: 'A começar…',
+  OTHER_DISCONNECTED_BRACKETS_WARNING: "desconectou-se. Jogo ganho automaticamente!",
 
   // Game
   ALERT_OTHER_DISCONNECTED_WON_AUTOMATICALLY: 'O adversário caiu. Ganhaste esta partida automaticamente! A ir para as chaves...',

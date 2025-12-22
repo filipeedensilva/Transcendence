@@ -49,6 +49,7 @@ export function getDb(): BetterSqlite3Database {
 				winner_id INTEGER,
 				score_p1 INTEGER,
 				score_p2 INTEGER,
+				win_reason TEXT,
 				created_at TEXT DEFAULT CURRENT_TIMESTAMP,
 				FOREIGN KEY (tournament_id) REFERENCES tournaments(tournament_id) ON DELETE CASCADE,
 				FOREIGN KEY (player1_id) REFERENCES users(user_id) ON DELETE CASCADE,

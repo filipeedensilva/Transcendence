@@ -1,4 +1,4 @@
-import { BrandBox , wireBrandNavigation} from '@/ui/brand'
+import { BrandBox, wireBrandNavigation } from '@/ui/brand'
 import { iconButton } from '@/ui/form'
 import { navigate } from '@/main'
 import { Card } from '@/ui/components'
@@ -22,6 +22,7 @@ type TournamentUpdateDetail = {
     winner_id: number | null
     score_p1: number | null
     score_p2: number | null
+    win_reason?: 'normal' | 'disconnect'
   }[]
   players: {
     user_id: number
@@ -57,7 +58,7 @@ export function TournamentView(): HTMLElement {
   // --- Header ---
 
   let code = sessionStorage.getItem('lobbyCode');
-  const header = BrandBox({ subtitle: code ? `Lobby • ${code}` : undefined  });
+  const header = BrandBox({ subtitle: code ? `Lobby • ${code}` : undefined });
   wireBrandNavigation(header, 'tournament', {
     tournamentStatus: () => ({ finished: tournamentFinished, eliminated: userEliminated }),
   });
@@ -229,19 +230,24 @@ function renderBracket(container: HTMLElement, data: TournamentUpdateDetail) {
 }
 
 function MatchCard(match: TournamentUpdateDetail['matches'][0] | undefined, players: Map<number, string>): HTMLElement {
-  const el = Card() // Use your existing styled card
-  // Override padding/sizing for compact bracket look
-  el.className = 'card p-3 w-56 bg-slate-800/80 border-slate-700/60 backdrop-blur-md shadow-lg flex flex-col gap-2 relative group'
+
+  const wrapper = document.createElement('div')
+  wrapper.className = 'flex flex-col items-center relative'
+
+  const el = Card()
+
+  el.className = 'card p-3 w-56 bg-slate-800/80 border-slate-700/60 backdrop-blur-md shadow-lg flex flex-col gap-2 relative group z-10'
 
   if (!match) {
-    // Placeholder slot for future round
     el.innerHTML = `
       <div class="h-6 bg-slate-700/30 rounded w-full animate-pulse"></div>
       <div class="h-6 bg-slate-700/30 rounded w-full animate-pulse"></div>
     `
     el.classList.add('opacity-50')
-    return el
+    wrapper.appendChild(el)
+    return wrapper
   }
+
 
   const p1Name = players.get(match.player1_id) ?? 'Waiting...'
   const p2Name = players.get(match.player2_id) ?? 'Waiting...'
@@ -249,7 +255,6 @@ function MatchCard(match: TournamentUpdateDetail['matches'][0] | undefined, play
   const p1Win = match.winner_id === match.player1_id
   const p2Win = match.winner_id === match.player2_id
 
-  // If match is finished, highlight winner. If running, show scores.
   const p1Class = p1Win ? 'text-brand font-bold' : 'text-slate-200'
   const p2Class = p2Win ? 'text-brand font-bold' : 'text-slate-200'
 
@@ -264,7 +269,22 @@ function MatchCard(match: TournamentUpdateDetail['matches'][0] | undefined, play
     </div>
   `
 
-  // "Live" indicator if match exists but no winner yet
+  wrapper.appendChild(el)
+
+
+  if (match.winner_id && match.win_reason === 'disconnect') {
+    const loserId = match.winner_id === match.player1_id ? match.player2_id : match.player1_id;
+    const loserName = players.get(loserId)?.split(' ')[0] ?? 'Player';
+
+    const warning = document.createElement('div');
+    warning.className = 'mt-1 mb-3 text-[10px] text-red-400 bg-black/80 rounded px-2 py-0.5 border border-red-500/30 shadow-sm animate-in fade-in slide-in-from-top-1 duration-300';
+    warning.textContent = `⚠ ${loserName} ${messageKeyTranslator('OTHER_DISCONNECTED_BRACKETS_WARNING')}`;
+
+    wrapper.appendChild(warning);
+
+    el.classList.add('border-red-500/40');
+  }
+
   if (!match.winner_id) {
     const badge = document.createElement('div')
     badge.className = 'absolute -top-2 -right-2 size-3 bg-red-500 rounded-full animate-ping'
@@ -274,7 +294,7 @@ function MatchCard(match: TournamentUpdateDetail['matches'][0] | undefined, play
     el.appendChild(solidBadge)
   }
 
-  return el
+  return wrapper
 }
 
 function ChampionCard(name: string): HTMLElement {
