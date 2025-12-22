@@ -27,6 +27,7 @@ export class Game {
 	lobby: Lobby;
 	matchId: number;
 	isResetting = false;
+	isFinished = false;
 
 
 	constructor(lobby: Lobby, player1Id: number | undefined, player2Id: number | undefined, matchId: number) {
@@ -54,13 +55,17 @@ export class Game {
 		this.player1 = lobby.players[player1Id]!;
 		this.player2 = lobby.players[player2Id]!;
 		if (this.player1.disconnected) {
+			this.isFinished = true;
 			const winner = this.player2;
 			updateMatchResult(this.matchId, winner!.userId, 0, 3, 'disconnect');
+			this.lobby.matchesFinished++;
 			this.closeGame(1);
 			return;
 		} else if (this.player2.disconnected) {
+			this.isFinished = true;
 			const winner = this.player1;
 			updateMatchResult(this.matchId, winner!.userId, 3, 0, 'disconnect');
+			this.lobby.matchesFinished++;
 			this.closeGame(1);
 			return;
 		}
@@ -88,6 +93,7 @@ export class Game {
 	}
 
 	calculateFrame() {
+		if (this.isFinished) return;
 		if (this.isResetting === false) {
 			if ((this.keysMap["s"] && this.keysMap["s"] === true) || (this.keysMap["S"] && this.keysMap["S"] === true)) {
 				this.leftPaddle.moveDown();
@@ -132,18 +138,31 @@ export class Game {
 
 		}
 		if (this.leftPaddle.score === this.maxScore || this.rightPaddle.score === this.maxScore) {
+			this.isFinished = true;
 			const winner = this.leftPaddle.score > this.rightPaddle.score ? this.player1 : this.player2;
 			updateMatchResult(this.matchId, winner!.userId, this.leftPaddle.score, this.rightPaddle.score, 'normal');
+			this.lobby.matchesFinished++;
 			this.socketPlayer1.send(JSON.stringify({ matchFinished: true }));
 			this.socketPlayer2.send(JSON.stringify({ matchFinished: true }));
 			this.closeGame(undefined);
-		} else if (!this.lobby.playerInGame(this.player1!)) {
+		}
+	}
+
+	public handlePlayerDisconnect(disconnectedUserId: number) {
+		if (this.isFinished) return;
+
+		this.isFinished = true;
+		clearInterval(this.frameCalculationInterval);
+
+		if (this.player1.userId === disconnectedUserId) {
 			const winner = this.player2;
 			updateMatchResult(this.matchId, winner!.userId, 0, 3, 'disconnect');
+			this.lobby.matchesFinished++;
 			this.closeGame(1);
-		} else if (!this.lobby.playerInGame(this.player2!)) {
+		} else if (this.player2.userId === disconnectedUserId) {
 			const winner = this.player1;
 			updateMatchResult(this.matchId, winner!.userId, 3, 0, 'disconnect');
+			this.lobby.matchesFinished++;
 			this.closeGame(2);
 		}
 	}
