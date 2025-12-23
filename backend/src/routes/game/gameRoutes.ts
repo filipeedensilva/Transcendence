@@ -24,11 +24,11 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 		//Socket is active and running. Now, depending on the current state of the game, we'll do different things
 		let active: 'notConnected' | 'isInWaitingLobby' | 'insideTournamentNotPlaying' | 'isPlaying' = 'notConnected';
 
-		//Ping the client every 30 seconds, so that the connection is not lost even when nothing is happening
+		//Ping the client every 15 seconds, so that the connection is not lost even when nothing is happening
 		pingInterval = setInterval(() => {
 			if (socket.readyState === 1)
 				socket.send(JSON.stringify({ type: 'ping' }));
-		}, 30000);
+		}, 15000);
 
 		// Handle incoming messages
 		socket.on('message', (message: any) => {
