@@ -1,10 +1,9 @@
 import { BrandBox , wireBrandNavigation} from '@/ui/brand'
-import { iconButton } from '@/ui/form'
-import { navigate } from '@/main'
 import { Card } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
 import { isHost, sendMessageToServer } from './socket'
 import { getCurrentUser } from '@/api'
+import { dbgLog } from '@/domain/utils'
 
 // Types matching the JSON sent by backend
 type TournamentUpdateDetail = {
@@ -207,6 +206,7 @@ function MatchCard(match: TournamentUpdateDetail['matches'][0] | undefined, play
   el.className = 'card p-3 w-56 bg-slate-800/80 border-slate-700/60 backdrop-blur-md shadow-lg flex flex-col gap-2 relative group'
 
   if (!match) {
+    dbgLog("no match:")
     // Placeholder slot for future round
     el.innerHTML = `
       <div class="h-6 bg-slate-700/30 rounded w-full animate-pulse"></div>
@@ -225,6 +225,9 @@ function MatchCard(match: TournamentUpdateDetail['matches'][0] | undefined, play
   // If match is finished, highlight winner. If running, show scores.
   const p1Class = p1Win ? 'text-brand font-bold' : 'text-slate-200'
   const p2Class = p2Win ? 'text-brand font-bold' : 'text-slate-200'
+
+  dbgLog("myUserId:", myUserId)
+
 
   el.innerHTML = `
     <div class="flex justify-between items-center border-b border-white/5 pb-1">

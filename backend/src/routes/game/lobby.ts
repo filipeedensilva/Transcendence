@@ -1,5 +1,5 @@
-import { getMatchesByRound } from '../../db/utilsMatches';
-import { addUserToTournament, advanceTournament, createTournament, isValidTournamentSize, startTournament } from '../../db/utilsTournament';
+import { getMatchesByRound, updateMatchResult } from '../../db/utilsMatches';
+import { addUserToTournament, advanceTournament, createTournament, isRoundFinished, isValidTournamentSize, startTournament } from '../../db/utilsTournament';
 import { Match, Tournament } from '../../domain/interfaces';
 import * as Game from './gameObjects'
 import { getMatchesByTournament } from '../../db/utilsMatches';
@@ -68,10 +68,52 @@ export class Lobby {
 		delete activeLobbies[this.lobbyCode];
 	}
 
+	// removePlayer(userId: number) {
+	// 	this.players[userId]!.disconnected = true;
+	// 	this.broadcastPlayers();
+	// 	playersInLobbies.delete(userId);
+	// }
+
 	removePlayer(userId: number) {
 		this.players[userId]!.disconnected = true;
-		this.broadcastPlayers();
 		playersInLobbies.delete(userId);
+
+		// Tournament forfeit logic: if in tournament, in brackets page, and not in a match
+		if (this.tournament && this.roundMatches && this.roundMatches.length > 0) {
+			// Find a match in the current round where this user is a participant and the match is not finished
+			const match = this.roundMatches.find(m =>
+				(m.player1_id === userId || m.player2_id === userId) && !m.winner_id
+			);
+			if (match) {
+				// Find the opponent
+				const opponentId = match.player1_id === userId ? match.player2_id : match.player1_id;
+				const opponent = this.players[opponentId];
+				dbgLog('[FORFEIT] Player', userId, 'disconnected in match', match.match_id, '| Opponent:', opponentId, '| player1_id:', match.player1_id, '| player2_id:', match.player2_id);
+				if (match.player1_id === match.player2_id) {
+					dbgLog('[FORFEIT][WARNING] Match', match.match_id, 'has same player for both slots:', match.player1_id);
+				}
+				// If opponent is present and not disconnected, award them a 3-0 win
+				if (opponent && !opponent.disconnected) {
+					// Import here to avoid circular import issues
+					// const { updateMatchResult, getMatchesByRound } = require('../../db/utilsMatches');
+					const scoreP1 = match.player1_id === opponent.userId ? 3 : 0;
+					const scoreP2 = match.player2_id === opponent.userId ? 3 : 0;
+					dbgLog('[FORFEIT] updateMatchResult(', match.match_id, ',', opponent.userId, ',', scoreP1, ',', scoreP2, ')');
+					updateMatchResult(match.match_id, opponent.userId, scoreP1, scoreP2);
+					// Refresh roundMatches from DB to reflect new state
+					this.roundMatches = getMatchesByRound(this.tournament.tournament_id, this.currentRound);
+					// Notify opponent that they are the winner and send them to lobby page
+					this.goToBrackets(false, opponent, true);
+					// Update tournament state for all
+					this.broadcastTournamentState();
+					// Check if all matches in this round are finished, then advance
+					if (isRoundFinished(this.roundMatches)) {
+						this.startNextRound();
+					}
+				}
+			}
+		}
+		this.broadcastPlayers();
 	}
 
 	broadcastPlayers() {
@@ -198,13 +240,22 @@ export class Lobby {
 	startMatches() {
 		dbgLog("Starting matches…")
 		if (this.roundMatches) {
-			for (let i = 0; i < this.roundMatches.length; i++) {
-				//For each existing match, we need to create a new game. That game must know the 2 sockets
-				// that are associated with it.
-				dbgLog("Player 1: ", this.roundMatches[i]?.player1_id, " | Player 2: ", this.roundMatches[i]?.player2_id)
-				let player1Id = this.roundMatches[i]?.player1_id;
-				let player2Id = this.roundMatches[i]?.player2_id;
-				this.games.push(new Game.Game(this, player1Id, player2Id, this.roundMatches[i]!.match_id));
+			// Only start games for unresolved matches
+			const unresolved = this.roundMatches.filter(m => !m.winner_id);
+			if (unresolved.length === 0) {
+				dbgLog('[MATCHES] All matches in current round resolved, advancing to next round.');
+				this.startNextRound();
+				return;
+			}
+			for (let i = 0; i < unresolved.length; ++i) {
+				const match: Match | undefined = unresolved[i];
+				if (!match) {
+					continue;
+				}
+				dbgLog("Player 1: ", match?.player1_id, " | Player 2: ", match.player2_id)
+				let player1Id = match.player1_id;
+				let player2Id = match.player2_id;
+				this.games.push(new Game.Game(this, player1Id, player2Id, match.match_id));
 			}
 		}
 	}
