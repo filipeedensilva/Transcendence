@@ -80,7 +80,7 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 			dbgLog('Client is host of lobby: ', getLobby(lobbyCode)?.isHost(username))
 			clearInterval(pingInterval);
 			let lobby = getLobby(lobbyCode);
-			if ((active === 'isInWaitingLobby' || active === 'insideTournamentNotPlaying') && getLobby(lobbyCode)?.isHost(username)) {
+			if (active === 'isInWaitingLobby' && getLobby(lobbyCode)?.isHost(username)) {
 				if (lobby)
 					getLobby(lobbyCode)?.destroyLobby();
 			} else if (active !== 'notConnected' && lobbyCode) {

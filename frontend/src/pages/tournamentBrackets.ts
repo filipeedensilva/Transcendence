@@ -43,6 +43,22 @@ export function TournamentView(): HTMLElement {
   const root = document.createElement('div')
   root.className = 'mx-auto w-[min(98vw,1200px)] flex flex-col items-center gap-6 pb-10';
 
+  // Countdown control
+  let activeInterval: number | null = null;
+  let activeCountdownEl: HTMLElement | null = null;
+
+  // Helper function to clear active countdowns
+  const clearCountdown = () => {
+    if (activeInterval !== null) {
+      clearInterval(activeInterval);
+      activeInterval = null;
+    }
+    if (activeCountdownEl && document.body.contains(activeCountdownEl)) {
+      activeCountdownEl.remove();
+      activeCountdownEl = null;
+    }
+  };
+
   (async () => {
     try {
       const res = await getCurrentUser();
@@ -54,8 +70,8 @@ export function TournamentView(): HTMLElement {
       myUserId = null;
     }
   })();
-  // --- Header ---
 
+  // --- Header ---
   let code = sessionStorage.getItem('lobbyCode');
   const header = BrandBox({ subtitle: code ? `Lobby • ${code}` : undefined });
   wireBrandNavigation(header, 'tournament', {
@@ -67,7 +83,6 @@ export function TournamentView(): HTMLElement {
   const container = document.createElement('div')
   container.className = 'w-full flex justify-center min-h-[50vh] items-center'
 
-  // Initial waiting state
   const waitingMsg = document.createElement('div')
   waitingMsg.className = 'text-slate-400 animate-pulse'
   waitingMsg.textContent = 'Waiting for tournament data...'
@@ -75,13 +90,18 @@ export function TournamentView(): HTMLElement {
 
   root.appendChild(container)
 
-  // --- Helper to process data (from storage or event) ---
- // --- Helper to process data ---
+  // --- Helper to process data ---
   const processTournamentUpdate = (detail: TournamentUpdateDetail) => {
     const totalRounds = Math.log2(detail.tournament.size);
     const finalMatch = detail.matches.find(m => m.round === totalRounds);
     
+    const wasFinished = tournamentFinished;
     tournamentFinished = !!finalMatch?.winner_id;
+
+    // If the tournament is over, clear the countdown
+    if (tournamentFinished && !wasFinished) {
+      clearCountdown();
+    }
 
     if (myUserId) {
       const stillPlaying = detail.matches.some(
@@ -93,18 +113,15 @@ export function TournamentView(): HTMLElement {
     }
 
     renderBracket(container, detail);
-
   };
 
-  // 1. Check for existing data in sessionStorage (Fixes race condition & refresh)
+  // 1. Check for existing data
   const savedData = sessionStorage.getItem('tournamentData');
   if (savedData) {
     try {
       const parsed = JSON.parse(savedData);
       processTournamentUpdate(parsed);
-    } catch (e) {
-      // console.error("Failed to parse saved tournament data", e);
-    }
+    } catch (e) { }
   }
 
   // 2. Listen for real-time updates
@@ -113,22 +130,49 @@ export function TournamentView(): HTMLElement {
     processTournamentUpdate(detail);
   };
 
-
-  // Listen for socket updates
   window.addEventListener('tournament-info', onUpdate)
 
+  //Countdown logics
   const onCountdown = (e: Event) => {
+    
+    if (tournamentFinished) return;
+
+    //Clear previous countdown if exists, to avoid clashes
+    clearCountdown();
+
     const seconds = (e as CustomEvent).detail;
-    runCountdown(seconds, () => { });
+    
+    activeCountdownEl = createCountdownCard(seconds);
+    document.body.appendChild(activeCountdownEl);
+
+    let remaining = seconds;
+    
+    activeInterval = setInterval(() => {
+      remaining--;
+      if (remaining > 0) {
+        if (activeCountdownEl) (activeCountdownEl as any).update(remaining);
+      } else {
+        clearCountdown(); 
+      }
+    }, 1000);
   }
 
+  const onStartMatch = () => {
+      clearCountdown();
+  };
+
   window.addEventListener('match-countdown', onCountdown)
+  window.addEventListener('starting-matches', onStartMatch) // Garante que pára se o jogo começar antes do tempo
 
   // Cleanup when view is removed
   const cleanupObserver = new MutationObserver(() => {
     if (!document.body.contains(root)) {
       window.removeEventListener('tournament-info', onUpdate)
-      window.removeEventListener('match-countdown', onCountdown) // Remove this too
+      window.removeEventListener('match-countdown', onCountdown)
+      window.removeEventListener('starting-matches', onStartMatch)
+      
+      clearCountdown();
+      
       cleanupObserver.disconnect()
     }
   })
