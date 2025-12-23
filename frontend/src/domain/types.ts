@@ -8,9 +8,7 @@ export interface User {
 	username: string;
 	alias: string | null;
 	email: string;
-	password: string | null;
 	loginType: LoginTypes;
-	twoFASecret: string | null;
 	twoFAEnabled: boolean;
 	created_at: string;
 }

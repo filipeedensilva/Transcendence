@@ -70,7 +70,7 @@ export const en = {
   AUTH_GUEST_JOINING: 'Joining…',
 
 	// Signup
-	
+
 	AUTH_SIGNUP_SUBTITLE: 'Signing up with',
 	AUTH_SIGNUP_CARD: 'Create Account',
 	AUTH_SIGNUP_USERNAME: 'Username',
@@ -237,6 +237,7 @@ export const en = {
 
 	USER_PASSWORD_UPDATED: "Password updated successfully",
 	USER_PASSWORD_UPDATE_ERROR: "Failed to update password",
+  USER_PASSWORD_UPDATE_INCORRECT: "Current password is incorrect",
 	USER_PASSWORD_TOO_SHORT: "Password must be at least 8 characters",
 
 	USER_2FA_REQUIRED: "Two-factor authentication required",

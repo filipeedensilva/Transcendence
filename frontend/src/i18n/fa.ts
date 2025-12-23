@@ -234,6 +234,7 @@ export const fa: Messages = {
 
   USER_PASSWORD_UPDATED: "رمز عبور با موفقیت به‌روزرسانی شد",
   USER_PASSWORD_UPDATE_ERROR: "به‌روزرسانی رمز عبور ناموفق بود",
+  USER_PASSWORD_UPDATE_INCORRECT: "Current password is incorrect",
   USER_PASSWORD_TOO_SHORT: "رمز عبور باید حداقل ۸ کاراکتر باشه",
 
   USER_2FA_REQUIRED: "احراز هویت دو مرحله‌ای لازم است",

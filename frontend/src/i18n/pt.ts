@@ -74,7 +74,7 @@ export const pt: Messages = {
   AUTH_GUEST_JOINING: 'A entrar…',
 
 	// --- Signup ---
-	
+
 	AUTH_SIGNUP_SUBTITLE: 'Criar conta com',
 	AUTH_SIGNUP_CARD: 'Criar Conta',
 	AUTH_SIGNUP_USERNAME: 'Nome de utilizador',
@@ -233,6 +233,7 @@ export const pt: Messages = {
 
   USER_PASSWORD_UPDATED: "Palavra-passe atualizada com sucesso",
   USER_PASSWORD_UPDATE_ERROR: "Falha ao atualizar a palavra-passe",
+  USER_PASSWORD_UPDATE_INCORRECT: "Palavra-passe atual incorrecta",
   USER_PASSWORD_TOO_SHORT: "A palavra-passe tem de ter pelo menos 8 caracteres",
 
 	USER_2FA_REQUIRED: "Autenticação de dois fatores necessária",
