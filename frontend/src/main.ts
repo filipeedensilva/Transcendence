@@ -204,7 +204,7 @@ function render() {
       el = DashboardView({
         user: currentUser,
         onCreateLobby: (lobbyCode) => {
-          dbgLog('Entered Lobby ', lobbyCode)
+          // dbgLog('Entered Lobby ', lobbyCode)
           sessionStorage.setItem('lobbyCode', lobbyCode);
           navigate('lobby')
         },
@@ -233,7 +233,7 @@ function render() {
         code: sessionStorage.getItem('lobbyCode') || undefined,
         meIsHost: isHost(), // or false for joiner
         onStart: ({ maxScore, difficulty }) => {
-          dbgLog('START', { maxScore, difficulty })
+          // dbgLog('START', { maxScore, difficulty })
           navigate('game', `code=${codeFromUrl}`)
         },
         onLeave: () => {

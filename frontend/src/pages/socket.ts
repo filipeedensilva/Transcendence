@@ -48,18 +48,18 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
         socket = new WebSocket(socketURL);
 
         socket.onopen = () => {
-            dbgLog("✅ WebSocket Connected! Verifying Lobby...");
+            // dbgLog("✅ WebSocket Connected! Verifying Lobby...");
             socket.send(JSON.stringify({ isHost, lobbyCode, username, user_id }));
             setSocket(socket);
         };
 
         socket.onmessage = (event) => {
-            dbgLog("📩 Received handshake:", event.data);
+            // dbgLog("📩 Received handshake:", event.data);
 
             try {
                 const message = JSON.parse(event.data);
                 if (message.playerAlreadyPlaying === true) {
-                    dbgLog("User already in a lobby!");
+                    // dbgLog("User already in a lobby!");
                     success = 'Player already playing';
                 }
                 else if (isHost === true) {
@@ -86,7 +86,7 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
                 } else {
                     socket.close();
                 }
-                dbgLog("Success: ", success);
+                // dbgLog("Success: ", success);
                 resolve(success);
 
             } catch (e) {
