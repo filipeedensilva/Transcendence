@@ -204,15 +204,27 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 			usernameSaveBtn.disabled = true
 			try {
 				const res = await updateMyUsername(newName)
-				if (!res.ok) throw new Error('username update failed')
+				if (!res.ok) {
+					const errJson = await res.json();
+					if (errJson.message && errJson.message === 'Username already exists') {
+						throw new Error('usernameExists');
+					} else {
+						throw new Error('username update failed')
+					}
+				}
 
 				currentUsername = newName
 				await refreshUser();
 				closeModal()
-			} catch (err) {
+			} catch (err: any) {
 				// console.error(err)
-				usernameError.textContent = messageKeyTranslator('USER_USERNAME_UPDATE_ERROR')
-				usernameError.classList.remove('hidden');
+				if (err.message && err.message === 'usernameExists') {
+					usernameError.textContent = messageKeyTranslator('USER_USERNAME_UPDATE_INCORRECT')
+					usernameError.classList.remove('hidden');
+				} else {
+					usernameError.textContent = messageKeyTranslator('USER_USERNAME_UPDATE_ERROR')
+					usernameError.classList.remove('hidden');
+				}
 			} finally {
 				usernameSaveBtn.disabled = false
 			}

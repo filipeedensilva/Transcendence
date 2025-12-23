@@ -229,6 +229,7 @@ export const pt: Messages = {
 	USER_USERNAME_UPDATE_BUTTON: "Atualizar nome de utilizador",
 	USER_USERNAME_EMPTY_ERROR: "Por favor introduz um nome de utilizador",
 	USER_USERNAME_UPDATED: "Nome de utilizador atualizado com sucesso",
+  USER_USERNAME_UPDATE_INCORRECT: "Nome de utilizador já existe",
 	USER_USERNAME_UPDATE_ERROR: "Falha ao atualizar o nome de utilizador",
 
   USER_PASSWORD_UPDATED: "Palavra-passe atualizada com sucesso",

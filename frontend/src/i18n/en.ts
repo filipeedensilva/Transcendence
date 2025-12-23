@@ -233,6 +233,7 @@ export const en = {
 	USER_USERNAME_UPDATE_BUTTON: "Update username",
 	USER_USERNAME_EMPTY_ERROR: "Please enter a username",
 	USER_USERNAME_UPDATED: "Username updated successfully",
+  USER_USERNAME_UPDATE_INCORRECT: "Username already exists",
 	USER_USERNAME_UPDATE_ERROR: "Failed to update username",
 
 	USER_PASSWORD_UPDATED: "Password updated successfully",
