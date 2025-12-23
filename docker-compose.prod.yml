@@ -3,8 +3,8 @@ services:
     image: nginx:stable-alpine
     container_name: nginx
     ports:
-      - "8080:${NGINX_HTTP_PORT}"
-      - "${NGINX_HTTPS_PORT}:${NGINX_HTTPS_PORT}"
+      - "8080:80"
+      - "${NGINX_HTTPS_PORT}:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./nginx/certs:/etc/nginx/certs:ro
@@ -12,27 +12,21 @@ services:
     networks:
       - transcendence_net
     depends_on:
-      - frontend
+      - frontend-build-step
       - backend
     restart: unless-stopped
-    command: ["nginx", "-g", "daemon off;"]
+    # command: ["nginx", "-g", "daemon off;"]
 
-  frontend:
+  frontend-build-step:
     build:
       context: ./frontend
-    container_name: frontend
-    env_file:
-      - .env
+    container_name: frontend_build
     volumes:
-      - ./frontend:/app           # live-edit code on your host
-      - /app/node_modules         # keep deps inside the container
-      - frontend-build:/app/dist  # share build output with nginx
+      - frontend-build:/dist
+    command: sh -c "rm -rf /dist/* && cp -r /app/dist/* /dist/"
     networks:
       - transcendence_net
-    expose:
-      - "${FRONTEND_PORT}"        # visible to nginx, not the host
-    command: npm run dev -- --host 0.0.0.0
-    restart: unless-stopped
+    restart: "no"
 
   backend:
     build: ./backend
@@ -40,10 +34,7 @@ services:
     env_file:
       - .env
     environment:
-      NODE_ENV: development
-    volumes:
-      - ./backend:/app             # full code live-mounted
-      - /app/node_modules          # node_modules stays internal
+      NODE_ENV: production
     networks:
       - transcendence_net
     expose:

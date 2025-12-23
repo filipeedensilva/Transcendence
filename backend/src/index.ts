@@ -13,7 +13,7 @@ const PORT = Number(process.env.BACKEND_PORT) || 3000;
 // Start Server
 const start = async (): Promise<void> => {
 	try {
-		app = buildApp({ logger: true });
+		app = buildApp({ logger: false });
 		getDb();
 		await app.listen({ port: PORT, host: '0.0.0.0' });
 		app.log.info(`Server listening on port ${PORT}`);

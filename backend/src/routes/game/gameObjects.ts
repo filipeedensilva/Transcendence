@@ -12,15 +12,15 @@ const PADDLESSPEED = 0.3;
 const SCREENLIMIT = 16;
 
 export class Game {
-	player1: Player;
-	player2: Player;
-	socketPlayer1: WebSocket;
-	socketPlayer2: WebSocket;
-	leftPaddle: Paddle;
-	rightPaddle: Paddle;
-	ball: Ball;
+	player1!: Player;
+	player2!: Player;
+	socketPlayer1!: WebSocket;
+	socketPlayer2!: WebSocket;
+	leftPaddle!: Paddle;
+	rightPaddle!: Paddle;
+	ball!: Ball;
 	ballLeft: "right" | "left" | null = null;
-	keysMap: { [key: string]: boolean };
+	keysMap!: { [key: string]: boolean };
 	frameCalculationInterval;
 	maxScore = 5;
 	ballSpeed = 0.05;

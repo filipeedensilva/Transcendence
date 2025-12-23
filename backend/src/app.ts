@@ -38,6 +38,7 @@ type BuildOptions = {
 export function buildApp(options: BuildOptions = {}): FastifyInstance {
 	const app = Fastify({
 		logger: options.logger ?? false,
+		trustProxy: true,
 	});
 
 	const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'https://localhost:1025';
