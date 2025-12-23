@@ -27,6 +27,7 @@ export class Lobby {
 	roundsFinished = 0;
 	roundsOfLobby = 0;
 	roundsPlayed = 0;
+	countdownTimeout: any = null;
 
 	constructor(lobbyCode: string) {
 		this.lobbyCode = lobbyCode;
@@ -99,6 +100,7 @@ export class Lobby {
 
 				try {
 					updateMatchResult(match!.match_id, winnerId!, scoreP1, scoreP2, 'disconnect');
+					this.roundMatches = getMatchesByRound(this.tournament!.tournament_id, this.currentRound);
 
 					if (!match!.winner_id) {
 						match!.winner_id = winnerId!;
@@ -236,15 +238,21 @@ export class Lobby {
 	}
 
 	startCountdown(seconds: number) {
-		const payload = JSON.stringify({ type: 'match-countdown', seconds: seconds });
+		if (this.countdownTimeout) {
+			clearTimeout(this.countdownTimeout);
+			this.countdownTimeout = null;
+		}
+
+		const payload = JSON.stringify({ type: 'match-countdown', seconds: seconds, round: this.currentRound });
 		for (const player of Object.values(this.players)) {
 			if (player.socket.readyState === 1) {
 				player.socket.send(payload);
 			}
 		}
 
-		setTimeout(() => {
+		this.countdownTimeout = setTimeout(() => {
 			this.startMatches();
+			this.countdownTimeout = null;
 		}, seconds * 1000);
 	}
 
@@ -256,6 +264,11 @@ export class Lobby {
 				if (this.roundMatches[i]?.winner_id) {
 					continue;
 				}
+				const alreadyRunning = this.games.some(g => g.matchId === this.roundMatches[i]!.match_id && !g.isFinished);
+				if (alreadyRunning) {
+					console.log("Ignoring duplicated game creation: ", this.roundMatches[i]!.match_id);
+					continue;
+				}
 				dbgLog("Player 1: ", this.roundMatches[i]?.player1_id, " | Player 2: ", this.roundMatches[i]?.player2_id)
 				let player1Id = this.roundMatches[i]?.player1_id;
 				let player2Id = this.roundMatches[i]?.player2_id;
@@ -265,19 +278,19 @@ export class Lobby {
 		this.broadcastTournamentState();
 	}
 
-startNextRound() {
+	startNextRound() {
 		if (this.matchesFinished !== this.amountOfRoundMatches)
 			return;
-		
+
 		this.matchesFinished = 0;
 		advanceTournament(this.tournament!.tournament_id);
 		this.currentRound++;
 		this.roundsPlayed++;
 		this.roundMatches = getMatchesByRound(this.tournament!.tournament_id, this.currentRound);
 		this.amountOfRoundMatches = Object.keys(this.roundMatches).length;
-		
+
 		this.broadcastTournamentState();
-		
+
 		if (this.roundsPlayed !== this.roundsOfLobby) {
 			this.startCountdown(5);
 		}
@@ -296,6 +309,7 @@ startNextRound() {
 		const p = this.players[player.userId];
 		return p !== undefined && !p.disconnected;
 	}
+
 }
 
 export class Player {

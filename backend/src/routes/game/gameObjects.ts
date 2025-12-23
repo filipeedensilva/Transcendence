@@ -1,5 +1,5 @@
 import { dbgLog } from "../../db/utils";
-import { updateMatchResult, updateMatchScore } from "../../db/utilsMatches";
+import { getMatchesByRound, updateMatchResult, updateMatchScore } from "../../db/utilsMatches";
 import { Lobby, Player } from "./lobby";
 import { WebSocket } from 'ws';
 
@@ -58,6 +58,7 @@ export class Game {
 			this.isFinished = true;
 			const winner = this.player2;
 			updateMatchResult(this.matchId, winner!.userId, 0, 3, 'disconnect');
+			lobby.roundMatches = getMatchesByRound(this.lobby.tournament!.tournament_id, this.lobby.currentRound);
 			this.lobby.matchesFinished++;
 			this.closeGame(1);
 			return;
@@ -65,6 +66,7 @@ export class Game {
 			this.isFinished = true;
 			const winner = this.player1;
 			updateMatchResult(this.matchId, winner!.userId, 3, 0, 'disconnect');
+			lobby.roundMatches = getMatchesByRound(this.lobby.tournament!.tournament_id, this.lobby.currentRound);
 			this.lobby.matchesFinished++;
 			this.closeGame(1);
 			return;
@@ -78,6 +80,7 @@ export class Game {
 		this.ball = ball;
 		this.socketPlayer1 = this.player1.socket;
 		this.socketPlayer2 = this.player2.socket;
+		console.log("Match ID: ",matchId, " | Left score: ", leftPaddle.score, " | Right score: ", rightPaddle.score);
 		this.socketPlayer1.send(JSON.stringify({ leftPaddle, rightPaddle, ball }));
 		this.socketPlayer2.send(JSON.stringify({ leftPaddle, rightPaddle, ball }));
 		this.keysMap = {}
@@ -141,6 +144,7 @@ export class Game {
 			this.isFinished = true;
 			const winner = this.leftPaddle.score > this.rightPaddle.score ? this.player1 : this.player2;
 			updateMatchResult(this.matchId, winner!.userId, this.leftPaddle.score, this.rightPaddle.score, 'normal');
+			this.lobby.roundMatches = getMatchesByRound(this.lobby.tournament!.tournament_id, this.lobby.currentRound);
 			this.lobby.matchesFinished++;
 			this.socketPlayer1.send(JSON.stringify({ matchFinished: true }));
 			this.socketPlayer2.send(JSON.stringify({ matchFinished: true }));
@@ -157,11 +161,13 @@ export class Game {
 		if (this.player1.userId === disconnectedUserId) {
 			const winner = this.player2;
 			updateMatchResult(this.matchId, winner!.userId, 0, 3, 'disconnect');
+			this.lobby.roundMatches = getMatchesByRound(this.lobby.tournament!.tournament_id, this.lobby.currentRound);
 			this.lobby.matchesFinished++;
 			this.closeGame(1);
 		} else if (this.player2.userId === disconnectedUserId) {
 			const winner = this.player1;
 			updateMatchResult(this.matchId, winner!.userId, 3, 0, 'disconnect');
+			this.lobby.roundMatches = getMatchesByRound(this.lobby.tournament!.tournament_id, this.lobby.currentRound);
 			this.lobby.matchesFinished++;
 			this.closeGame(2);
 		}

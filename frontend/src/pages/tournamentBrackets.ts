@@ -140,9 +140,10 @@ export function TournamentView(): HTMLElement {
     //Clear previous countdown if exists, to avoid clashes
     clearCountdown();
 
-    const seconds = (e as CustomEvent).detail;
+    const seconds = (e as CustomEvent).detail.seconds;
+    const round = (e as CustomEvent).detail.round;
     
-    activeCountdownEl = createCountdownCard(seconds);
+    activeCountdownEl = createCountdownCard(seconds, round);
     document.body.appendChild(activeCountdownEl);
 
     let remaining = seconds;
@@ -332,7 +333,7 @@ function getRoundName(r: number, total: number): string {
 
 // --- Countdown Helper ---
 
-function createCountdownCard(initialValue: number): HTMLElement & { update: (n: number) => void } {
+function createCountdownCard(initialValue: number, round: number): HTMLElement & { update: (n: number) => void } {
   const card = document.createElement('div')
 
   // Updated CSS: Centered at the bottom, slightly larger shadow for visibility
@@ -343,8 +344,8 @@ function createCountdownCard(initialValue: number): HTMLElement & { update: (n: 
     'flex flex-col items-center gap-4 animate-pulse rounded-2xl'
 
   const label = document.createElement('div')
-  label.className = 'text-sm uppercase tracking-[0.2em] text-brand font-bold'
-  label.textContent = 'Match starting in'
+  label.className = 'text-sm uppercase tracking-[0.2em] text-brand font-bold text-center'
+  label.textContent = messageKeyTranslator('MATCHES_OF_ROUND') + round + messageKeyTranslator('STARTING_IN')
 
   const number = document.createElement('div')
   number.className = 'text-8xl font-logo text-white drop-shadow-2xl leading-none'
@@ -359,27 +360,4 @@ function createCountdownCard(initialValue: number): HTMLElement & { update: (n: 
 
   // Cast to unknown first to satisfy TypeScript constraints
   return card as unknown as HTMLElement & { update: (n: number) => void }
-}
-
-function runCountdown(seconds: number, onComplete: () => void) {
-  const countdownEl = createCountdownCard(seconds)
-  document.body.appendChild(countdownEl)
-
-  let remaining = seconds
-
-  const intervalId = setInterval(() => {
-    remaining--
-    if (remaining > 0) {
-      countdownEl.update(remaining)
-    } else {
-      clearInterval(intervalId)
-      countdownEl.remove()
-      onComplete()
-    }
-  }, 1000)
-
-  window.addEventListener('starting-matches', () => {
-    clearInterval(intervalId);
-    countdownEl.remove();
-  }, { once: true });
 }

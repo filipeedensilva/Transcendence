@@ -141,7 +141,7 @@ export function activeLobby() {
                 gameIsRunning = false;
                 window.dispatchEvent(new CustomEvent('go-to-brackets'));
             } else if (parsedMessage.invalidNumberOfPlayers !== undefined) {
-                await infoModal({title: messageKeyTranslator('LOBBY_ALERT_INVALID_PLAYER_NUMBER'), tone: 'danger'});
+                await infoModal({ title: messageKeyTranslator('LOBBY_ALERT_INVALID_PLAYER_NUMBER'), tone: 'danger' });
             } else if (parsedMessage.type === 'tournament-update') {
                 sessionStorage.setItem('tournamentData', JSON.stringify(parsedMessage));
                 const tourEvent = new CustomEvent('tournament-update', {
@@ -157,7 +157,10 @@ export function activeLobby() {
                     window.dispatchEvent(new CustomEvent('go-to-brackets-other-disconnected'));
             } else if (parsedMessage.type === 'match-countdown') {
                 const event = new CustomEvent('match-countdown', {
-                    detail: parsedMessage.seconds
+                    detail: {
+                        seconds: parsedMessage.seconds,
+                        round: parsedMessage.round
+                    }
                 });
                 window.dispatchEvent(event);
 
