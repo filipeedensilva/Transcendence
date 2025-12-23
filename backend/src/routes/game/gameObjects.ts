@@ -80,7 +80,7 @@ export class Game {
 		this.ball = ball;
 		this.socketPlayer1 = this.player1.socket;
 		this.socketPlayer2 = this.player2.socket;
-		console.log("Match ID: ",matchId, " | Left score: ", leftPaddle.score, " | Right score: ", rightPaddle.score);
+		console.log("Match ID: ", matchId, " | Left score: ", leftPaddle.score, " | Right score: ", rightPaddle.score);
 		this.socketPlayer1.send(JSON.stringify({ leftPaddle, rightPaddle, ball }));
 		this.socketPlayer2.send(JSON.stringify({ leftPaddle, rightPaddle, ball }));
 		this.keysMap = {}
@@ -120,6 +120,9 @@ export class Game {
 			this.socketPlayer1.send(JSON.stringify({ resetting: true }))
 			this.socketPlayer2.send(JSON.stringify({ resetting: true }))
 			setTimeout(() => {
+				if (this.isFinished) {
+					return;
+				}
 				if (this.ballLeft === "right") {
 					this.leftPaddle.score++;
 					this.ball.directionOfMovement = -1;
