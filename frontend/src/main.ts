@@ -536,8 +536,22 @@ window.addEventListener('go-to-brackets-host', (e) => {
   navigate('tournamentBrackets');
 });
 
+// Ficheiro: Transcendence/frontend/src/main.ts
+
 window.addEventListener('go-to-brackets-other-disconnected', async () => {
-  await infoModal({ title: messageKeyTranslator('ALERT_OTHER_DISCONNECTED_WON_AUTOMATICALLY') });
+  const toast = document.createElement('div');
+  toast.className = 'fixed top-24 left-1/2 -translate-x-1/2 z-[100] bg-red-500/90 text-white px-8 py-4 rounded-xl shadow-2xl backdrop-blur-md border border-white/20 animate-in slide-in-from-top-4 duration-300';
+  
+  const message = messageKeyTranslator('ALERT_OTHER_DISCONNECTED_WON_AUTOMATICALLY');
+  toast.innerHTML = `<div class="font-bold text-lg text-center">⚠ ${message}</div>`;
+  
+  document.body.appendChild(toast);
+
+  await new Promise(resolve => setTimeout(resolve, 2000));
+
+  if (document.body.contains(toast)) {
+    toast.remove();
+  }
   notHost();
   navigate('tournamentBrackets');
 });

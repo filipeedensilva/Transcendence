@@ -28,6 +28,7 @@ export class Lobby {
 	roundsOfLobby = 0;
 	roundsPlayed = 0;
 	countdownTimeout: any = null;
+	disconnectProcessing: boolean = false;
 
 	constructor(lobbyCode: string) {
 		this.lobbyCode = lobbyCode;
@@ -74,15 +75,24 @@ export class Lobby {
 	}
 
 	removePlayer(userId: number) {
-		let matchHandled = false;
 
 		const activeGame = this.games.find(g =>
 			!g.isFinished && (g.player1.userId === userId || g.player2.userId === userId)
 		);
 
 		if (activeGame) {
-			activeGame.handlePlayerDisconnect(userId);
-			matchHandled = true;
+			if (activeGame) {
+				this.disconnectProcessing = true;
+
+ 				activeGame.handlePlayerDisconnect(userId);
+
+				this.broadcastTournamentState();
+
+				setTimeout(() => {
+					this.disconnectProcessing = false;
+					this.startNextRound();
+				}, 3000);
+			}
 		}
 
 		else if (this.tournament && this.roundMatches) {
@@ -108,7 +118,9 @@ export class Lobby {
 
 					this.matchesFinished++;
 
-					this.startNextRound();
+					setTimeout(() => {
+						this.startNextRound();
+					}, 3000);
 
 					matchHandled = true;
 
@@ -279,6 +291,7 @@ export class Lobby {
 	}
 
 	startNextRound() {
+		if (this.disconnectProcessing) return;
 		if (this.matchesFinished !== this.amountOfRoundMatches)
 			return;
 
