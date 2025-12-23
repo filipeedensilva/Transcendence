@@ -62,7 +62,6 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 					if (JSON.parse(message).matchesStarted) {
 						let lobby = getLobby(lobbyCode);
 						if (lobby) {
-							lobby.tournamentFlow();
 							active = 'isPlaying';
 						}
 					}

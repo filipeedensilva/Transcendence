@@ -9,7 +9,7 @@ import { WebSocket } from 'ws';
 import { dbgLog } from '../../db/utils';
 
 let playersInLobbies = new Set<number>();
- // Global map of all active lobbies
+// Global map of all active lobbies
 let activeLobbies: { [key: string]: Lobby } = {};
 
 export class Lobby {
@@ -72,20 +72,20 @@ export class Lobby {
 		delete activeLobbies[this.lobbyCode];
 	}
 
-removePlayer(userId: number) {
+	removePlayer(userId: number) {
 		let matchHandled = false;
 
-		const activeGame = this.games.find(g => 
+		const activeGame = this.games.find(g =>
 			!g.isFinished && (g.player1.userId === userId || g.player2.userId === userId)
 		);
 
 		if (activeGame) {
 			activeGame.handlePlayerDisconnect(userId);
-			matchHandled = true; 
+			matchHandled = true;
 		}
 
 		else if (this.tournament && this.roundMatches) {
-			const matchIndex = this.roundMatches.findIndex(m => 
+			const matchIndex = this.roundMatches.findIndex(m =>
 				!m.winner_id && (m.player1_id === userId || m.player2_id === userId)
 			);
 
@@ -93,7 +93,7 @@ removePlayer(userId: number) {
 				const match = this.roundMatches[matchIndex];
 				const isP1 = match?.player1_id === userId;
 				const winnerId = isP1 ? match.player2_id : match?.player1_id;
-				
+
 				const scoreP1 = isP1 ? 0 : 3;
 				const scoreP2 = isP1 ? 3 : 0;
 
@@ -103,11 +103,11 @@ removePlayer(userId: number) {
 					if (!match!.winner_id) {
 						match!.winner_id = winnerId!;
 					}
-					
+
 					this.matchesFinished++;
 
 					this.startNextRound();
-					
+
 					matchHandled = true;
 
 				} catch (e) {
@@ -120,9 +120,9 @@ removePlayer(userId: number) {
 		if (this.players[userId]) {
 			this.players[userId]!.disconnected = true;
 		}
-		
+
 		this.broadcastPlayers();
-		
+
 		if (this.tournament) {
 			this.broadcastTournamentState();
 		}
@@ -228,15 +228,15 @@ removePlayer(userId: number) {
 			this.amountOfRoundMatches = Object.keys(this.roundMatches).length;
 			this.broadcastGoToBracketsPage(true);
 			this.broadcastTournamentState();
+			this.startCountdown(10);
 			return true;
 		}
 
 		return tournamentSize;
 	}
 
-	startCountdown() {
-		// 3... 2... 1...
-		const payload = JSON.stringify({ type: 'match-countdown', seconds: 3 });
+	startCountdown(seconds: number) {
+		const payload = JSON.stringify({ type: 'match-countdown', seconds: seconds });
 		for (const player of Object.values(this.players)) {
 			if (player.socket.readyState === 1) {
 				player.socket.send(payload);
@@ -245,7 +245,7 @@ removePlayer(userId: number) {
 
 		setTimeout(() => {
 			this.startMatches();
-		}, 3000);
+		}, seconds * 1000);
 	}
 
 	startMatches() {
@@ -265,19 +265,22 @@ removePlayer(userId: number) {
 		this.broadcastTournamentState();
 	}
 
-	startNextRound() {
+startNextRound() {
 		if (this.matchesFinished !== this.amountOfRoundMatches)
 			return;
-		// Round done, move to next
+		
 		this.matchesFinished = 0;
 		advanceTournament(this.tournament!.tournament_id);
 		this.currentRound++;
 		this.roundsPlayed++;
 		this.roundMatches = getMatchesByRound(this.tournament!.tournament_id, this.currentRound);
 		this.amountOfRoundMatches = Object.keys(this.roundMatches).length;
+		
 		this.broadcastTournamentState();
-		if (this.roundsPlayed !== this.roundsOfLobby)
-			this.tournamentFlow();
+		
+		if (this.roundsPlayed !== this.roundsOfLobby) {
+			this.startCountdown(5);
+		}
 	}
 
 	ifNoPlayersDestroyLobby() {
@@ -292,10 +295,6 @@ removePlayer(userId: number) {
 	playerInGame(player: Player): boolean {
 		const p = this.players[player.userId];
 		return p !== undefined && !p.disconnected;
-	}
-
-	tournamentFlow() {
-		this.startCountdown();
 	}
 }
 
