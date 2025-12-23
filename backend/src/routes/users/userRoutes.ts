@@ -625,7 +625,7 @@ const getUserAvatarByIdOpts = (app: FastifyInstance): RouteOptions => ({
 				const stream = require('fs').createReadStream(filepath);
 				return reply
 				.type('image/webp')
-				.header('Cache-Control', 'no-cache')
+				.header('Cache-Control', 'public, max-age=86400') // set one day cache
 				.send(stream);
 			} catch {
 				return reply.code(404).send({ status: 'error', message: 'Avatar not found' });
