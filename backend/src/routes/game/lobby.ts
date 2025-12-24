@@ -84,7 +84,7 @@ export class Lobby {
 			if (activeGame) {
 				this.disconnectProcessing = true;
 
- 				activeGame.handlePlayerDisconnect(userId);
+				activeGame.handlePlayerDisconnect(userId);
 
 				this.broadcastTournamentState();
 
@@ -302,10 +302,55 @@ export class Lobby {
 		this.roundMatches = getMatchesByRound(this.tournament!.tournament_id, this.currentRound);
 		this.amountOfRoundMatches = Object.keys(this.roundMatches).length;
 
+		for (const match of this.roundMatches) {
+			if (match.winner_id) {
+				this.matchesFinished++;
+				continue;
+			}
+
+			const p1Active = this.players[match.player1_id] && !this.players[match.player1_id]!.disconnected;
+			const p2Active = this.players[match.player2_id] && !this.players[match.player2_id]!.disconnected;
+
+			if (!p1Active || !p2Active) {
+				let winnerId: number;
+				let scoreP1 = 0;
+				let scoreP2 = 0;
+
+				if (p1Active) {
+					winnerId = match.player1_id;
+					scoreP1 = 5;
+				} else if (p2Active) {
+					winnerId = match.player2_id;
+					scoreP2 = 5;
+				} else {
+					winnerId = match.player1_id;
+					scoreP1 = 5;
+				}
+
+				updateMatchResult(match.match_id, winnerId, scoreP1, scoreP2, 'disconnect');
+
+				match.winner_id = winnerId;
+				match.score_p1 = scoreP1;
+				match.score_p2 = scoreP2;
+				match.win_reason = 'disconnect';
+
+				this.matchesFinished++;
+			}
+		}
+
 		this.broadcastTournamentState();
 
+		if (this.matchesFinished === this.amountOfRoundMatches) {
+			if (this.roundsPlayed !== this.roundsOfLobby) {
+				setTimeout(() => this.startNextRound(), 1000);
+				return;
+			}
+		}
+
 		if (this.roundsPlayed !== this.roundsOfLobby) {
-			this.startCountdown(5);
+			if (this.matchesFinished < this.amountOfRoundMatches) {
+				this.startCountdown(5);
+			}
 		}
 	}
 
