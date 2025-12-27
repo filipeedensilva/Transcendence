@@ -9,7 +9,7 @@ export const openGames: { [key: string]: Game.Game } = {}
 export function gameRoutes(app: FastifyInstance, _options: any, done: () => void) {
 	app.get('/ws/game', { websocket: true }, (connection: any, _req: any) => {
 		//Socket opening and validation
-		dbgLog('Client connected to game room');
+		// dbgLog('Client connected to game room');
 		let socket = connection.socket || connection;
 		let lobbyCode: string | undefined;
 		let username: string | undefined;
@@ -32,7 +32,7 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 
 		// Handle incoming messages
 		socket.on('message', (message: any) => {
-			dbgLog(`📩 Client says: ${message}`);
+			// dbgLog(`📩 Client says: ${message}`);
 
 			try {
 				if (active === 'notConnected') {
@@ -76,8 +76,8 @@ export function gameRoutes(app: FastifyInstance, _options: any, done: () => void
 
 		// Handle disconnect
 		socket.on('close', () => {
-			dbgLog('👋 Client disconnected: ', username);
-			dbgLog('Client is host of lobby: ', getLobby(lobbyCode)?.isHost(username))
+			// dbgLog('👋 Client disconnected: ', username);
+			// dbgLog('Client is host of lobby: ', getLobby(lobbyCode)?.isHost(username))
 			clearInterval(pingInterval);
 			let lobby = getLobby(lobbyCode);
 			if (active === 'isInWaitingLobby' && getLobby(lobbyCode)?.isHost(username)) {

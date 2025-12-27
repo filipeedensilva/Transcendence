@@ -442,7 +442,7 @@ export function createFriendsSection(deps: FriendsDeps): HTMLElement {
   // Expose a cleanup method to remove the event listener
   (friendsCard as any).cleanup = () => {
     window.removeEventListener('friendship-updated', loadFriends);
-    dbgLog("removed event listener")
+    // dbgLog("removed event listener")
   };
 
   return friendsCard

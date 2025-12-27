@@ -70,7 +70,7 @@ export class Lobby {
 			player.socket.send(JSON.stringify({ destroyLobby: true }));
 			this.removePlayer(player.userId);
 		}
-		dbgLog("Lobby ", this.lobbyCode, " got destroyed!");
+		// dbgLog("Lobby ", this.lobbyCode, " got destroyed!");
 		delete activeLobbies[this.lobbyCode];
 	}
 
@@ -267,7 +267,7 @@ export class Lobby {
 	}
 
 	startMatches() {
-		dbgLog("Starting matches…")
+		// dbgLog("Starting matches…")
 		if (this.roundMatches) {
 			for (let i = 0; i < this.roundMatches.length; i++) {
 				// Create game instances for pending matches
@@ -279,7 +279,7 @@ export class Lobby {
 					console.log("Ignoring duplicated game creation: ", this.roundMatches[i]!.match_id);
 					continue;
 				}
-				dbgLog("Player 1: ", this.roundMatches[i]?.player1_id, " | Player 2: ", this.roundMatches[i]?.player2_id)
+				// dbgLog("Player 1: ", this.roundMatches[i]?.player1_id, " | Player 2: ", this.roundMatches[i]?.player2_id)
 				let player1Id = this.roundMatches[i]?.player1_id;
 				let player2Id = this.roundMatches[i]?.player2_id;
 				this.games.push(new Game.Game(this, player1Id, player2Id, this.roundMatches[i]!.match_id));
@@ -392,14 +392,14 @@ export function handleConnection(message: string, socket: WebSocket): ['notConne
 	if (playersInLobbies.has(parsedMessage.user_id)) {
 		// Prevent double joining
 		socket.send(JSON.stringify({ playerAlreadyPlaying: true }));
-		dbgLog('User is already in a lobby!');
+		// dbgLog('User is already in a lobby!');
 		return ['notConnected', lobbyCode, parsedMessage.username, parsedMessage.user_id];
 	}
 	if (parsedMessage.isHost) {
 		// Create new lobby
 		if (activeLobbies[lobbyCode]) {
 			socket.send(JSON.stringify({ lobbyCreation: false }));
-			dbgLog("Active lobbies: ", Object.keys(activeLobbies))
+			// dbgLog("Active lobbies: ", Object.keys(activeLobbies))
 			return ['notConnected', lobbyCode, parsedMessage.username, parsedMessage.user_id];
 		} else {
 			try {
@@ -408,7 +408,7 @@ export function handleConnection(message: string, socket: WebSocket): ['notConne
 				activeLobbies[lobbyCode].addPlayer(parsedMessage.username, parsedMessage.user_id, socket, true);
 				activeLobbies[lobbyCode].makeHost(parsedMessage.user_id);
 				activeLobbies[lobbyCode].broadcastPlayers();
-				dbgLog("Active lobbies: ", Object.keys(activeLobbies))
+				// dbgLog("Active lobbies: ", Object.keys(activeLobbies))
 			} catch (error) {
 				// console.error(`Error during host setup for lobby ${lobbyCode}:`, error);
 				delete activeLobbies[lobbyCode];
@@ -420,7 +420,7 @@ export function handleConnection(message: string, socket: WebSocket): ['notConne
 		// Join existing lobby
 		if (!activeLobbies[lobbyCode]) {
 			socket.send(JSON.stringify({ lobbyJoining: 'Non existent' }));
-			dbgLog("Active lobbies: ", Object.keys(activeLobbies))
+			// dbgLog("Active lobbies: ", Object.keys(activeLobbies))
 			return ['notConnected', lobbyCode, parsedMessage.username, parsedMessage.user_id];
 		} else {
 			try {
@@ -431,7 +431,7 @@ export function handleConnection(message: string, socket: WebSocket): ['notConne
 				activeLobbies[lobbyCode].addPlayer(parsedMessage.username, parsedMessage.user_id, socket, false);
 				socket.send(JSON.stringify({ lobbyJoining: 'Successful' }));
 				activeLobbies[lobbyCode].broadcastPlayers();
-				dbgLog("Active lobbies: ", Object.keys(activeLobbies))
+				// dbgLog("Active lobbies: ", Object.keys(activeLobbies))
 			}
 			catch (error) {
 				// console.error(`Error during host setup for lobby ${lobbyCode}:`, error);

@@ -235,7 +235,7 @@ export class Ball {
 		this.mesh.position.y = this.lastValidY;
 		this.mesh.position.y += this.vectorY;
 		this.mesh.position.x += this.vectorX;
-		dbgLog("Ball is now in position: ", this.mesh.position.x, ",", this.mesh.position.y)
+		// dbgLog("Ball is now in position: ", this.mesh.position.x, ",", this.mesh.position.y)
 	}
 
 	outOfScreen(): [boolean, string] {
