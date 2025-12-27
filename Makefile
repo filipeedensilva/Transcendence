@@ -128,3 +128,5 @@ help:
 	@echo "Variables:"
 	@echo "  DOCKER_COMPOSE=$(DOCKER_COMPOSE)"
 	@echo "  PROJECT_NAME=$(PROJECT_NAME)"
+
+.PHONY: up down restart status logs exec nginx-test nginx-reload certs clean fclean re database help
