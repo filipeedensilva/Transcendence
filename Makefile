@@ -1,7 +1,7 @@
 # -----------------------------
 # Project variables (edit if needed)
 # -----------------------------
-DOCKER_COMPOSE	:= docker-compose.yml
+DOCKER_COMPOSE	:= docker-compose.prod.yml
 PROJECT_NAME	:= transcendence
 SQLITE_DIR		:= ./backend/sqlite
 DATABASE_DIR	:= ./backend/sqlite/db
