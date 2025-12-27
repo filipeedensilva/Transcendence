@@ -122,8 +122,6 @@ export class Lobby {
 						this.startNextRound();
 					}, 3000);
 
-					matchHandled = true;
-
 				} catch (e) {
 					console.error("Error auto-forfeiting match:", e);
 				}

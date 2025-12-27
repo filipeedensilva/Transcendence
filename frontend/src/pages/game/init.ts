@@ -25,9 +25,9 @@ export let info = {
   lightPositionLeft: new BABYLON.Vector3(-10, middleHeight * 2 - 2, 0),
   lightPositionRight: new BABYLON.Vector3(10, middleHeight * 2 - 2, 0),
   cameraTarget: new BABYLON.Vector3(0, middleHeight, 0),
-  floorTileURL: '../../../public/floor.png',
-  ceilingTileURL: '../../../public/ceiling.png',
-  wallTileURL: '../../../public/wall.png',
+  floorTileURL: `${import.meta.env.BASE_URL}floor.png`,
+  ceilingTileURL: `${import.meta.env.BASE_URL}ceiling.png`,
+  wallTileURL: `${import.meta.env.BASE_URL}wall.png`,
   amountOfTiles: 20,
 };
 
@@ -50,9 +50,9 @@ export function initGame(canvas: HTMLCanvasElement, lobbyCode: string) {
 	scene.clearColor.g = 1;
 	scene.clearColor.b = 1;
 
-	tilesFloor = new BABYLON.Texture(new URL(info.floorTileURL, import.meta.url).href, scene);
-	tilesCeiling = new BABYLON.Texture(new URL(info.ceilingTileURL, import.meta.url).href, scene);
-	tilesWall = new BABYLON.Texture(new URL(info.wallTileURL, import.meta.url).href, scene);
+	tilesFloor = new BABYLON.Texture(info.floorTileURL, scene);
+	tilesCeiling = new BABYLON.Texture(info.ceilingTileURL, scene);
+	tilesWall = new BABYLON.Texture(info.wallTileURL, scene);
 
 	/*******************************
 	Setup game space

@@ -11,7 +11,7 @@
     "types": ["node", "better-sqlite3"],
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,  // Better import support (from config 2)
-
+		
     // Other Outputs
     "sourceMap": true,
     "declaration": true,
