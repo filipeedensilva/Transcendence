@@ -200,7 +200,9 @@ export let rightPaddle: Paddle;
 export let pongBall: Ball;
 export let ceiling: BABYLON.Mesh;
 let ground: BABYLON.Mesh;
-export let tilesMaterial: BABYLON.StandardMaterial;
+export let floorMaterial: BABYLON.StandardMaterial;
+export let ceilingMaterial: BABYLON.StandardMaterial;
+export let wallMaterial: BABYLON.StandardMaterial;
 
 export function reset() {
     pongBall.reset();
@@ -210,30 +212,43 @@ export function reset() {
 
 export function initObjects(difficulty: string) {
     gameResetting = false;
-    tilesMaterial = new BABYLON.StandardMaterial('tilesMaterial', game.scene);
-    const tilesTexture = game.tiles;
-    tilesTexture.uScale = game.info.amountOfTiles;
-    tilesTexture.vScale = game.info.amountOfTiles;
-    tilesMaterial.diffuseTexture = tilesTexture;
+
+    floorMaterial = new BABYLON.StandardMaterial('floorMaterial', game.scene);
+    const floorTex = game.tilesFloor;
+    floorTex.uScale = game.info.amountOfTiles;
+    floorTex.vScale = game.info.amountOfTiles;
+    floorMaterial.diffuseTexture = floorTex;
+
+    ceilingMaterial = new BABYLON.StandardMaterial('ceilingMaterial', game.scene);
+    const ceilingTex = game.tilesCeiling;
+    ceilingTex.uScale = game.info.amountOfTiles;
+    ceilingTex.vScale = game.info.amountOfTiles;
+    ceilingMaterial.diffuseTexture = ceilingTex;
+
+    wallMaterial = new BABYLON.StandardMaterial('wallMaterial', game.scene);
+    const wallTex = game.tilesWall;
+    wallTex.uScale = game.info.amountOfTiles;
+    wallTex.vScale = game.info.amountOfTiles;
+    wallMaterial.diffuseTexture = wallTex;
 
     leftPaddle = new Paddle("leftPaddle", -14, MIDDLEHEIGHT);
     rightPaddle = new Paddle("rightPaddle", 14, MIDDLEHEIGHT);
 
-    let ballSpeed = 0.09; // medium
+    let ballSpeed = 0.09;
     if (difficulty === 'easy') ballSpeed = 0.06;
     else if (difficulty === 'hard') ballSpeed = 0.12;
 
     pongBall = new Ball(MIDDLEHEIGHT, ballSpeed);
 
     ground = BABYLON.MeshBuilder.CreateGround('Ground', { width: 100, height: 100 }, game.scene);
-    ground.material = tilesMaterial;
+    ground.material = floorMaterial;
     ground.receiveShadows = true;
 
     ceiling = BABYLON.MeshBuilder.CreateBox("ceiling", { width: 100, depth: 100, height: 2 }, game.scene);
     ceiling.position = new BABYLON.Vector3(0, MIDDLEHEIGHT * 2, 0);
-    ceiling.material = tilesMaterial;
+    ceiling.material = ceilingMaterial;
 
     const backWall = BABYLON.MeshBuilder.CreateBox("BackWall", { width: 100, depth: 1, height: 100 }, game.scene);
     backWall.position = new BABYLON.Vector3(0, MIDDLEHEIGHT, 20);
-    backWall.material = tilesMaterial;
+    backWall.material = wallMaterial;
 }

@@ -5,7 +5,10 @@ export let engine: BABYLON.Engine;
 export let scene: BABYLON.Scene;
 export const middleHeight = 8;
 export let shadowGenerator: BABYLON.ShadowGenerator;
-export let tiles: BABYLON.Texture;
+export let tilesFloor: BABYLON.Texture;
+export let tilesCeiling: BABYLON.Texture;
+export let tilesWall: BABYLON.Texture;
+
 
 let ambientLight: BABYLON.HemisphericLight
 let centerPointLight: BABYLON.PointLight
@@ -21,7 +24,9 @@ export let info = {
 	lightPositionLeft: new BABYLON.Vector3(-10, middleHeight * 2 - 2, 0),
 	lightPositionRight: new BABYLON.Vector3(10, middleHeight * 2 - 2, 0),
 	cameraTarget: new BABYLON.Vector3(0, middleHeight, 0),
-	tileURL: '../../../public/tile4.png',
+	floorTileURL: '../../../public/floor.png',
+	ceilingTileURL: '../../../public/ceiling.png',
+	wallTileURL: '../../../public/wall.png',
 	amountOfTiles: 20
 }
 
@@ -44,7 +49,9 @@ export function initGame(canvas: HTMLCanvasElement, difficulty: string = 'medium
 	scene.clearColor.g = 1;
 	scene.clearColor.b = 1;
 
-	tiles = new BABYLON.Texture(new URL(info.tileURL, import.meta.url).href, scene);
+	tilesFloor = new BABYLON.Texture(new URL(info.floorTileURL, import.meta.url).href, scene);
+	tilesCeiling = new BABYLON.Texture(new URL(info.ceilingTileURL, import.meta.url).href, scene);
+	tilesWall = new BABYLON.Texture(new URL(info.wallTileURL, import.meta.url).href, scene);
 
 
 	/*******************************
