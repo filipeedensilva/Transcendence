@@ -1,94 +1,94 @@
-Last updated: [14-12-2025]
+آخرین به‌روزرسانی: [۱۴-۱۲-۲۰۲۵]
 
-1) About the App
+۱) دربارهٔ برنامه
 
-Storage Room Showdown is a web application developed for the 42 project ft_transcendence by jqueijo- (João Sobral), feden-pe (Filipe Silva), mvalerio (Margarida Paulo), plashkar (Pouya Lashkari).
-By accessing or using the Service, you agree to these Terms and our Privacy Policy.
+Storage Room Showdown یک برنامه وب است که برای پروژه ۴۲ ft_transcendence توسط jqueijo- (ژائو سوبراڵ)، feden-pe (فیلیپه سیلوا)، mvalerio (مارگاریدا پائولو)، plashkar (پویا لشگری) توسعه داده شده است.
+با دسترسی به سرویس یا استفاده از آن، شما با این شرایط و ضوابط و سیاست حفظ حریم خصوصی ما موافقت می‌کنید.
 
-2) Eligibility
+۲) شرایط احراز صلاحیت
 
-You must use the Service in compliance with applicable laws and these Terms. If you are under the age required to consent to online services in your country, you should not use the Service.
+شما باید از سرویس مطابق با قوانین قابل اجرا و این شرایط و ضوابط استفاده کنید. اگر در کشور شما سن قانونی برای رضایت به خدمات آنلاین کمتر از حد لازم است، نباید از سرویس استفاده کنید.
 
-3) Accounts and Authentication
+۳) حساب‌ها و احراز هویت
 
-You are responsible for maintaining the confidentiality of your account and for all activity performed through it.
+شما مسئول حفظ محرمانگی حساب کاربری خود و تمام فعالیت‌های انجام شده از طریق آن هستید.
 
-The Service supports authentication methods including standard login and OAuth 2.0 (e.g., 42/Google).
+این سرویس از روش‌های احراز هویت از جمله ورود استاندارد و OAuth 2.0 (مانند 42/گوگل) پشتیبانی می‌کند.
 
-If you enable 2FA, you are responsible for keeping access to your authenticator app. If you lose access, you may lose access to your account.
+اگر احراز هویت دو مرحله‌ای (2FA) را فعال کنید، مسئول حفظ دسترسی به اپلیکیشن احراز هویت خود هستید. در صورت از دست دادن دسترسی، ممکن است دسترسی به حساب کاربری خود را نیز از دست بدهید.
 
-4) Acceptable Use
+۴) استفاده مجاز
 
-You agree not to:
+شما موافقت می‌کنید که:
 
-Attempt to gain unauthorized access to any part of the Service, its infrastructure, or other users’ accounts.
+سعی کنید دسترسی غیرمجاز به هر بخش از سرویس، زیرساخت آن یا حساب‌های کاربری دیگر کاربران داشته باشید.
 
-Use the Service to harass, threaten, or abuse other users, or to share illegal content.
+از سرویس برای آزار، تهدید یا سوءاستفاده از سایر کاربران، یا برای به اشتراک گذاشتن محتوای غیرقانونی استفاده کنید.
 
-Exploit bugs, cheat, automate gameplay, or manipulate matchmaking/tournaments to gain an unfair advantage.
+از باگ‌ها سوءاستفاده کنید، تقلب کنید، بازی را خودکار سازید، یا در سیستم جفت‌سازی/مسابقات دستکاری کنید تا مزیت ناعادلانه‌ای به دست آورید.
 
-Disrupt the Service (e.g., denial-of-service, spamming WebSockets, excessive automated requests).
+سرویس را مختل کنید (مانند: حملات منع سرویس (denial-of-service)، اسپم کردن WebSockets، درخواست‌های خودکار بیش از حد).
 
-5) User Content and Conduct
+۵) محتوای کاربر و رفتار او
 
-You are responsible for the content you provide.
+شما مسئول محتوایی هستید که ارائه می‌دهید.
 
-You must not upload content that is illegal, infringing, or abusive.
+شما نباید محتوایی را که غیرقانونی، ناقض حقوق دیگران یا توهین‌آمیز است، بارگذاری کنید.
 
-We may remove content that violates these Terms.
+ما ممکن است محتوایی را که این شرایط را نقض می‌کند، حذف کنیم.
 
-6) Real-time Gameplay and Remote Matches
+۶) گیم‌پلی بلادرنگ و مسابقات از راه دور
 
-The Service includes real-time features (e.g., WebSockets) and supports remote players. You acknowledge that:
+این سرویس شامل ویژگی‌های بلادرنگ (مانند WebSockets) است و از بازیکنان از راه دور پشتیبانی می‌کند. شما تأیید می‌کنید که:
 
-Network conditions (latency, packet loss, disconnects) can affect gameplay.
+شرایط شبکه (تاخیر، از دست رفتن بسته، قطع اتصال) می‌تواند بر روند بازی تأثیر بگذارد.
 
-If a player disconnects from a match, the match is treated as a forfeit and the disconnected player loses 3–0.
+اگر بازیکنی از یک مسابقه قطع اتصال کند، آن مسابقه با نتیجه ۳-۰ به نفع حریف تمام می‌شود.
 
-We are not responsible for match outcomes impacted by connectivity issues.
+ما مسئولیتی در قبال نتایج مسابقاتی که تحت تأثیر مشکلات اتصال قرار گرفته‌اند، نداریم.
 
-7) Tournaments
+۷) مسابقات
 
-The Service provides tournaments for 2, 4, or 8 players. When a tournament starts, the Service automatically generates a single-elimination bracket.
+این سرویس مسابقات ۲، ۴ یا ۸ نفره را ارائه می‌دهد. هنگامی که یک تورنمنت شروع می‌شود، سرویس به طور خودکار یک جدول حذفی تک‌حذفی ایجاد می‌کند.
 
-Players compete in matches until a final winner is determined.
+بازیکنان در مسابقات به رقابت می‌پردازند تا یک برنده نهایی مشخص شود.
 
-Each match is played until one player reaches 7 points.
+هر مسابقه تا زمانی که یک بازیکن به ۷ امتیاز برسد ادامه می‌یابد.
 
-The winner advances to the next round and the loser is eliminated from the tournament.
+برنده به دور بعد صعود می‌کند و بازنده از تورنمنت حذف می‌شود.
 
-If a player disconnects or leaves a match, the match is treated as a forfeit and the disconnected player loses 3–0.
+اگر یک بازیکن قطع اتصال کند یا یک مسابقه را ترک کند، آن مسابقه به عنوان باخت فنی در نظر گرفته می‌شود و بازیکن قطع‌اتصال‌شده با نتیجه ۳-۰ بازنده می‌شود.
 
-8) Public API
+۸) API عمومی
 
-The Service provides a public API protected by an API key and subject to rate limiting.
+این سرویس یک API عمومی را ارائه می‌دهد که توسط یک کلید API محافظت شده و مشمول محدودیت نرخ است.
 
-You must keep your API key confidential and not share it publicly.
+شما باید کلید API خود را محرمانه نگه دارید و آن را به صورت عمومی به اشتراک نگذارید.
 
-You must not attempt to bypass rate limits or abuse the API.
+شما نباید برای دور زدن محدودیت‌های نرخ یا سوءاستفاده از API اقدام کنید.
 
-We may take measures to protect the API if abuse is detected (for example, enforcing rate limits, rotating/resetting API keys, or temporarily disabling the API).
+ما ممکن است در صورت تشخیص سوءاستفاده، اقداماتی برای محافظت از API انجام دهیم (به عنوان مثال، اعمال محدودیت‌های نرخ، چرخش/ریست کردن کلیدهای API، یا غیرفعال کردن موقت API).
 
-Endpoints and behavior may change as part of ongoing development.
+پایان‌راه‌ها و رفتار ممکن است به عنوان بخشی از توسعه مستمر تغییر کنند.
 
-9) Availability and Changes
+۹) در دسترس بودن و تغییرات
 
-This Service is provided as an educational project and may be updated, modified, interrupted, or discontinued at any time. Features may change without notice.
+این سرویس به عنوان یک پروژه آموزشی ارائه می‌شود و ممکن است در هر زمانی به‌روزرسانی، اصلاح، قطع یا متوقف شود. ویژگی‌ها ممکن است بدون اطلاع قبلی تغییر کنند.
 
-10) Data Persistence
+۱۰) پایداری داده‌ها
 
-We do not currently provide in-app account deletion. Account data and match/tournament history are retained while the Service is running.
+ما در حال حاضر امکان حذف حساب کاربری در داخل برنامه را فراهم نمی‌کنیم. داده‌های حساب کاربری و تاریخچه مسابقات/تورنمنت‌ها تا زمانی که سرویس در حال اجرا است، نگهداری می‌شوند.
 
-Because this is an educational project, we may reset/wipe the database during redeployments or maintenance, which can remove accounts, match history, and other stored data.
+از آنجایی که این یک پروژه آموزشی است، ما ممکن است در حین استقرار مجدد یا نگهداری، پایگاه داده را ریست/پاکسازی کنیم که این امر می‌تواند حساب‌ها، تاریخچه مسابقات و سایر داده‌های ذخیره‌شده را حذف کند.
 
-11) Disclaimer
+۱۱) سلب مسئولیت
 
-The Service is provided “as is” and “as available” without warranties of any kind to the maximum extent permitted by law.
+این سرویس «همان‌گونه که هست» و «همان‌گونه که در دسترس است» بدون هیچ‌گونه ضمانتی تا حداکثر حدی که قانون اجازه می‌دهد، ارائه می‌شود.
 
-12) Limitation of Liability
+۱۲) محدودیت مسئولیت
 
-To the maximum extent permitted by law, we are not liable for indirect damages, loss of data, loss of access, or service interruptions, including issues caused by network connectivity.
+در حداکثر حدی که قانون اجازه می‌دهد، ما در قبال خسارات غیرمستقیم، از دست رفتن داده‌ها، قطع دسترسی یا وقفه‌های خدماتی، از جمله مشکلاتی که ناشی از اتصال شبکه هستند، مسئولیتی نداریم.
 
-13) Contact
+۱۳) تماس
 
-For questions about these Terms, contact: feden-pe@student.42Lisboa.com
+برای سؤالات مربوط به این شرایط، با آدرس زیر تماس بگیرید: feden-pe@student.42Lisboa.com
