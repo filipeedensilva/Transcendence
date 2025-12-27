@@ -17,6 +17,7 @@ export const rowToMatch = (row: MatchRow): Match => ({
 	winner_id: row.winner_id ?? null,
 	score_p1: row.score_p1 ?? null,
 	score_p2: row.score_p2 ?? null,
+	win_reason: (row.win_reason as 'normal' | 'disconnect') ?? null,
 	created_at: row.created_at,
 });
 
@@ -102,25 +103,28 @@ export const getMatchesByRound = (tournamentId: number, round: number): Match[] 
 // ============================================================================
 
 export const updateMatchResult = (
-	matchId: number,
-	winnerId: number,
-	scoreP1: number,
-	scoreP2: number
+    matchId: number,
+    winnerId: number,
+    scoreP1: number,
+    scoreP2: number,
+    winReason: 'normal' | 'disconnect' = 'normal'
 ): void => {
-	const match: Match | null = getMatchByID(matchId);
-	if (!match) {
-		throw new Error(`Match with ID ${matchId} not found`);
-	}
-	const db = getDb();
-	const updateQuery = db.prepare(`
-		UPDATE matches
-		SET winner_id = ?, score_p1 = ?, score_p2 = ?
-		WHERE match_id = ?
-	`);
-	const result: RunResult = updateQuery.run(winnerId, scoreP1, scoreP2, matchId);
-	if (result.changes === 0) {
-		throw new Error(`Failed to update match result for match ID ${matchId}`);
-	}
+    const match: Match | null = getMatchByID(matchId);
+    if (!match) {
+        throw new Error(`Match with ID ${matchId} not found`);
+    }
+    const db = getDb();
+    const updateQuery = db.prepare(`
+        UPDATE matches
+        SET winner_id = ?, score_p1 = ?, score_p2 = ?, win_reason = ?
+        WHERE match_id = ?
+    `);
+
+    const result: RunResult = updateQuery.run(winnerId, scoreP1, scoreP2, winReason, matchId);
+    
+    if (result.changes === 0) {
+        throw new Error(`Failed to update match result for match ID ${matchId}`);
+    }
 }
 
 export const updateMatchScore = (

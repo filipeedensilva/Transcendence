@@ -31,6 +31,7 @@ export type MatchRow = {
 	score_p1: number | null;
 	score_p2: number | null;
 	round: number | null;
+	win_reason: string | null;
 	created_at: string;
 }
 

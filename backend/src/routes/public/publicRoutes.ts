@@ -20,7 +20,7 @@ const rateLimitRead = {
 const rateLimitWrite = {
 	config: {
 		rateLimit: {
-			max: 10,
+			max: 20,
 			timeWindow: '1 minute',
 			keyGenerator: (req: FastifyRequest) => (req.headers['x-api-key'] as string) || req.ip
 		}

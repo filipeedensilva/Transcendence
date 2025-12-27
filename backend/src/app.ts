@@ -59,9 +59,30 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 		max: 100,
 		timeWindow: '1 minute',
 		cache: 10000,
-		allowList: ['127.0.0.1'],
 		redis: undefined,
-		skipOnError: true
+		skipOnError: true,
+
+		keyGenerator: (request) => {
+			// If authenticated, rate-limit per user
+			const user = (request as any).user;
+			if (user?.user_id) {
+			return `user:${user.user_id}`;
+			}
+
+			// Otherwise fall back to IP
+			return request.ip;
+		},
+	});
+
+	// TODO DELETE
+	// Log to check number of http requests per minute
+	app.addHook('onRequest', async (request, reply) => {
+		app.log.info({
+			method: request.method,
+			url: request.url,
+			ip: request.ip,
+			time: new Date().toISOString()
+		}, 'HTTP request');
 	});
 
 	const cookieSecret = process.env.COOKIE_SECRET;

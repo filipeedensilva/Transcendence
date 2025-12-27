@@ -151,6 +151,10 @@ export function GamePageView(props: GamePageProps): HTMLElement {
       try { detachKeyboard?.(); } catch { }
       try { observer.disconnect(); } catch { }
       try { mq.removeEventListener?.("change", dprListener); } catch { }
+
+      window.removeEventListener('game-update', onGameUpdate);
+      window.removeEventListener('game-reset', onGameReset);
+      window.removeEventListener('game-stop-resetting', onGameStopResetting);
     };
   });
 

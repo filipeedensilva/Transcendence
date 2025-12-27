@@ -51,6 +51,13 @@ const getCurrentUserOpts = (app: FastifyInstance): RouteOptions => ({
 	method: 'GET',
 	url: '/auth/me',
 	preHandler: [app.jwtAuth],
+	config: {
+		rateLimit: {
+			max: 50,
+			timeWindow: '1 minute',
+			keyGenerator: (req: FastifyRequest) => String((req.user as any)?.user_id ?? req.ip)
+		}
+	},
 	schema: {
 		response: {
 			200: { $ref: 'CurrentUserResponse#' },
@@ -564,6 +571,13 @@ const getUserAvatarOpts = (app: FastifyInstance): RouteOptions => ({
 	method: 'GET',
 	url: '/users/me/avatar',
 	preHandler: [app.jwtAuth],
+	config: {
+		rateLimit: {
+			max: 50,
+			timeWindow: '1 minute',
+			keyGenerator: (req: FastifyRequest) => String((req.user as any)?.user_id ?? req.ip)
+		}
+	},
 	schema: {
 		response: {
 			200: { type: 'string' },
@@ -585,7 +599,7 @@ const getUserAvatarOpts = (app: FastifyInstance): RouteOptions => ({
 				const stream = require('fs').createReadStream(filepath);
 				return reply
 					.type('image/webp')
-					.header('Cache-Control', 'no-cache')
+					.header('Cache-Control', 'private, max-age=3600') // Set one hour cache
 					.send(stream);
 			} catch {
 				return reply.code(404).send({ status: 'error', message: 'Avatar not found' });
@@ -601,6 +615,13 @@ const getUserAvatarByIdOpts = (app: FastifyInstance): RouteOptions => ({
 	method: 'GET',
 	url: '/users/:userId/avatar',
 	preHandler: [app.jwtAuth],
+	config: {
+		rateLimit: {
+			max: 120,
+			timeWindow: '1 minute',
+			keyGenerator: (req: FastifyRequest) => String((req.user as any)?.user_id ?? req.ip)
+		}
+	},
 	schema: {
 		response: {
 			200: { $ref: 'UserResponse#' },
@@ -624,9 +645,9 @@ const getUserAvatarByIdOpts = (app: FastifyInstance): RouteOptions => ({
 				await fs.access(filepath);
 				const stream = require('fs').createReadStream(filepath);
 				return reply
-				.type('image/webp')
-				.header('Cache-Control', 'no-cache')
-				.send(stream);
+					.type('image/webp')
+					.header('Cache-Control', 'private, max-age=3600') // Set one hour cache
+					.send(stream);
 			} catch {
 				return reply.code(404).send({ status: 'error', message: 'Avatar not found' });
 			}

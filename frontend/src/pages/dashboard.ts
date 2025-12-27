@@ -250,7 +250,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
       return
     }
     const lobbyCreated = await createSocket(code, deps.user?.username, deps.user?.user_id, false);
-    dbgLog("Lobby created: ", lobbyCreated);
+    // dbgLog("Lobby created: ", lobbyCreated);
     if (lobbyCreated === 'Successful') {
       notHost();
       activeLobby();

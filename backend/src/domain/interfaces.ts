@@ -41,6 +41,7 @@ export interface Match {
 	winner_id: number | null;
 	score_p1: number | null;
 	score_p2: number | null;
+	win_reason?: 'normal' | 'disconnect' | null;
 	created_at: string;
 }
 
