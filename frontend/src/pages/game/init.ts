@@ -23,7 +23,7 @@ export let info = {
 	lightPositionLeft: new BABYLON.Vector3(-10, middleHeight * 2 - 2, 0),
 	lightPositionRight: new BABYLON.Vector3(10, middleHeight * 2 - 2, 0),
 	cameraTarget: new BABYLON.Vector3(0, middleHeight, 0),
-	tileURL: '../../../public/tile4.png',
+	tileURL: `${import.meta.env.BASE_URL}tile4.png`,
 	amountOfTiles: 20
 }
 
@@ -46,7 +46,7 @@ export function initGame(canvas: HTMLCanvasElement, lobbyCode: string) {
 	scene.clearColor.g = 1;
 	scene.clearColor.b = 1;
 
-	tiles = new BABYLON.Texture(new URL(info.tileURL, import.meta.url).href, scene);
+	tiles = new BABYLON.Texture(info.tileURL, scene);
 
 
 	/*******************************
