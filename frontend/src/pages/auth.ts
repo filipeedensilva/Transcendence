@@ -772,18 +772,20 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 				try {
 					const body = await response.json()
 					const code = body?.code as string | undefined
-					const msg = typeof body?.message === 'string' ? body.message : fallback
 					if (response.status === 409 && code === 'email') {
-						flashField(emailNoticeElement, msg || messageKeyTranslator('EMAIL_EXISTS'))
+						flashField(emailNoticeElement, messageKeyTranslator('EMAIL_EXISTS'))
 						return
 					}
 					if (response.status === 409 && code === 'username') {
 						show(usernameNoticeElement)
-						flashField(usernameNoticeElement, msg || messageKeyTranslator('USERNAME_EXISTS'))
+						flashField(usernameNoticeElement, messageKeyTranslator('USERNAME_EXISTS'))
 						return
 					}
-					if (response.status === 400 && code === 'loginType') { flash(formNoticeElement, msg, 2500); return }
-					flash(formNoticeElement, msg, 2500)
+					if (response.status === 400 && code === 'loginType') {
+						flash(formNoticeElement, messageKeyTranslator('SIGNUP_FAILED'), 2500);
+						return
+					}
+					flash(formNoticeElement, messageKeyTranslator('SIGNUP_FAILED'), 2500)
 					return
 				} catch {
 					flash(formNoticeElement, fallback, 2500)
