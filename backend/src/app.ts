@@ -77,7 +77,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 
 	// TODO DELETE
 	// Log to check number of http requests per minute
-	app.addHook('onRequest', async (request, reply) => {
+	app.addHook('onRequest', async (request, _reply) => {
 		app.log.info({
 			method: request.method,
 			url: request.url,
