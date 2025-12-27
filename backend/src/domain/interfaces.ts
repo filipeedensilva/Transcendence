@@ -22,6 +22,16 @@ export interface User {
 	created_at: string;
 }
 
+export type SafeUser = {
+	user_id: number;
+	username: string;
+	alias: string | null;
+	email: string;
+	loginType: string;
+	twoFAEnabled: boolean;
+	created_at: string;
+};
+
 export interface Match {
 	match_id: number;
 	player1_id: number;
@@ -31,6 +41,7 @@ export interface Match {
 	winner_id: number | null;
 	score_p1: number | null;
 	score_p2: number | null;
+	win_reason?: 'normal' | 'disconnect' | null;
 	created_at: string;
 }
 
@@ -99,7 +110,7 @@ export class FriendError extends Error {
 }
 
 export interface UserFullProfile {
-	user: User;
+	user: SafeUser;
 
 	tournaments: {
 		tournament_id: number;

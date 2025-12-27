@@ -1,4 +1,4 @@
-import { getMatchesByRound } from '../../db/utilsMatches';
+import { getMatchesByRound, updateMatchResult } from '../../db/utilsMatches';
 import { addUserToTournament, advanceTournament, createTournament, isValidTournamentSize, startTournament } from '../../db/utilsTournament';
 import { Match, Tournament } from '../../domain/interfaces';
 import * as Game from './gameObjects'
@@ -9,6 +9,7 @@ import { WebSocket } from 'ws';
 import { dbgLog } from '../../db/utils';
 
 let playersInLobbies = new Set<number>();
+// Global map of all active lobbies
 let activeLobbies: { [key: string]: Lobby } = {};
 
 export class Lobby {
@@ -26,6 +27,8 @@ export class Lobby {
 	roundsFinished = 0;
 	roundsOfLobby = 0;
 	roundsPlayed = 0;
+	countdownTimeout: any = null;
+	disconnectProcessing: boolean = false;
 
 	constructor(lobbyCode: string) {
 		this.lobbyCode = lobbyCode;
@@ -37,6 +40,7 @@ export class Lobby {
 		const alias = getUserByID(userId)?.alias ?? null;
 
 		if (this.players[userId]) {
+			// Player is reconnecting
 			this.players[userId].disconnected = false;
 			this.players[userId].socket = socket;
 
@@ -44,6 +48,7 @@ export class Lobby {
 			this.players[userId].alias = alias;
 		}
 		else {
+			// New player
 			this.players[userId] = new Player(username, userId, alias, socket, isHost);
 		}
 		playersInLobbies.add(userId);
@@ -60,6 +65,7 @@ export class Lobby {
 	}
 
 	destroyLobby() {
+		// Kick everyone out
 		for (const player of Object.values(this.players)) {
 			player.socket.send(JSON.stringify({ destroyLobby: true }));
 			this.removePlayer(player.userId);
@@ -69,8 +75,72 @@ export class Lobby {
 	}
 
 	removePlayer(userId: number) {
-		this.players[userId]!.disconnected = true;
+
+		const activeGame = this.games.find(g =>
+			!g.isFinished && (g.player1.userId === userId || g.player2.userId === userId)
+		);
+
+		if (activeGame) {
+			if (activeGame) {
+				this.disconnectProcessing = true;
+
+				activeGame.handlePlayerDisconnect(userId);
+
+				this.broadcastTournamentState();
+
+				setTimeout(() => {
+					this.disconnectProcessing = false;
+					this.startNextRound();
+				}, 3000);
+			}
+		}
+
+		else if (this.tournament && this.roundMatches) {
+			const matchIndex = this.roundMatches.findIndex(m =>
+				!m.winner_id && (m.player1_id === userId || m.player2_id === userId)
+			);
+
+			if (matchIndex !== -1) {
+				const match = this.roundMatches[matchIndex];
+				const isP1 = match?.player1_id === userId;
+				const winnerId = isP1 ? match.player2_id : match?.player1_id;
+
+				const scoreP1 = isP1 ? 0 : 3;
+				const scoreP2 = isP1 ? 3 : 0;
+
+				try {
+					updateMatchResult(match!.match_id, winnerId!, scoreP1, scoreP2, 'disconnect');
+					this.roundMatches = getMatchesByRound(this.tournament!.tournament_id, this.currentRound);
+
+					if (!match!.winner_id) {
+						match!.winner_id = winnerId!;
+					}
+
+					this.matchesFinished++;
+
+					setTimeout(() => {
+						this.startNextRound();
+					}, 3000);
+
+					matchHandled = true;
+
+				} catch (e) {
+					console.error("Error auto-forfeiting match:", e);
+				}
+			}
+		}
+
+		// CASO 3: Limpeza Geral
+		if (this.players[userId]) {
+			this.players[userId]!.disconnected = true;
+		}
+
 		this.broadcastPlayers();
+
+		if (this.tournament) {
+			this.broadcastTournamentState();
+		}
+
 		playersInLobbies.delete(userId);
 	}
 
@@ -92,7 +162,7 @@ export class Lobby {
 	broadcastTournamentState() {
 		if (!this.tournament) return;
 
-		// Fetch latest data from DB
+		// Get database data
 		const matches = getMatchesByTournament(this.tournament.tournament_id);
 		const players = getTournamentUsers(this.tournament.tournament_id);
 
@@ -157,17 +227,13 @@ export class Lobby {
 
 	}
 
-	/* 	The lobby knows all the players, and each Player object has its socket stored within him
-		Therefore, once we start the tournament, we just need to know what player is in which game,
-		and then send the information.
-		*/
 	getTournamentStarted(): number | boolean {
 		const tournamentSize = Object.keys(this.players).length;
 		if (isValidTournamentSize(tournamentSize)) {
 			this.tournament = createTournament(this.lobbyCode, tournamentSize);
 			this.roundsOfLobby = Math.log2(Object.keys(this.players).length);
 			if (this.tournament != undefined)
-				//Now we need to add all the users to the tournament
+				// Add everyone to the DB
 				for (const player of Object.values(this.players)) {
 					addUserToTournament(this.tournament.tournament_id, player.userId);
 				}
@@ -176,56 +242,120 @@ export class Lobby {
 			this.amountOfRoundMatches = Object.keys(this.roundMatches).length;
 			this.broadcastGoToBracketsPage(true);
 			this.broadcastTournamentState();
+			this.startCountdown(10);
 			return true;
 		}
 
 		return tournamentSize;
 	}
 
-	startCountdown() {
-		const payload = JSON.stringify({ type: 'match-countdown', seconds: 3 });
+	startCountdown(seconds: number) {
+		if (this.countdownTimeout) {
+			clearTimeout(this.countdownTimeout);
+			this.countdownTimeout = null;
+		}
+
+		const payload = JSON.stringify({ type: 'match-countdown', seconds: seconds, round: this.currentRound });
 		for (const player of Object.values(this.players)) {
 			if (player.socket.readyState === 1) {
 				player.socket.send(payload);
 			}
 		}
 
-		setTimeout(() => {
+		this.countdownTimeout = setTimeout(() => {
 			this.startMatches();
-		}, 3000);
+			this.countdownTimeout = null;
+		}, seconds * 1000);
 	}
 
 	startMatches() {
 		dbgLog("Starting matches…")
 		if (this.roundMatches) {
 			for (let i = 0; i < this.roundMatches.length; i++) {
-				//For each existing match, we need to create a new game. That game must know the 2 sockets
-				// that are associated with it.
+				// Create game instances for pending matches
+				if (this.roundMatches[i]?.winner_id) {
+					continue;
+				}
+				const alreadyRunning = this.games.some(g => g.matchId === this.roundMatches[i]!.match_id && !g.isFinished);
+				if (alreadyRunning) {
+					console.log("Ignoring duplicated game creation: ", this.roundMatches[i]!.match_id);
+					continue;
+				}
 				dbgLog("Player 1: ", this.roundMatches[i]?.player1_id, " | Player 2: ", this.roundMatches[i]?.player2_id)
 				let player1Id = this.roundMatches[i]?.player1_id;
 				let player2Id = this.roundMatches[i]?.player2_id;
 				this.games.push(new Game.Game(this, player1Id, player2Id, this.roundMatches[i]!.match_id));
 			}
 		}
+		this.broadcastTournamentState();
 	}
 
 	startNextRound() {
-		this.matchesFinished++;
+		if (this.disconnectProcessing) return;
 		if (this.matchesFinished !== this.amountOfRoundMatches)
 			return;
-		//Logics of starting next match
+
 		this.matchesFinished = 0;
 		advanceTournament(this.tournament!.tournament_id);
 		this.currentRound++;
 		this.roundsPlayed++;
 		this.roundMatches = getMatchesByRound(this.tournament!.tournament_id, this.currentRound);
 		this.amountOfRoundMatches = Object.keys(this.roundMatches).length;
+
+		for (const match of this.roundMatches) {
+			if (match.winner_id) {
+				this.matchesFinished++;
+				continue;
+			}
+
+			const p1Active = this.players[match.player1_id] && !this.players[match.player1_id]!.disconnected;
+			const p2Active = this.players[match.player2_id] && !this.players[match.player2_id]!.disconnected;
+
+			if (!p1Active || !p2Active) {
+				let winnerId: number;
+				let scoreP1 = 0;
+				let scoreP2 = 0;
+
+				if (p1Active) {
+					winnerId = match.player1_id;
+					scoreP1 = 5;
+				} else if (p2Active) {
+					winnerId = match.player2_id;
+					scoreP2 = 5;
+				} else {
+					winnerId = match.player1_id;
+					scoreP1 = 5;
+				}
+
+				updateMatchResult(match.match_id, winnerId, scoreP1, scoreP2, 'disconnect');
+
+				match.winner_id = winnerId;
+				match.score_p1 = scoreP1;
+				match.score_p2 = scoreP2;
+				match.win_reason = 'disconnect';
+
+				this.matchesFinished++;
+			}
+		}
+
 		this.broadcastTournamentState();
-		if (this.roundsPlayed !== this.roundsOfLobby)
-			this.tournamentFlow();
+
+		if (this.matchesFinished === this.amountOfRoundMatches) {
+			if (this.roundsPlayed !== this.roundsOfLobby) {
+				setTimeout(() => this.startNextRound(), 1000);
+				return;
+			}
+		}
+
+		if (this.roundsPlayed !== this.roundsOfLobby) {
+			if (this.matchesFinished < this.amountOfRoundMatches) {
+				this.startCountdown(5);
+			}
+		}
 	}
 
 	ifNoPlayersDestroyLobby() {
+		// Cleanup if empty
 		const activePlayerCount = Object.values(this.players).filter(p => !p.disconnected).length;
 
 		if (activePlayerCount === 0) {
@@ -238,9 +368,6 @@ export class Lobby {
 		return p !== undefined && !p.disconnected;
 	}
 
-	tournamentFlow() {
-		this.startCountdown();
-	}
 }
 
 export class Player {
@@ -265,12 +392,13 @@ export function handleConnection(message: string, socket: WebSocket): ['notConne
 	let parsedMessage = JSON.parse(message);
 	const lobbyCode = parsedMessage.lobbyCode;
 	if (playersInLobbies.has(parsedMessage.user_id)) {
+		// Prevent double joining
 		socket.send(JSON.stringify({ playerAlreadyPlaying: true }));
 		dbgLog('User is already in a lobby!');
 		return ['notConnected', lobbyCode, parsedMessage.username, parsedMessage.user_id];
 	}
 	if (parsedMessage.isHost) {
-		//Player wants to create lobby
+		// Create new lobby
 		if (activeLobbies[lobbyCode]) {
 			socket.send(JSON.stringify({ lobbyCreation: false }));
 			dbgLog("Active lobbies: ", Object.keys(activeLobbies))
@@ -291,7 +419,7 @@ export function handleConnection(message: string, socket: WebSocket): ['notConne
 			return ['isInWaitingLobby', lobbyCode, parsedMessage.username, parsedMessage.user_id];
 		}
 	} else {
-		//Player wants to join lobby
+		// Join existing lobby
 		if (!activeLobbies[lobbyCode]) {
 			socket.send(JSON.stringify({ lobbyJoining: 'Non existent' }));
 			dbgLog("Active lobbies: ", Object.keys(activeLobbies))

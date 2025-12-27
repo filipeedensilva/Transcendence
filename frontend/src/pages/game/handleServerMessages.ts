@@ -1,4 +1,3 @@
-
 import * as obj from './objects'
 
 export function parseMessage(message: string) {

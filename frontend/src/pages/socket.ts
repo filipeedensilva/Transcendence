@@ -43,22 +43,23 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
 
         // Reset state on new connection
         lobbyState.players = [];
+        sessionStorage.removeItem('tournamentData');
 
         socket = new WebSocket(socketURL);
 
         socket.onopen = () => {
-            dbgLog("✅ WebSocket Connected! Verifying Lobby...");
+            // dbgLog("✅ WebSocket Connected! Verifying Lobby...");
             socket.send(JSON.stringify({ isHost, lobbyCode, username, user_id }));
             setSocket(socket);
         };
 
         socket.onmessage = (event) => {
-            dbgLog("📩 Received handshake:", event.data);
+            // dbgLog("📩 Received handshake:", event.data);
 
             try {
                 const message = JSON.parse(event.data);
                 if (message.playerAlreadyPlaying === true) {
-                    dbgLog("User already in a lobby!");
+                    // dbgLog("User already in a lobby!");
                     success = 'Player already playing';
                 }
                 else if (isHost === true) {
@@ -85,7 +86,7 @@ export function createSocket(lobbyCode: string | undefined, username: string | u
                 } else {
                     socket.close();
                 }
-                dbgLog("Success: ", success);
+                // dbgLog("Success: ", success);
                 resolve(success);
 
             } catch (e) {
@@ -140,8 +141,9 @@ export function activeLobby() {
                 gameIsRunning = false;
                 window.dispatchEvent(new CustomEvent('go-to-brackets'));
             } else if (parsedMessage.invalidNumberOfPlayers !== undefined) {
-                await infoModal({title: messageKeyTranslator('LOBBY_ALERT_INVALID_PLAYER_NUMBER'), tone: 'danger'});
+                await infoModal({ title: messageKeyTranslator('LOBBY_ALERT_INVALID_PLAYER_NUMBER'), tone: 'danger' });
             } else if (parsedMessage.type === 'tournament-update') {
+                sessionStorage.setItem('tournamentData', JSON.stringify(parsedMessage));
                 const tourEvent = new CustomEvent('tournament-update', {
                     detail: parsedMessage // { tournament, matches, players }
                 });
@@ -155,7 +157,10 @@ export function activeLobby() {
                     window.dispatchEvent(new CustomEvent('go-to-brackets-other-disconnected'));
             } else if (parsedMessage.type === 'match-countdown') {
                 const event = new CustomEvent('match-countdown', {
-                    detail: parsedMessage.seconds
+                    detail: {
+                        seconds: parsedMessage.seconds,
+                        round: parsedMessage.round
+                    }
                 });
                 window.dispatchEvent(event);
 

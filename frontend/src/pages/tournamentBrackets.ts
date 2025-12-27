@@ -1,9 +1,9 @@
-import { BrandBox , wireBrandNavigation} from '@/ui/brand'
+import { BrandBox, wireBrandNavigation } from '@/ui/brand'
 import { iconButton } from '@/ui/form'
 import { navigate } from '@/main'
 import { Card } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
-import { isHost, sendMessageToServer } from './socket'
+import { isHost, sendMessageToServer, tournamentRunning } from './socket'
 import { getCurrentUser } from '@/api'
 
 // Types matching the JSON sent by backend
@@ -22,6 +22,7 @@ type TournamentUpdateDetail = {
     winner_id: number | null
     score_p1: number | null
     score_p2: number | null
+    win_reason?: 'normal' | 'disconnect'
   }[]
   players: {
     user_id: number
@@ -42,6 +43,22 @@ export function TournamentView(): HTMLElement {
   const root = document.createElement('div')
   root.className = 'mx-auto w-[min(98vw,1200px)] flex flex-col items-center gap-6 pb-10';
 
+  // Countdown control
+  let activeInterval: number | null = null;
+  let activeCountdownEl: HTMLElement | null = null;
+
+  // Helper function to clear active countdowns
+  const clearCountdown = () => {
+    if (activeInterval !== null) {
+      clearInterval(activeInterval);
+      activeInterval = null;
+    }
+    if (activeCountdownEl && document.body.contains(activeCountdownEl)) {
+      activeCountdownEl.remove();
+      activeCountdownEl = null;
+    }
+  };
+
   (async () => {
     try {
       const res = await getCurrentUser();
@@ -53,52 +70,38 @@ export function TournamentView(): HTMLElement {
       myUserId = null;
     }
   })();
-  // --- Header ---
 
+  // --- Header ---
   let code = sessionStorage.getItem('lobbyCode');
-  const header = BrandBox({ subtitle: code ? `Lobby • ${code}` : undefined  });
+  const header = BrandBox({ subtitle: code ? `Lobby • ${code}` : undefined });
   wireBrandNavigation(header, 'tournament', {
     tournamentStatus: () => ({ finished: tournamentFinished, eliminated: userEliminated }),
   });
   root.append(header);
 
-
-  if (isHost()) {
-    const startBtn = document.createElement('button')
-    // Styling: Brand color, rounded, shadow, hover effect
-    startBtn.className = 'mt-2 px-8 py-3 rounded-xl bg-brand hover:bg-brand-600 text-white font-bold text-lg shadow-[0_0_15px_rgba(245,158,11,0.4)] transition-all active:scale-95'
-    startBtn.textContent = 'Start Next Match ▶'
-
-    startBtn.onclick = () => {
-      // Lock the button
-      startBtn.disabled = true
-      startBtn.classList.add('opacity-50', 'cursor-not-allowed')
-
-      startBtn.textContent = messageKeyTranslator('STARTING')
-      sendMessageToServer(JSON.stringify({ matchesStarted: true }))
-    }
-
-    root.appendChild(startBtn)
-  }
-
   // --- Main Container ---
   const container = document.createElement('div')
   container.className = 'w-full flex justify-center min-h-[50vh] items-center'
 
-  // Initial waiting state
   const waitingMsg = document.createElement('div')
   waitingMsg.className = 'text-slate-400 animate-pulse'
-  waitingMsg.textContent = 'Waiting for tournament data...'
+  waitingMsg.textContent = messageKeyTranslator('TOURNAMENT_BRACKET_WAITING')
   container.appendChild(waitingMsg)
 
   root.appendChild(container)
 
-  // --- Event Listener ---
-  const onUpdate = (e: Event) => {
-    const detail = (e as CustomEvent).detail as TournamentUpdateDetail;
+  // --- Helper to process data ---
+  const processTournamentUpdate = (detail: TournamentUpdateDetail) => {
     const totalRounds = Math.log2(detail.tournament.size);
     const finalMatch = detail.matches.find(m => m.round === totalRounds);
+
+    const wasFinished = tournamentFinished;
     tournamentFinished = !!finalMatch?.winner_id;
+
+    // If the tournament is over, clear the countdown
+    if (tournamentFinished && !wasFinished) {
+      clearCountdown();
+    }
 
     if (myUserId) {
       const stillPlaying = detail.matches.some(
@@ -112,22 +115,65 @@ export function TournamentView(): HTMLElement {
     renderBracket(container, detail);
   };
 
-
-  // Listen for socket updates
-  window.addEventListener('tournament-info', onUpdate)
-
-  const onCountdown = (e: Event) => {
-    const seconds = (e as CustomEvent).detail;
-    runCountdown(seconds, () => { });
+  // 1. Check for existing data
+  const savedData = sessionStorage.getItem('tournamentData');
+  if (savedData) {
+    try {
+      const parsed = JSON.parse(savedData);
+      processTournamentUpdate(parsed);
+    } catch (e) { }
   }
 
+  // 2. Listen for real-time updates
+  const onUpdate = (e: Event) => {
+    const detail = (e as CustomEvent).detail as TournamentUpdateDetail;
+    processTournamentUpdate(detail);
+  };
+
+  window.addEventListener('tournament-info', onUpdate)
+
+  //Countdown logics
+  const onCountdown = (e: Event) => {
+
+    if (tournamentFinished) return;
+
+    //Clear previous countdown if exists, to avoid clashes
+    clearCountdown();
+
+    const seconds = (e as CustomEvent).detail.seconds;
+    const round = (e as CustomEvent).detail.round;
+
+    activeCountdownEl = createCountdownCard(seconds, round);
+    document.body.appendChild(activeCountdownEl);
+
+    let remaining = seconds;
+
+    activeInterval = setInterval(() => {
+      remaining--;
+      if (remaining > 0) {
+        if (activeCountdownEl) (activeCountdownEl as any).update(remaining);
+      } else {
+        clearCountdown();
+      }
+    }, 1000);
+  }
+
+  const onStartMatch = () => {
+      clearCountdown();
+  };
+
   window.addEventListener('match-countdown', onCountdown)
+  window.addEventListener('starting-matches', onStartMatch) // Garante que pára se o jogo começar antes do tempo
 
   // Cleanup when view is removed
   const cleanupObserver = new MutationObserver(() => {
     if (!document.body.contains(root)) {
       window.removeEventListener('tournament-info', onUpdate)
-      window.removeEventListener('match-countdown', onCountdown) // Remove this too
+      window.removeEventListener('match-countdown', onCountdown)
+      window.removeEventListener('starting-matches', onStartMatch)
+
+      clearCountdown();
+
       cleanupObserver.disconnect()
     }
   })
@@ -202,19 +248,24 @@ function renderBracket(container: HTMLElement, data: TournamentUpdateDetail) {
 }
 
 function MatchCard(match: TournamentUpdateDetail['matches'][0] | undefined, players: Map<number, string>): HTMLElement {
-  const el = Card() // Use your existing styled card
-  // Override padding/sizing for compact bracket look
-  el.className = 'card p-3 w-56 bg-slate-800/80 border-slate-700/60 backdrop-blur-md shadow-lg flex flex-col gap-2 relative group'
+
+  const wrapper = document.createElement('div')
+  wrapper.className = 'flex flex-col items-center relative'
+
+  const el = Card()
+
+  el.className = 'card p-3 w-56 bg-slate-800/80 border-slate-700/60 backdrop-blur-md shadow-lg flex flex-col gap-2 relative group z-10'
 
   if (!match) {
-    // Placeholder slot for future round
     el.innerHTML = `
       <div class="h-6 bg-slate-700/30 rounded w-full animate-pulse"></div>
       <div class="h-6 bg-slate-700/30 rounded w-full animate-pulse"></div>
     `
     el.classList.add('opacity-50')
-    return el
+    wrapper.appendChild(el)
+    return wrapper
   }
+
 
   const p1Name = players.get(match.player1_id) ?? 'Waiting...'
   const p2Name = players.get(match.player2_id) ?? 'Waiting...'
@@ -222,7 +273,6 @@ function MatchCard(match: TournamentUpdateDetail['matches'][0] | undefined, play
   const p1Win = match.winner_id === match.player1_id
   const p2Win = match.winner_id === match.player2_id
 
-  // If match is finished, highlight winner. If running, show scores.
   const p1Class = p1Win ? 'text-brand font-bold' : 'text-slate-200'
   const p2Class = p2Win ? 'text-brand font-bold' : 'text-slate-200'
 
@@ -237,7 +287,22 @@ function MatchCard(match: TournamentUpdateDetail['matches'][0] | undefined, play
     </div>
   `
 
-  // "Live" indicator if match exists but no winner yet
+  wrapper.appendChild(el)
+
+
+  if (match.winner_id && match.win_reason === 'disconnect') {
+    const loserId = match.winner_id === match.player1_id ? match.player2_id : match.player1_id;
+    const loserName = players.get(loserId)?.split(' ')[0] ?? 'Player';
+
+    const warning = document.createElement('div');
+    warning.className = 'mt-1 mb-3 text-[10px] text-red-400 bg-black/80 rounded px-2 py-0.5 border border-red-500/30 shadow-sm animate-in fade-in slide-in-from-top-1 duration-300';
+    warning.textContent = `⚠ ${loserName} ${messageKeyTranslator('OTHER_DISCONNECTED_BRACKETS_WARNING')}`;
+
+    wrapper.appendChild(warning);
+
+    el.classList.add('border-red-500/40');
+  }
+
   if (!match.winner_id) {
     const badge = document.createElement('div')
     badge.className = 'absolute -top-2 -right-2 size-3 bg-red-500 rounded-full animate-ping'
@@ -247,7 +312,7 @@ function MatchCard(match: TournamentUpdateDetail['matches'][0] | undefined, play
     el.appendChild(solidBadge)
   }
 
-  return el
+  return wrapper
 }
 
 function ChampionCard(name: string): HTMLElement {
@@ -268,7 +333,7 @@ function getRoundName(r: number, total: number): string {
 
 // --- Countdown Helper ---
 
-function createCountdownCard(initialValue: number): HTMLElement & { update: (n: number) => void } {
+function createCountdownCard(initialValue: number, round: number): HTMLElement & { update: (n: number) => void } {
   const card = document.createElement('div')
 
   // Updated CSS: Centered at the bottom, slightly larger shadow for visibility
@@ -279,8 +344,8 @@ function createCountdownCard(initialValue: number): HTMLElement & { update: (n: 
     'flex flex-col items-center gap-4 animate-pulse rounded-2xl'
 
   const label = document.createElement('div')
-  label.className = 'text-sm uppercase tracking-[0.2em] text-brand font-bold'
-  label.textContent = 'Match starting in'
+  label.className = 'text-sm uppercase tracking-[0.2em] text-brand font-bold text-center'
+  label.textContent = messageKeyTranslator('MATCHES_OF_ROUND') + round + messageKeyTranslator('STARTING_IN')
 
   const number = document.createElement('div')
   number.className = 'text-8xl font-logo text-white drop-shadow-2xl leading-none'
@@ -295,27 +360,4 @@ function createCountdownCard(initialValue: number): HTMLElement & { update: (n: 
 
   // Cast to unknown first to satisfy TypeScript constraints
   return card as unknown as HTMLElement & { update: (n: number) => void }
-}
-
-function runCountdown(seconds: number, onComplete: () => void) {
-  const countdownEl = createCountdownCard(seconds)
-  document.body.appendChild(countdownEl)
-
-  let remaining = seconds
-
-  const intervalId = setInterval(() => {
-    remaining--
-    if (remaining > 0) {
-      countdownEl.update(remaining)
-    } else {
-      clearInterval(intervalId)
-      countdownEl.remove()
-      onComplete()
-    }
-  }, 1000)
-
-  window.addEventListener('starting-matches', () => {
-    clearInterval(intervalId);
-    countdownEl.remove();
-  }, { once: true });
 }

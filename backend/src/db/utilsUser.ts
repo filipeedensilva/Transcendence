@@ -1,7 +1,7 @@
 import { getDb } from './db';
 import type { RunResult } from 'better-sqlite3';
 import { TournamentRow, UserRow } from './types';
-import { User, UserCreationError, UserFullProfile } from '../domain/interfaces';
+import { SafeUser, User, UserCreationError, UserFullProfile } from '../domain/interfaces';
 import { LoginTypes } from '../domain/constants';
 
 // ============================================================================
@@ -20,6 +20,18 @@ export const rowToUser = (row: UserRow): User => ({
 	twoFAEnabled: Boolean(row.twoFAEnabled),
 	created_at: row.created_at,
 });
+
+const toSafeUser = (user: User): SafeUser => {
+	return {
+		user_id: user.user_id,
+		username: user.username,
+		alias: user.alias,
+		email: user.email,
+		loginType: user.loginType,
+		twoFAEnabled: user.twoFAEnabled,
+		created_at: user.created_at,
+	};
+}
 
 // ============================================================================
 // CREATE
@@ -63,6 +75,7 @@ export const createUser = (
 		throw error;
 	}
 }
+
 
 // ============================================================================
 // READ
@@ -119,10 +132,10 @@ export const getUserFullProfile = (userId: number): UserFullProfile => {
 
 	// 1) Fetch user
 	const user: User | null = getUserByID(userId);
-
 	if (!user) {
 		throw new Error('User not found');
 	}
+	const safeUser = toSafeUser(user);
 
 	// 2) Fetch tournaments the user participated in
 	const tourRows = db.prepare(`
@@ -177,8 +190,7 @@ export const getUserFullProfile = (userId: number): UserFullProfile => {
 		};
 	});
 
-
-	return { user, tournaments, matches };
+	return { user: safeUser, tournaments, matches };
 }
 
 // ============================================================================

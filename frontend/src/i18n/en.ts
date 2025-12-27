@@ -70,7 +70,7 @@ export const en = {
   AUTH_GUEST_JOINING: 'Joining…',
 
 	// Signup
-	
+
 	AUTH_SIGNUP_SUBTITLE: 'Signing up with',
 	AUTH_SIGNUP_CARD: 'Create Account',
 	AUTH_SIGNUP_USERNAME: 'Username',
@@ -171,6 +171,10 @@ export const en = {
   FINALS: "Finals",
   TOURNAMENT_BRACKET: "Tournament bracket",
   STARTING: "Starting…",
+  OTHER_DISCONNECTED_BRACKETS_WARNING: "disconnected. Game won automatically!",
+  MATCHES_OF_ROUND: "Matches of round ",
+  STARTING_IN: " starting in",
+  TOURNAMENT_BRACKET_WAITING: "Waiting for tournament data...",
 
   //Game
   ALERT_OTHER_DISCONNECTED_WON_AUTOMATICALLY: "The opponent disconnected. You won this match automatically! Going to the brackets page…",
@@ -233,10 +237,12 @@ export const en = {
 	USER_USERNAME_UPDATE_BUTTON: "Update username",
 	USER_USERNAME_EMPTY_ERROR: "Please enter a username",
 	USER_USERNAME_UPDATED: "Username updated successfully",
+  USER_USERNAME_UPDATE_INCORRECT: "Username already exists",
 	USER_USERNAME_UPDATE_ERROR: "Failed to update username",
 
 	USER_PASSWORD_UPDATED: "Password updated successfully",
 	USER_PASSWORD_UPDATE_ERROR: "Failed to update password",
+  USER_PASSWORD_UPDATE_INCORRECT: "Current password is incorrect",
 	USER_PASSWORD_TOO_SHORT: "Password must be at least 8 characters",
 
 	USER_2FA_REQUIRED: "Two-factor authentication required",

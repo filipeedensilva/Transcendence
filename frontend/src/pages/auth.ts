@@ -186,7 +186,7 @@ export function prompt2FASetup(user: User): Promise<{ enabled: boolean }> {
 
 				if (!res.ok) {
 					await infoModal({
-						title: data.message || messageKeyTranslator('MODAL_2FA_GENERIC_ERROR'),
+						title: messageKeyTranslator('MODAL_2FA_GENERIC_ERROR'),
 						tone: 'danger',
 					});
 
@@ -431,12 +431,8 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
 		try {
 			const res = await loginWithPassword(emailVal, pass)
 			if (!res.ok) {
-				let msg = messageKeyTranslator('LOGIN_FAILED')
-				try {
-					const body = await res.json()
-					if (body && typeof body.message === 'string') msg = body.message
-				} catch {/* ignore */}
-				flash(pwNotice, msg)
+				try {const body = await res.json()} catch {/* ignore */}
+				flash(pwNotice, messageKeyTranslator('LOGIN_FAILED'))
 				return
 			}
 			const body = await res.json();
@@ -772,18 +768,20 @@ export function SignupView({ onNavigate, onAuthenticated }: SignupViewProps): HT
 				try {
 					const body = await response.json()
 					const code = body?.code as string | undefined
-					const msg = typeof body?.message === 'string' ? body.message : fallback
 					if (response.status === 409 && code === 'email') {
-						flashField(emailNoticeElement, msg || messageKeyTranslator('EMAIL_EXISTS'))
+						flashField(emailNoticeElement, messageKeyTranslator('EMAIL_EXISTS'))
 						return
 					}
 					if (response.status === 409 && code === 'username') {
 						show(usernameNoticeElement)
-						flashField(usernameNoticeElement, msg || messageKeyTranslator('USERNAME_EXISTS'))
+						flashField(usernameNoticeElement, messageKeyTranslator('USERNAME_EXISTS'))
 						return
 					}
-					if (response.status === 400 && code === 'loginType') { flash(formNoticeElement, msg, 2500); return }
-					flash(formNoticeElement, msg, 2500)
+					if (response.status === 400 && code === 'loginType') {
+						flash(formNoticeElement, messageKeyTranslator('SIGNUP_FAILED'), 2500);
+						return
+					}
+					flash(formNoticeElement, messageKeyTranslator('SIGNUP_FAILED'), 2500)
 					return
 				} catch {
 					flash(formNoticeElement, fallback, 2500)

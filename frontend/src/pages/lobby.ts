@@ -143,7 +143,7 @@ export function LobbyView(deps: LobbyDeps = {}): HTMLElement {
   // 3. Listen for future updates
   const onUpdate = (e: Event) => {
     const customEvent = e as CustomEvent;
-    dbgLog("Lobby UI received update:", customEvent.detail);
+    // dbgLog("Lobby UI received update:", customEvent.detail);
     renderList(customEvent.detail);
   }
 

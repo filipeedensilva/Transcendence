@@ -40,7 +40,7 @@ export const validationErrorResponse = {
 		code: { type: 'string', enum: VALIDATION_ERROR_CODES },
 		message: { type: 'string' },
 	},
-	required: ['status', 'code', 'message'],
+	required: ['status', 'message'],
 	additionalProperties: false
 }
 

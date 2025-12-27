@@ -32,7 +32,7 @@ export const verify2FAOpts = (app: FastifyInstance): RouteOptions => ({
 		},
 		response: {
 			200: { oneOf: [ { $ref: "AuthTokenResponse#" }, { $ref: "AuthActionTokenResponse#" } ] },
-			400: { $ref: "ValidationErrorResponse#" },
+			400: { $ref: "ErrorResponse#" },
 			401: { $ref: "ErrorResponse#" },
 			500: { $ref: "ErrorResponse#" },
 		},
@@ -112,7 +112,7 @@ export const verify2FAOpts = (app: FastifyInstance): RouteOptions => ({
 		});
 
 		if (!valid) {
-			return reply.code(400).send({ status: 'error', code: 'INVALID_OTP', message: 'Invalid or expired authentication code' });
+			return reply.code(400).send({ status: 'error', message: 'Invalid or expired authentication code' });
 		}
 
 		if (mode === "action") {

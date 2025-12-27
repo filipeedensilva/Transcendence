@@ -42,8 +42,8 @@ const routes: Record<AppView, string> = {
   lobby: '/lobby',
   tournamentBrackets: '/tournamentBrackets',
   localGame: '/localGame',
-	terms: '/terms',
-	privacy: '/privacy'
+  terms: '/terms',
+  privacy: '/privacy'
 }
 
 /**
@@ -121,13 +121,13 @@ function clearDraft() {
 
 // ---------------- Save Draft ----------------
 function saveDraft() {
-	if (current !== 'signup') return
+  if (current !== 'signup') return
 
-	const username = (document.querySelector('#username') as HTMLInputElement | null)?.value ?? ''
-	const email = (document.querySelector('#email2') as HTMLInputElement | null)?.value ?? ''
-	const agree = (document.querySelector('#agree') as HTMLInputElement | null)?.checked ?? false
+  const username = (document.querySelector('#username') as HTMLInputElement | null)?.value ?? ''
+  const email = (document.querySelector('#email2') as HTMLInputElement | null)?.value ?? ''
+  const agree = (document.querySelector('#agree') as HTMLInputElement | null)?.checked ?? false
 
-	sessionStorage.setItem(SIGNUP_DRAFT_KEY, JSON.stringify({ username, email, agree }))
+  sessionStorage.setItem(SIGNUP_DRAFT_KEY, JSON.stringify({ username, email, agree }))
 }
 
 // ---------------- Render ----------------
@@ -204,7 +204,7 @@ function render() {
       el = DashboardView({
         user: currentUser,
         onCreateLobby: (lobbyCode) => {
-          dbgLog('Entered Lobby ', lobbyCode)
+          // dbgLog('Entered Lobby ', lobbyCode)
           sessionStorage.setItem('lobbyCode', lobbyCode);
           navigate('lobby')
         },
@@ -233,7 +233,7 @@ function render() {
         code: sessionStorage.getItem('lobbyCode') || undefined,
         meIsHost: isHost(), // or false for joiner
         onStart: ({ maxScore, difficulty }) => {
-          dbgLog('START', { maxScore, difficulty })
+          // dbgLog('START', { maxScore, difficulty })
           navigate('game', `code=${codeFromUrl}`)
         },
         onLeave: () => {
@@ -244,8 +244,12 @@ function render() {
       break
 
     case 'tournamentBrackets':
-      // No socket check here because the page creates its own listener,
-      // but ideally socket should be open from Dashboard.
+      if (!isSocketOpen()) {
+        history.replaceState({ view: 'dashboard' }, '', '/dashboard');
+        current = 'dashboard';
+        render();
+        return;
+      }
       el = TournamentView()
       break
 
@@ -272,13 +276,13 @@ function render() {
       })
       break
 
-		case 'terms':
-			el = TermsView(currentUser)
-			break
+    case 'terms':
+      el = TermsView(currentUser)
+      break
 
-		case 'privacy':
-			el = PrivacyView(currentUser)
-			break
+    case 'privacy':
+      el = PrivacyView(currentUser)
+      break
 
     default:
       el = LoginView({
@@ -301,7 +305,7 @@ function render() {
   const footer = AppFooter({
     onLocaleChange: () => {
       // re-render current view in the new language
-			saveDraft()
+      saveDraft()
       render()
     },
   })
@@ -316,8 +320,8 @@ const sensitiveViews = new Set<AppView>(['lobby', 'game', 'localGame', 'tourname
 export function navigate(to: AppView, queryParams?: string, opts?: { replace?: boolean }) {
   if (to === current && !queryParams) return;
 
-	if (current === 'signup' && (to === 'terms' || to === 'privacy')) saveDraft();
-	if (to === 'login') clearDraft();
+  if (current === 'signup' && (to === 'terms' || to === 'privacy')) saveDraft();
+  if (to === 'login') clearDraft();
 
   const leaveSensitive = sensitiveViews.has(current) && current !== to;
   const replace = opts?.replace ?? leaveSensitive;
@@ -328,7 +332,7 @@ export function navigate(to: AppView, queryParams?: string, opts?: { replace?: b
   let url = pathFor(to);
   if (queryParams) url += `?${queryParams}`;
 
-	const nextState = { ...(history.state || {}), view: to }
+  const nextState = { ...(history.state || {}), view: to }
 
   if (replace) history.replaceState(nextState, '', url);
   else history.pushState(nextState, '', url);
@@ -338,20 +342,6 @@ export function navigate(to: AppView, queryParams?: string, opts?: { replace?: b
 }
 
 
-
-// export function navigate(to: AppView, queryParams?: string) {
-//   if (to === current && !queryParams) return
-//   current = to
-//   setLastAuthView(to)
-//   let url = pathFor(to)
-//   if (queryParams) {
-//     url += '?' + queryParams
-//   }
-//   history.pushState({ view: to }, '', url)
-//   render()
-//   // Re-check session on each navigation
-//   hydrateSession()
-// }
 
 // Seed initial history entry (normalize path to our route string)
 // Preserve existing query string on first load if path already matches
@@ -433,7 +423,7 @@ const beforeLeave: Partial<Record<AppView, BeforeLeaveFn>> = {
 // Back/forward
 window.addEventListener('popstate', async (e) => { // Mark as async to allow fetch
   const next = (e.state?.view as AppView | undefined) ?? viewFromPathname(location.pathname) ?? 'login'
-	if (next === 'login') clearDraft()
+  if (next === 'login') clearDraft()
 
   if (next === current) return
 
@@ -522,18 +512,6 @@ async function hydrateSession() {
   }
 }
 
-// async function refreshUser() {
-//   try {
-//     const res = await getCurrentUser();
-//     if (!res.ok) return null;
-//     const data = await res.json();
-//     currentUser = data.user;
-//     return currentUser;
-//   } catch {
-//     return null;
-//   }
-// }
-
 window.addEventListener('lobby-closed', async () => {
   await infoModal({ title: messageKeyTranslator('LOBBY_WAS_CLOSED') });
   if (current !== 'dashboard') {
@@ -562,8 +540,22 @@ window.addEventListener('go-to-brackets-host', (e) => {
   navigate('tournamentBrackets');
 });
 
+// Ficheiro: Transcendence/frontend/src/main.ts
+
 window.addEventListener('go-to-brackets-other-disconnected', async () => {
-  await infoModal({ title: messageKeyTranslator('ALERT_OTHER_DISCONNECTED_WON_AUTOMATICALLY') });
+  const toast = document.createElement('div');
+  toast.className = 'fixed top-24 left-1/2 -translate-x-1/2 z-[100] bg-red-500/90 text-white px-8 py-4 rounded-xl shadow-2xl backdrop-blur-md border border-white/20 animate-in slide-in-from-top-4 duration-300';
+
+  const message = messageKeyTranslator('ALERT_OTHER_DISCONNECTED_WON_AUTOMATICALLY');
+  toast.innerHTML = `<div class="font-bold text-lg text-center">⚠ ${message}</div>`;
+
+  document.body.appendChild(toast);
+
+  await new Promise(resolve => setTimeout(resolve, 2000));
+
+  if (document.body.contains(toast)) {
+    toast.remove();
+  }
   notHost();
   navigate('tournamentBrackets');
 });

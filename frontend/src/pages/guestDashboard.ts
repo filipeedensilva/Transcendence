@@ -27,6 +27,10 @@ function Card(): HTMLElement {
 }
 
 export function GuestDashboardView(deps: GuestDashboardDeps): HTMLElement {
+  if (!deps.alias || deps.alias.trim() === "") {
+    deps.onBackToLogin();
+    return document.createElement('div');
+  }
   const alias = deps.alias
 
   const root = document.createElement('div')

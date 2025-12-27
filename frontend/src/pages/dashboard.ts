@@ -1,6 +1,6 @@
 import { iconButton, input } from '@/ui/form'
 import { BrandBox } from '@/ui/brand'
-import { DEFAULT_AVATAR, type User } from '@/domain/types'
+import { type User } from '@/domain/types'
 import { segmented } from '@/ui/components'
 import { messageKeyTranslator } from '@/i18n'
 import { createSocket, activeLobby, becomeHost, notHost } from "@/pages/socket";
@@ -152,7 +152,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
 
   const historyLoading = document.createElement('div')
   historyLoading.className = 'col-span-3 text-slate-400 text-sm'
-  historyLoading.textContent = 'Loading…'
+  historyLoading.textContent = messageKeyTranslator('USER_HISTORY_LOADING')
   matchesGrid.appendChild(historyLoading)
 
   historySection.appendChild(matchesGrid)
@@ -250,7 +250,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
       return
     }
     const lobbyCreated = await createSocket(code, deps.user?.username, deps.user?.user_id, false);
-    dbgLog("Lobby created: ", lobbyCreated);
+    // dbgLog("Lobby created: ", lobbyCreated);
     if (lobbyCreated === 'Successful') {
       notHost();
       activeLobby();
@@ -342,7 +342,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
       if (!res.ok) throw new Error(`Profile fetch failed: ${res.status}`)
       const json = await res.json()
       const profile = json.data as {
-        user: any
+        user: User
         tournaments: {
           tournament_id: number
           name: string
@@ -361,6 +361,10 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
           score_against: number
         }[]
       }
+      deps.user = profile.user
+      // Update alias
+      nameLink.textContent = deps.user.alias
+      ? `${deps.user.alias} (${deps.user.username})` : deps.user.username
 
       const matches = profile.matches ?? []
 

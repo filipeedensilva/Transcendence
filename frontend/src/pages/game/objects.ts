@@ -281,6 +281,8 @@ export function reset() {
 
 export function initObjects() {
 
+	gameResetting = false;
+
 	let ballMaterial = new BABYLON.StandardMaterial('ballMaterial', game.scene);
 	ballMaterial.diffuseColor = new BABYLON.Color3(0.8, 0.4, 0.6);
 
