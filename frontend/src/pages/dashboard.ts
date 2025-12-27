@@ -152,7 +152,7 @@ export function DashboardView(deps: DashboardDeps): HTMLElement {
 
   const historyLoading = document.createElement('div')
   historyLoading.className = 'col-span-3 text-slate-400 text-sm'
-  historyLoading.textContent = 'Loading…'
+  historyLoading.textContent = messageKeyTranslator('USER_HISTORY_LOADING')
   matchesGrid.appendChild(historyLoading)
 
   historySection.appendChild(matchesGrid)

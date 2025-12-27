@@ -120,8 +120,10 @@ export const openAvatarModal = (userPageImage: HTMLImageElement): void => {
 					return
 				}
 				const errJson = await res.json().catch(() => null)
-				const msg = errJson?.message ||
-					messageKeyTranslator('USER_AVATAR_MODAL_ERROR') + ` (${res.status})`
+				const fallback = messageKeyTranslator('USER_AVATAR_MODAL_ERROR')
+				const msg = res.status === 413
+					? messageKeyTranslator('USER_AVATAR_MODAL_ERROR_TOO_BIG')
+					: fallback
 				desc.textContent = msg
 				desc.className = 'text-sm text-red-400'
 				return

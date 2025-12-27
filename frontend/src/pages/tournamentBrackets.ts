@@ -85,7 +85,7 @@ export function TournamentView(): HTMLElement {
 
   const waitingMsg = document.createElement('div')
   waitingMsg.className = 'text-slate-400 animate-pulse'
-  waitingMsg.textContent = 'Waiting for tournament data...'
+  waitingMsg.textContent = messageKeyTranslator('TOURNAMENT_BRACKET_WAITING')
   container.appendChild(waitingMsg)
 
   root.appendChild(container)
@@ -94,7 +94,7 @@ export function TournamentView(): HTMLElement {
   const processTournamentUpdate = (detail: TournamentUpdateDetail) => {
     const totalRounds = Math.log2(detail.tournament.size);
     const finalMatch = detail.matches.find(m => m.round === totalRounds);
-    
+
     const wasFinished = tournamentFinished;
     tournamentFinished = !!finalMatch?.winner_id;
 
@@ -134,7 +134,7 @@ export function TournamentView(): HTMLElement {
 
   //Countdown logics
   const onCountdown = (e: Event) => {
-    
+
     if (tournamentFinished) return;
 
     //Clear previous countdown if exists, to avoid clashes
@@ -142,18 +142,18 @@ export function TournamentView(): HTMLElement {
 
     const seconds = (e as CustomEvent).detail.seconds;
     const round = (e as CustomEvent).detail.round;
-    
+
     activeCountdownEl = createCountdownCard(seconds, round);
     document.body.appendChild(activeCountdownEl);
 
     let remaining = seconds;
-    
+
     activeInterval = setInterval(() => {
       remaining--;
       if (remaining > 0) {
         if (activeCountdownEl) (activeCountdownEl as any).update(remaining);
       } else {
-        clearCountdown(); 
+        clearCountdown();
       }
     }, 1000);
   }
@@ -171,9 +171,9 @@ export function TournamentView(): HTMLElement {
       window.removeEventListener('tournament-info', onUpdate)
       window.removeEventListener('match-countdown', onCountdown)
       window.removeEventListener('starting-matches', onStartMatch)
-      
+
       clearCountdown();
-      
+
       cleanupObserver.disconnect()
     }
   })

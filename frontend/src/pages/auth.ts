@@ -186,7 +186,7 @@ export function prompt2FASetup(user: User): Promise<{ enabled: boolean }> {
 
 				if (!res.ok) {
 					await infoModal({
-						title: data.message || messageKeyTranslator('MODAL_2FA_GENERIC_ERROR'),
+						title: messageKeyTranslator('MODAL_2FA_GENERIC_ERROR'),
 						tone: 'danger',
 					});
 
@@ -431,12 +431,8 @@ export function LoginView({ onNavigate, onAuthenticated }: LoginViewProps): HTML
 		try {
 			const res = await loginWithPassword(emailVal, pass)
 			if (!res.ok) {
-				let msg = messageKeyTranslator('LOGIN_FAILED')
-				try {
-					const body = await res.json()
-					if (body && typeof body.message === 'string') msg = body.message
-				} catch {/* ignore */}
-				flash(pwNotice, msg)
+				try {const body = await res.json()} catch {/* ignore */}
+				flash(pwNotice, messageKeyTranslator('LOGIN_FAILED'))
 				return
 			}
 			const body = await res.json();
