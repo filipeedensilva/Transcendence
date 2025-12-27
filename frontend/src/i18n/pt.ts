@@ -175,6 +175,7 @@ export const pt: Messages = {
   OTHER_DISCONNECTED_BRACKETS_WARNING: "desconectou-se. Jogo ganho automaticamente!",
   MATCHES_OF_ROUND: "Jogos da ronda ",
   STARTING_IN: " começam em",
+  TOURNAMENT_BRACKET_WAITING: "A aguardar dados do torneio...",
 
   // Game
   ALERT_OTHER_DISCONNECTED_WON_AUTOMATICALLY: 'O adversário caiu. Ganhaste esta partida automaticamente! A ir para as chaves...',

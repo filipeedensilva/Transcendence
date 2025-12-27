@@ -174,6 +174,7 @@ export const en = {
   OTHER_DISCONNECTED_BRACKETS_WARNING: "disconnected. Game won automatically!",
   MATCHES_OF_ROUND: "Matches of round ",
   STARTING_IN: " starting in",
+  TOURNAMENT_BRACKET_WAITING: "Waiting for tournament data...",
 
   //Game
   ALERT_OTHER_DISCONNECTED_WON_AUTOMATICALLY: "The opponent disconnected. You won this match automatically! Going to the brackets page…",

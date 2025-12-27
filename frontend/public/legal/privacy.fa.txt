@@ -1,60 +1,60 @@
-Last updated: [14-12-2025]
+آخرین به‌روزرسانی: [۱۴-۱۲-۲۰۲۵]
 
-1) Who we are
-Storage Room Showdown is a web application developed for the 42 project ft_transcendence by jqueijo- (João Sobral), feden-pe (Filipe Silva), mvalerio (Margarida Paulo), plashkar (Pouya Lashkari).
-Contact: feden-pe@student.42Lisboa.com
+۱) ما چه کسانی هستیم
+Storage Room Showdown یک اپلیکیشن وب است که برای پروژه ۴۲ ft_transcendence توسط jqueijo- (ژائو سوبراڵ)، feden-pe (فیلیپه سیلوا)، mvalerio (مارگاریدا پائولو)، plashkar (پویا لشکری) توسعه داده شده است.
+تماس: feden-pe@student.42Lisboa.com
 
-2) Data we collect and process
-We may collect, process and (where applicable) store:
+۲) داده‌هایی که جمع‌آوری و پردازش می‌کنیم
+ما ممکن است جمع‌آوری، پردازش و (در صورت لزوم) ذخیره کنیم:
 
-Account data: username, email, password hash, profile settings.
+داده‌های حساب کاربری: نام کاربری، ایمیل، هش رمز عبور، تنظیمات پروفایل.
 
-OAuth data: OAuth provider identifier (e.g., 42/Google user id), and basic profile fields returned by the provider that we choose to store (e.g., email, display name).
+داده‌های OAuth: شناسه‌ی ارائه‌دهنده‌ی OAuth (مثلاً شناسه کاربری 42/Google)، و فیلدهای پایه‌ی پروفایل که توسط ارائه‌دهنده بازگردانده شده و ما انتخاب می‌کنیم که ذخیره کنیم (مثلاً ایمیل، نام نمایشی).
 
-2FA data: 2FA enabled status, and 2FA secret.
+داده‌های 2FA: وضعیت فعال بودن 2FA، و رمز مخفی 2FA.
 
-Profile & social data: avatar, alias, friends list.
+داده‌های پروفایل و اجتماعی: آواتار، نام مستعار، لیست دوستان.
 
-Gameplay & tournament data: match history, scores, opponents, tournament registrations and results.
+داده‌های بازی و تورنمنت: تاریخچه مسابقات، امتیازات، حریفان، ثبت‌نام‌ها و نتایج تورنمنت.
 
-Technical data (when logging is enabled): IP address, user-agent, login attempts, timestamps, server logs.
+داده‌های فنی (هنگامی که ثبت وقایع فعال است): آدرس IP، کاربر-عامل (user-agent)، تلاش‌های ورود، زمان‌مهرها، لاگ‌های سرور.
 
-Public API data: API key identifier, usage logs, rate-limit counters, endpoint access logs.
+داده‌های API عمومی: شناسه کلید API، گزارش‌های استفاده، شمارنده‌های محدودیت نرخ، گزارش‌های دسترسی به نقطه پایانی.
 
-3) Why we use your data
-We process data to:
+۳) دلیل استفاده ما از داده‌های شما
+ما داده‌ها را برای موارد زیر پردازش می‌کنیم:
 
-Provide authentication, profiles, gameplay, tournaments, and real-time features.
+ارائه قابلیت‌های احراز هویت، پروفایل، گیم‌پلی، مسابقات و ویژگی‌های بی‌درنگ.
 
-Protect the service from abuse and security incidents (e.g., rate limiting).
+حفاظت از سرویس در برابر سوءاستفاده و حوادث امنیتی (مانند محدودیت نرخ).
 
-Provide support and fix bugs.
+ارائه پشتیبانی و رفع باگ‌ها.
 
-4) Cookies / local storage
-We use cookies or similar storage for:
+۴) کوکی‌ها / ذخیره‌سازی محلی
+ما از کوکی‌ها یا ذخیره‌سازی‌های مشابه برای موارد زیر استفاده می‌کنیم:
 
-Keeping you logged in (session/auth cookie).
+حفظ ورود شما (کوکی جلسه/احراز هویت).
 
-Security (CSRF protection and authentication cookies/JWT used to keep you logged in).
+امنیت (محافظت در برابر CSRF و کوکی‌های احراز هویت/JWT که برای حفظ ورود شما استفاده می‌شوند).
 
-Saving UI preferences such as language and RTL setting.
+ذخیره کردن ترجیحات رابط کاربری مانند زبان و تنظیمات راست‌خوانی.
 
-5) Sharing
-We may share data only with:
+۵) اشتراک‌گذاری
+ما ممکن است داده‌ها را فقط با موارد زیر به اشتراک بگذاریم:
 
-Service providers needed to run the app (hosting/infrastructure).
+ارائه‌دهندگان خدماتی که برای اجرای برنامه لازم هستند (میزبانی/زیرساخت).
 
-OAuth providers (42/Google) as part of login(only the data required for authentication).
-We do not sell personal data.
+ارائه‌دهندگان OAuth (42/Google) به عنوان بخشی از فرآیند ورود (فقط داده‌های مورد نیاز برای احراز هویت).
+ما داده‌های شخصی را نمی‌فروشیم.
 
-6) Retention
+۶) نگهداری
 
-Account/profile data: We do not currently support account deletion. Account and profile data are retained while the service is running. For this educational project, databases may be reset or wiped periodically.
+داده‌های حساب/پروفایل: ما در حال حاضر پشتیبانی از حذف حساب کاربری را نداریم. داده‌های حساب و پروفایل تا زمانی که سرویس فعال است، نگهداری می‌شوند. برای این پروژه آموزشی، ممکن است پایگاه‌های داده به صورت دوره‌ای ریست یا پاک شوند.
 
-Match/tournament history: Retained indefinitely until a database reset; no per-match deletion is available.
+تاریخچه مسابقه/مسابقات: تا زمان ریست شدن پایگاه داده به طور نامحدود نگهداری می‌شود؛ امکان حذف هر مسابقه به صورت جداگانه وجود ندارد.
 
-7) Security
-We use HTTPS, password hashing, access controls and rate limiting. Logging may be enabled during development for debugging and is minimized/disabled in production. We restrict access to secrets (OAuth credentials, API keys, 2FA secrets).
+۷) امنیت
+ما از HTTPS، هش کردن رمز عبور، کنترل دسترسی و محدود کردن نرخ استفاده می‌کنیم. ثبت وقایع (لاگ) ممکن است در حین توسعه برای عیب‌یابی فعال شود و در محیط تولید به حداقل رسیده یا غیرفعال می‌شود. ما دسترسی به اطلاعات محرمانه (اطلاعات شناسایی OAuth، کلیدهای API، اطلاعات محرمانه ۲FA) را محدود می‌کنیم.
 
-8) Your rights / requests
-You can access and update (correct) your personal data through the in-app profile/settings pages. We do not currently provide in-app data export or account deletion. Match/tournament history is not editable. If you are in the EU/EEA, you may also have the right to lodge a complaint with your data protection authority.
+۸) حقوق / درخواست‌های شما
+شما می‌توانید از طریق صفحات پروفایل/تنظیمات داخل برنامه به داده‌های شخصی خود دسترسی داشته و آن‌ها را به‌روزرسانی (اصلاح) کنید. ما در حال حاضر امکان خروجی‌گیری از داده‌ها یا حذف حساب کاربری را در داخل برنامه فراهم نکرده‌ایم. تاریخچه مسابقات/تورنمنت‌ها قابل ویرایش نیست. اگر در اتحادیه اروپا/منطقه اقتصادی اروپا (EU/EEA) هستید، ممکن است این حق را نیز داشته باشید که شکایتی را نزد مرجع حفاظت از داده‌های خود ثبت کنید.
