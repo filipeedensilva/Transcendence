@@ -9,6 +9,7 @@ import { prompt2FASetup } from '@/pages/auth'
 import { show2FAModal } from '@/pages/auth'
 import { openAliasModal, openAvatarModal, infoModal, confirmModal } from './userModals'
 import { loadMyAvatarInto } from '@/domain/avatar'
+import { dbgLog } from '@/domain/utils'
 
 let activeModal: HTMLElement | null = null;
 
@@ -203,15 +204,27 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 			usernameSaveBtn.disabled = true
 			try {
 				const res = await updateMyUsername(newName)
-				if (!res.ok) throw new Error('username update failed')
+				if (!res.ok) {
+					const errJson = await res.json();
+					if (errJson.message && errJson.message === 'Username already exists') {
+						throw new Error('usernameExists');
+					} else {
+						throw new Error('username update failed')
+					}
+				}
 
 				currentUsername = newName
 				await refreshUser();
 				closeModal()
-			} catch (err) {
+			} catch (err: any) {
 				// console.error(err)
-				usernameError.textContent = messageKeyTranslator('USER_USERNAME_UPDATE_ERROR')
-				usernameError.classList.remove('hidden');
+				if (err.message && err.message === 'usernameExists') {
+					usernameError.textContent = messageKeyTranslator('USER_USERNAME_UPDATE_INCORRECT')
+					usernameError.classList.remove('hidden');
+				} else {
+					usernameError.textContent = messageKeyTranslator('USER_USERNAME_UPDATE_ERROR')
+					usernameError.classList.remove('hidden');
+				}
 			} finally {
 				usernameSaveBtn.disabled = false
 			}
@@ -271,7 +284,14 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 						actionToken ?? undefined
 					);
 
-					if (!res.ok) throw new Error('password update failed');
+					if (!res.ok) {
+						const errJson = await res.json();
+						if (errJson.message && errJson.message === 'Password is incorrect') {
+							throw new Error('incorrectPassword');
+						} else {
+							throw new Error('password update failed');
+						}
+					}
 
 					await infoModal({ title: messageKeyTranslator('USER_PASSWORD_UPDATED') });
 
@@ -279,10 +299,15 @@ export function UserPageView(deps: UserDeps): HTMLElement {
 					newPassEl.value = '';
 					newPass2El.value = '';
 					closeModal();
-				} catch (err) {
+				} catch (err: any) {
 					// console.error(err);
-					currentPassError.textContent = messageKeyTranslator('USER_PASSWORD_UPDATE_ERROR')
-					currentPassError.classList.remove('hidden')
+					if (err.message && err.message === 'incorrectPassword') {
+						currentPassError.textContent = messageKeyTranslator('USER_PASSWORD_UPDATE_INCORRECT')
+						currentPassError.classList.remove('hidden')
+					} else {
+						currentPassError.textContent = messageKeyTranslator('USER_PASSWORD_UPDATE_ERROR')
+						currentPassError.classList.remove('hidden')
+					}
 				} finally {
 					pwSaveBtn.disabled = false;
 				}

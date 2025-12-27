@@ -225,6 +225,7 @@ export const fa: Messages = {
   USER_USERNAME_UPDATE_BUTTON: "تغییر نام کاربری",
   USER_USERNAME_EMPTY_ERROR: "لطفاً یک نام کاربری وارد کنید",
   USER_USERNAME_UPDATED: "نام کاربری با موفقیت به‌روزرسانی شد",
+  USER_USERNAME_UPDATE_INCORRECT: "Username already exists",
   USER_USERNAME_UPDATE_ERROR: "به‌روزرسانی نام کاربری ناموفق بود",
   USER_SETTINGS_TITLE: "تنظیمات کاربر",
   COMMON_CLOSE: "بستن",
@@ -237,6 +238,7 @@ export const fa: Messages = {
 
   USER_PASSWORD_UPDATED: "رمز عبور با موفقیت به‌روزرسانی شد",
   USER_PASSWORD_UPDATE_ERROR: "به‌روزرسانی رمز عبور ناموفق بود",
+  USER_PASSWORD_UPDATE_INCORRECT: "Current password is incorrect",
   USER_PASSWORD_TOO_SHORT: "رمز عبور باید حداقل ۸ کاراکتر باشه",
 
   USER_2FA_REQUIRED: "احراز هویت دو مرحله‌ای لازم است",

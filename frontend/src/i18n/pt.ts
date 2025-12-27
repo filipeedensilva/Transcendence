@@ -227,15 +227,17 @@ export const pt: Messages = {
   USER_HISTORY_EMPTY: 'Ainda não tens partidas.',
   USER_HISTORY_ERROR: 'Falhou carregar histórico.',
 
-  USER_SETTINGS_TITLE: "Alterar detalhes da conta",
-  USER_USERNAME_SECTION_TITLE: "Alterar nome de utilizador",
-  USER_USERNAME_UPDATE_BUTTON: "Atualizar nome de utilizador",
-  USER_USERNAME_EMPTY_ERROR: "Por favor introduz um nome de utilizador",
-  USER_USERNAME_UPDATED: "Nome de utilizador atualizado com sucesso",
-  USER_USERNAME_UPDATE_ERROR: "Falha ao atualizar o nome de utilizador",
+	USER_SETTINGS_TITLE: "Alterar detalhes da conta",
+	USER_USERNAME_SECTION_TITLE: "Alterar nome de utilizador",
+	USER_USERNAME_UPDATE_BUTTON: "Atualizar nome de utilizador",
+	USER_USERNAME_EMPTY_ERROR: "Por favor introduz um nome de utilizador",
+	USER_USERNAME_UPDATED: "Nome de utilizador atualizado com sucesso",
+  USER_USERNAME_UPDATE_INCORRECT: "Nome de utilizador já existe",
+	USER_USERNAME_UPDATE_ERROR: "Falha ao atualizar o nome de utilizador",
 
   USER_PASSWORD_UPDATED: "Palavra-passe atualizada com sucesso",
   USER_PASSWORD_UPDATE_ERROR: "Falha ao atualizar a palavra-passe",
+  USER_PASSWORD_UPDATE_INCORRECT: "Palavra-passe atual incorrecta",
   USER_PASSWORD_TOO_SHORT: "A palavra-passe tem de ter pelo menos 8 caracteres",
 
   USER_2FA_REQUIRED: "Autenticação de dois fatores necessária",

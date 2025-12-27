@@ -194,7 +194,7 @@ const userPasswordRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 			if (error instanceof UserCreationError) {
 				return reply.code(409).send({ status: 'error', code: error.code, message: error.message });
 			}
-			return reply.code(500).send({ status: 'error', code: 'unknown', message: 'internal error' });
+			return reply.code(500).send({ status: 'error', message: 'internal error' });
 		}
 	}
 })
@@ -257,7 +257,7 @@ const userOAuthRegisterOpts = (app: FastifyInstance): RouteOptions => ({
 			if (error instanceof UserCreationError) {
 				return reply.code(409).send({ status: 'error', code: error.code, message: error.message });
 			}
-			return reply.code(500).send({ status: 'error', code: 'unknown', message: 'internal error' });
+			return reply.code(500).send({ status: 'error', message: 'internal error' });
 		}
 	}
 })
@@ -329,7 +329,7 @@ const userPasswordLoginOpts = (app: FastifyInstance): RouteOptions => ({
 		const correctPassword: boolean = await compare(password, user.password);
 		if (!correctPassword) {
 			const errorCode: ValidationErrorCodes = 'credentials';
-			return reply.code(401).send({
+			return reply.code(400).send({
 				status: 'error',
 				code: errorCode,
 				message: 'Invalid password'
@@ -488,7 +488,7 @@ const updateMyPasswordOpts = (app: FastifyInstance): RouteOptions => ({
 		try {
 			const valid: boolean = await compare(oldPassword, user.password);
 			if (!valid) {
-				return reply.code(401).send({ status: 'error', message: 'Password is incorrect' });
+				return reply.code(400).send({ status: 'error', message: 'Password is incorrect' });
 			}
 			const salt = await genSalt(10);
 			const securePassword = await hash(newPassword, salt);
@@ -721,6 +721,18 @@ export const usersRoutes: FastifyPluginCallback = (app: FastifyInstance, _option
 	app.route(getUserAvatarOpts(app));
 	app.route(getUserAvatarByIdOpts(app));
 	app.route(deleteMyAvatarOpts(app));
+
+	app.setErrorHandler((error, _request, reply) => {
+		// Fastify validation error
+		if (error.validation) {
+			return reply.status(400).send({
+				status: 'error',
+				message: error.message || 'Validation error'
+			});
+		}
+		// Default error handler
+		return reply.send(error);
+	});
 
 	done();
 }
