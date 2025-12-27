@@ -280,7 +280,7 @@ At this stage of the project, **all team members shared all core roles** to ensu
 
 ### 👤 jqueijo-
 
-**Roles:** Product Owner (PO), Project Manager (PM) / Scrum Master, Technical Lead, Developer
+**Roles:** Project Manager (PM) / Scrum Master, Technical Lead, Developer
 
 **Responsibilities:**
 
@@ -290,7 +290,7 @@ Main responsible for backend features
 
 ### 👤 feden-pe
 
-**Roles:** Product Owner (PO), Project Manager (PM) / Scrum Master, Technical Lead, Developer
+**Roles:** Technical Lead, Developer
 
 **Responsibilities:**
 
@@ -300,7 +300,7 @@ Main responsible for authentication features
 
 ### 👤 mvalerio
 
-**Roles:** Product Owner (PO), Project Manager (PM) / Scrum Master, Technical Lead, Developer
+**Roles:** Product Owner (PO), Technical Lead, Developer
 
 **Responsibilities:**
 
@@ -310,7 +310,7 @@ Main responsible for game features
 
 ### 👤 plashkar
 
-**Roles:** Product Owner (PO), Project Manager (PM) / Scrum Master, Technical Lead, Developer
+**Roles:** Technical Lead, Developer
 
 **Responsibilities:**
 
