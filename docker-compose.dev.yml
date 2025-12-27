@@ -40,7 +40,7 @@ services:
     env_file:
       - .env
     environment:
-      NODE_ENV: production
+      NODE_ENV: development
     volumes:
       - ./backend:/app             # full code live-mounted
       - /app/node_modules          # node_modules stays internal
