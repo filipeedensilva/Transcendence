@@ -6,7 +6,9 @@ export let engine: BABYLON.Engine;
 export let scene: BABYLON.Scene;
 export const middleHeight = 8;
 export let shadowGenerator: BABYLON.ShadowGenerator;
-export let tiles: BABYLON.Texture;
+export let tilesFloor: BABYLON.Texture;
+export let tilesCeiling: BABYLON.Texture;
+export let tilesWall: BABYLON.Texture;
 export let socket: WebSocket;
 
 let ambientLight: BABYLON.HemisphericLight
@@ -18,14 +20,16 @@ let rightPointLight: BABYLON.PointLight
 Initialize game information
 ********************************/
 export let info = {
-	cameraPosition: new BABYLON.Vector3(0, middleHeight, -20),
-	lightPosition: new BABYLON.Vector3(0, middleHeight * 2 - 2, 0),
-	lightPositionLeft: new BABYLON.Vector3(-10, middleHeight * 2 - 2, 0),
-	lightPositionRight: new BABYLON.Vector3(10, middleHeight * 2 - 2, 0),
-	cameraTarget: new BABYLON.Vector3(0, middleHeight, 0),
-	tileURL: `${import.meta.env.BASE_URL}tile4.png`,
-	amountOfTiles: 20
-}
+  cameraPosition: new BABYLON.Vector3(0, middleHeight, -20),
+  lightPosition: new BABYLON.Vector3(0, middleHeight * 2 - 2, 0),
+  lightPositionLeft: new BABYLON.Vector3(-10, middleHeight * 2 - 2, 0),
+  lightPositionRight: new BABYLON.Vector3(10, middleHeight * 2 - 2, 0),
+  cameraTarget: new BABYLON.Vector3(0, middleHeight, 0),
+  floorTileURL: `${import.meta.env.BASE_URL}floor.png`,
+  ceilingTileURL: `${import.meta.env.BASE_URL}ceiling.png`,
+  wallTileURL: `${import.meta.env.BASE_URL}wall.png`,
+  amountOfTiles: 20,
+};
 
 export function initGame(canvas: HTMLCanvasElement, lobbyCode: string) {
 
@@ -46,8 +50,9 @@ export function initGame(canvas: HTMLCanvasElement, lobbyCode: string) {
 	scene.clearColor.g = 1;
 	scene.clearColor.b = 1;
 
-	tiles = new BABYLON.Texture(info.tileURL, scene);
-
+	tilesFloor = new BABYLON.Texture(info.floorTileURL, scene);
+	tilesCeiling = new BABYLON.Texture(info.ceilingTileURL, scene);
+	tilesWall = new BABYLON.Texture(info.wallTileURL, scene);
 
 	/*******************************
 	Setup game space

@@ -235,7 +235,7 @@ export class Ball {
 		this.mesh.position.y = this.lastValidY;
 		this.mesh.position.y += this.vectorY;
 		this.mesh.position.x += this.vectorX;
-		dbgLog("Ball is now in position: ", this.mesh.position.x, ",", this.mesh.position.y)
+		// dbgLog("Ball is now in position: ", this.mesh.position.x, ",", this.mesh.position.y)
 	}
 
 	outOfScreen(): [boolean, string] {
@@ -263,7 +263,9 @@ export class Ball {
 Create materials
 ********************************/
 
-export let tilesMaterial: BABYLON.StandardMaterial;
+export let floorMaterial: BABYLON.StandardMaterial;
+export let ceilingMaterial: BABYLON.StandardMaterial;
+export let wallMaterial: BABYLON.StandardMaterial;
 export let leftPaddle: Paddle;
 export let rightPaddle: Paddle;
 export let pongBall: Ball;
@@ -280,32 +282,44 @@ export function reset() {
 }
 
 export function initObjects() {
-
 	gameResetting = false;
 
-	let ballMaterial = new BABYLON.StandardMaterial('ballMaterial', game.scene);
+	const ballMaterial = new BABYLON.StandardMaterial('ballMaterial', game.scene);
 	ballMaterial.diffuseColor = new BABYLON.Color3(0.8, 0.4, 0.6);
 
-	tilesMaterial = new BABYLON.StandardMaterial('tilesMaterial', game.scene);
-	const tilesTexture = game.tiles;
-	tilesTexture.uScale = game.info.amountOfTiles
-	tilesTexture.vScale = game.info.amountOfTiles
-	tilesMaterial.diffuseTexture = tilesTexture;
+	floorMaterial = new BABYLON.StandardMaterial('floorMaterial', game.scene);
+	const floorTex = game.tilesFloor;
+	floorTex.uScale = game.info.amountOfTiles;
+	floorTex.vScale = game.info.amountOfTiles;
+	floorMaterial.diffuseTexture = floorTex;
 
-	leftPaddle = new Paddle("leftPaddle", new BABYLON.Vector3(-14, game.middleHeight, 0), 0.5, paddlesHeight, 1)
-	rightPaddle = new Paddle("rightPaddle", new BABYLON.Vector3(14, game.middleHeight, 0), 0.5, paddlesHeight, 1)
+	ceilingMaterial = new BABYLON.StandardMaterial('ceilingMaterial', game.scene);
+	const ceilingTex = game.tilesCeiling;
+	ceilingTex.uScale = game.info.amountOfTiles;
+	ceilingTex.vScale = game.info.amountOfTiles;
+	ceilingMaterial.diffuseTexture = ceilingTex;
 
-	pongBall = new Ball(new BABYLON.Vector3(0, game.middleHeight, 0), 1, ballMaterial)
+	wallMaterial = new BABYLON.StandardMaterial('wallMaterial', game.scene);
+	const wallTex = game.tilesWall;
+	wallTex.uScale = game.info.amountOfTiles;
+	wallTex.vScale = game.info.amountOfTiles;
+	wallMaterial.diffuseTexture = wallTex;
 
-	ground = BABYLON.MeshBuilder.CreateGround('Ground', { width: 100, height: 100 }, game.scene)
-	ground.material = tilesMaterial;
+	leftPaddle = new Paddle("leftPaddle", new BABYLON.Vector3(-14, game.middleHeight, 0), 0.5, paddlesHeight, 1);
+	rightPaddle = new Paddle("rightPaddle", new BABYLON.Vector3(14, game.middleHeight, 0), 0.5, paddlesHeight, 1);
+
+	pongBall = new Ball(new BABYLON.Vector3(0, game.middleHeight, 0), 1, ballMaterial);
+
+	ground = BABYLON.MeshBuilder.CreateGround('Ground', { width: 100, height: 100 }, game.scene);
+	ground.material = floorMaterial;
 	ground.receiveShadows = true;
 
-	ceiling = BABYLON.MeshBuilder.CreateBox("ceiling", { width: 100, depth: 100, height: 2 }, game.scene)
-	ceiling.position = new BABYLON.Vector3(0, game.middleHeight * 2, 0)
-	ceiling.material = tilesMaterial
+	ceiling = BABYLON.MeshBuilder.CreateBox("ceiling", { width: 100, depth: 100, height: 2 }, game.scene);
+	ceiling.position = new BABYLON.Vector3(0, game.middleHeight * 2, 0);
+	ceiling.material = ceilingMaterial;
 
 	const backWall = BABYLON.MeshBuilder.CreateBox("BackWall", { width: 100, depth: 1, height: 100 }, game.scene);
 	backWall.position = new BABYLON.Vector3(0, game.middleHeight, 20);
-	backWall.material = tilesMaterial;
+	backWall.material = wallMaterial;
 }
+

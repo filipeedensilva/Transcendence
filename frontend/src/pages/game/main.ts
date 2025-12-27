@@ -22,10 +22,10 @@ export function startMainLoop(leftScore: HTMLElement, rightScore: HTMLElement) {
 		} else if (wasResetting) {
 			obj.reset();
 			game.dimLights(false);
-			dbgLog("Scores:");
-			dbgLog("Left player - ", obj.leftPaddle.score);
-			dbgLog("Right player - ", obj.rightPaddle.score);
-			dbgLog();
+			// dbgLog("Scores:");
+			// dbgLog("Left player - ", obj.leftPaddle.score);
+			// dbgLog("Right player - ", obj.rightPaddle.score);
+			// dbgLog();
 			wasResetting = false;
 		}
 		if (keyboard.map["w"] || keyboard.map["W"]) {
