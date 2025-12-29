@@ -1,5 +1,5 @@
 // App and plugins
-import Fastify, { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import Fastify, { FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import fastifyCookie from '@fastify/cookie';
@@ -41,8 +41,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 		trustProxy: true,
 	});
 
-	const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'https://localhost:1025';
-	const isProd: Boolean = process.env.NODE_ENV === 'production';;
+	const isProd: Boolean = process.env.NODE_ENV === 'production';
 
 	// Websocket
 	app.register(websocket);
@@ -96,44 +95,6 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 
 	app.register(jwtAuthPlugin);
 	app.register(twoFactorAuth);
-
-	// ORIGIN/REFERER Validation for POST/PUT/DELETE
-	app.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
-		// Skip validation in non-production unless STRICT_ORIGIN_CHECK is enabled
-		const strictMode = process.env.STRICT_ORIGIN_CHECK === 'true';
-		if (!isProd && !strictMode) {
-			return;
-		}
-
-		if (['POST', 'PUT', 'DELETE'].includes(request.method)) {
-			// Exempt public API (API key protected) from origin check to support server-to-server calls
-			// Backend sees bare `/public/*` paths (Nginx adds `/api` externally)
-			if (request.url.startsWith('/public')) {
-				return;
-			}
-			const origin = request.headers.origin;
-			const referer = request.headers.referer;
-
-			const isValidOrigin =
-				origin?.startsWith(ALLOWED_ORIGIN) ||
-					referer?.startsWith(ALLOWED_ORIGIN);
-
-			if (!isValidOrigin) {
-				app.log.warn({
-					method: request.method,
-					url: request.url,
-					origin,
-					referer,
-					ip: request.ip
-				}, 'Blocked request from invalid origin');
-
-				return reply.code(403).send({
-					status: 'error',
-					message: 'Forbidden: Invalid origin'
-				});
-			}
-		}
-	});
 
 	// Fail fast if critical OAuth env vars are missing
 	if (!process.env.FORTYTWO_CLIENT_ID || !process.env.FORTYTWO_CLIENT_SECRET) {

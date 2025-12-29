@@ -1,7 +1,7 @@
 # -----------------------------
 # Project variables (edit if needed)
 # -----------------------------
-DOCKER_COMPOSE	:= docker-compose.prod.yml
+DOCKER_COMPOSE	:= docker-compose.yml
 PROJECT_NAME	:= transcendence
 SQLITE_DIR		:= ./backend/sqlite
 DATABASE_DIR	:= ./backend/sqlite/db
@@ -97,11 +97,10 @@ re: clean up
 # -----------------------------
 # Recreate SQLite database: stop backend, delete DB files, start backend
 database:
-	$(COMPOSE) stop backend || true
-	rm -rf $(DATABASE_DIR)
-	mkdir -p $(DATABASE_DIR)
-	$(COMPOSE) up -d --build backend
-	@echo "→ Database recreated. Tail backend logs with: make logs/backend"
+	$(COMPOSE) down
+	docker volume rm $(PROJECT_NAME)_sqlite-db || true
+	$(COMPOSE) up -d --build
+	@echo "→ sqlite-db volume removed and stack rebuilt."
 
 # -----------------------------
 # Help

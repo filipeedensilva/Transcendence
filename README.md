@@ -240,10 +240,6 @@ The following resources were used during the design and implementation of this p
 
   * Documentation: [https://tailwindcss.com/docs](https://tailwindcss.com/docs)
   * Used for styling and responsive UI design
-* **Pong Game Mechanics**
-
-  * Classic Pong gameplay concepts and implementations
-    *Placeholder: add article or tutorial link*
 
 ---
 
@@ -447,6 +443,7 @@ The database is relational and centers around **users**, **authentication**, **g
         │                 │ round             │
         │                 │ score_p1          │
         │                 │ score_p2          │
+        │                 │ win_reason        │
         │                 │ created_at        │
         │                 └─────────┬─────────┘
         │                           │
@@ -519,6 +516,7 @@ The database is relational and centers around **users**, **authentication**, **g
 * `winner_id` (INTEGER, FK → users.user_id, nullable)
 * `score_p1` (INTEGER, nullable)
 * `score_p2` (INTEGER, nullable)
+* `win_reason` (TEXT)
 * `created_at` (TEXT TIMESTAMP)
 
 #### `friend_requests`
