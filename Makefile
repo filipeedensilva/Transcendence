@@ -87,7 +87,7 @@ certs:
 clean:
 	$(COMPOSE) down --rmi all
 
-fclean: clean
+fclean: clean database
 	rm -fr $(SQLITE_DIR)
 
 re: clean up
@@ -100,7 +100,6 @@ database:
 	$(COMPOSE) down
 	docker volume rm $(PROJECT_NAME)_sqlite-db || true
 	$(COMPOSE) up -d --build
-	@echo "→ sqlite-db volume removed and stack rebuilt."
 
 # -----------------------------
 # Help
