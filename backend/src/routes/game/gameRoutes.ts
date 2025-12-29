@@ -1,8 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { handleConnection, getLobby } from './lobby';
-// We import the type, but we won't strictly enforce it at runtime until we verify
 import * as Game from './gameObjects'
-import { dbgLog } from '../../db/utils';
+// import { dbgLog } from '../../db/utils';
 
 export const openGames: { [key: string]: Game.Game } = {}
 

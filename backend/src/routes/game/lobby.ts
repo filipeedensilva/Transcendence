@@ -6,7 +6,7 @@ import { getMatchesByTournament } from '../../db/utilsMatches';
 import { getTournamentUsers } from '../../db/utilsTournament';
 import { getUserByID } from '../../db/utilsUser';
 import { WebSocket } from 'ws';
-import { dbgLog } from '../../db/utils';
+// import { dbgLog } from '../../db/utils';
 
 let playersInLobbies = new Set<number>();
 // Global map of all active lobbies
