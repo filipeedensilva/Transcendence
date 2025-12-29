@@ -222,10 +222,6 @@ export function subtleAction(text: string, onClick: () => void): HTMLButtonEleme
   return actionButton
 }
 
-// ---------------- (Optional) Language switcher ----------------
-// You might not be using this anymore since you have AppFooter, but
-// if it’s still used somewhere, we extend it to support Farsi as well.
-
 export function LanguageSwitcher(): HTMLElement {
   const select = document.createElement('select')
   select.className = 'text-xs bg-slate-800 border border-slate-600 rounded px-2 py-1'

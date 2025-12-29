@@ -1,5 +1,5 @@
-import { dbgLog } from "@/domain/utils";
-import { initGame } from "@/pages/localGame/init";
+// import { dbgLog } from "@/domain/utils";
+import { initGame, engine } from "@/pages/localGame/init";
 import { attachKeyboard } from "@/pages/localGame/keyboardEvents";
 import { startMainLoop } from "@/pages/localGame/main";
 import { initObjects } from "@/pages/localGame/objects"
@@ -83,6 +83,7 @@ export function LocalGamePageView(props: GamePageProps): HTMLElement {
     const height = rect.height || (width * 9) / 16; // keep aspect-video guess
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
+    engine?.resize();
   }
 
   // Helper: wait for first frame (best if startMainLoop exposes a promise)

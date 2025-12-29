@@ -1,13 +1,21 @@
 import Database from 'better-sqlite3';
 import type { Database as BetterSqlite3Database } from 'better-sqlite3';
 import path from 'path';
+import fs from 'fs';
 
 let db: BetterSqlite3Database | null = null;
 
 export function getDb(): BetterSqlite3Database {
 	if (!db) {
-		const dbPath: string = path.resolve(__dirname, '../../sqlite/db/transcendence.db');
-		db = new Database(dbPath);
+		const DB_PATH = path.join(process.cwd(), 'sqlite/db/app.db');
+		const dir = path.dirname(DB_PATH);
+
+		if (!fs.existsSync(dir)) {
+			fs.mkdirSync(dir, { recursive: true });
+		}
+
+		// const dbPath: string = path.resolve(__dirname, '../../sqlite/db/transcendence.db');
+		db = new Database(DB_PATH);
 		db.pragma('journal_mode = WAL');        // Use Write-Ahead Logging for better concurrency and reliability.
 		db.pragma('foreign_keys = ON');         // Enforce foreign key constraints to maintain relational integrity.
 		db.pragma('busy_timeout = 5000');       // Wait up to 5 seconds if the database is locked before throwing an error.

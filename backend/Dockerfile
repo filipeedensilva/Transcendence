@@ -33,7 +33,6 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 
 COPY --from=build /app/dist ./dist
-COPY --from=build /app/sqlite ./sqlite
 
 # Expose app port
 EXPOSE 3000

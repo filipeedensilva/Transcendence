@@ -1,4 +1,4 @@
-import { initGame } from "@/pages/game/init";
+import { initGame, engine } from "@/pages/game/init";
 import { attachKeyboard } from "@/pages/game/keyboard_events";
 import { startMainLoop } from "@/pages/game/main";
 import { initObjects } from "@/pages/game/objects"
@@ -86,6 +86,7 @@ export function GamePageView(props: GamePageProps): HTMLElement {
     const height = rect.height || (width * 9) / 16; // keep aspect-video guess
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
+    engine?.resize();
   }
 
   // Helper: wait for first frame (best if startMainLoop exposes a promise)
