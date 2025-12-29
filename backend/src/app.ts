@@ -56,7 +56,7 @@ export function buildApp(options: BuildOptions = {}): FastifyInstance {
 
 	// Rate Limiting
 	app.register(rateLimit, {
-		max: 100,
+		max: 500,
 		timeWindow: '1 minute',
 		cache: 10000,
 		redis: undefined,

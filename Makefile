@@ -87,7 +87,7 @@ certs:
 clean:
 	$(COMPOSE) down --rmi all
 
-fclean: clean database
+fclean: database clean
 	rm -fr $(SQLITE_DIR)
 
 re: clean up
