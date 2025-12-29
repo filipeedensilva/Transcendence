@@ -5,14 +5,14 @@ import { getUserByID } from '../db/utilsUser';
 import { User } from '../domain/interfaces';
 import { CookieSerializeOptions } from '@fastify/cookie';
 
-const ONE_DAY_AGE: number = 60 * 60 * 24;
+const AGE: number = 60 * 60;
 
 export const jwtCookieOpts : CookieSerializeOptions = {
 	path: "/",
 	httpOnly: true,
 	secure: true,
 	sameSite: "lax",
-	maxAge: ONE_DAY_AGE,
+	maxAge: AGE,
 }
 
 export default fp(async function jwtAuthPlugin(app: FastifyInstance) {
